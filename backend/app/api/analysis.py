@@ -182,7 +182,7 @@ async def get_analysis_overview(
 
     # Count edges
     result = await db.execute(select(func.count()).where(Edge.snapshot_id == snapshot_id))
-    total_edges = result.scalar() or 0
+    total_edges = int(result.scalar() or 0)
 
     # Count distinct namespaces as modules
     result = await db.execute(
@@ -190,7 +190,7 @@ async def get_analysis_overview(
             Symbol.snapshot_id == snapshot_id, Symbol.namespace != ""
         )
     )
-    total_modules = result.scalar() or 0
+    total_modules = int(result.scalar() or 0)
 
     return AnalysisOverview(
         snapshot_id=snapshot_id,
