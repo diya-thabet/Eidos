@@ -19,6 +19,23 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      # Documentation-only pull requests skip the code checks. The job still runs and reports,
+      # so the required check is never missing. Pushes to main always run everything.
+      - name: Find out what changed
+        id: changes
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ -z "$BASE" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            git diff --name-only --no-renames "$BASE...$HEAD" > changed.txt
+            python3 tools/ci/changes.py < changed.txt >> "$GITHUB_OUTPUT"
+          fi
 
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
@@ -31,6 +48,7 @@ jobs:
         run: pip install -c constraints.txt -e ".[dev]"
 
       - name: Lint and format
+        if: steps.changes.outputs.code == 'true'
         run: |
           cd backend
           ruff check .
@@ -38,6 +56,7 @@ jobs:
           ruff check ../tools
 
       - name: Type check
+        if: steps.changes.outputs.code == 'true'
         working-directory: backend
         run: mypy app
 
@@ -47,11 +66,17 @@ jobs:
           python tools/docs/check_links.py
 
       - name: Tests with coverage
+        if: steps.changes.outputs.code == 'true'
         working-directory: backend
-        run: pytest --cov=app --cov-report=xml --cov-report=term --cov-report=json:coverage.json
+        run: pytest -n auto --durations=10 --cov=app --cov-report=xml --cov-report=term --cov-report=json:coverage.json
+
+      - name: Documentation pages match the code
+        if: steps.changes.outputs.code == 'false'
+        working-directory: backend
+        run: pytest -q tests/test_docs_reference.py
 
       - name: Upload coverage report
-        if: always()
+        if: always() && steps.changes.outputs.code == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: coverage-report

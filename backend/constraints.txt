@@ -14,6 +14,7 @@ certifi==2026.11.20
 cffi==2.1.1
 click==8.5.1
 coverage==7.18.0
+execnet==2.1.2
 cryptography==51.0.1
 fastapi==0.168.0
 gitdb==4.0.12
@@ -51,6 +52,7 @@ pygments==2.21.0
 pytest==9.2.0
 pytest-asyncio==1.5.0
 pytest-cov==7.1.0
+pytest-xdist==3.9.0
 python-dotenv==1.2.4
 python-json-logger==4.2.0
 python-multipart==0.0.34

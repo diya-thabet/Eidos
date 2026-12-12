@@ -24,3 +24,7 @@ def test_actions_are_pinned_to_a_commit() -> None:
     used = re.findall(r"uses:\s*(\S+)", WORKFLOW)
     assert used
     assert all(re.search(r"@[0-9a-f]{40}$", action) for action in used), used
+
+
+def test_the_change_filter_sees_both_sides_of_a_rename() -> None:
+    assert "git diff --name-only --no-renames" in WORKFLOW
