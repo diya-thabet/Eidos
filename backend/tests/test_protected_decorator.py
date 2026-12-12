@@ -10,20 +10,16 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 import pytest_asyncio
+
+# We'll add a temporary test endpoint that uses protected()
+from fastapi import APIRouter, Depends, FastAPI  # noqa: E402
 from httpx import ASGITransport, AsyncClient
 
 from app.auth.scopes import protected
 from app.core.config import settings
-from app.main import app
 from app.storage.database import get_db
 from app.storage.models import Repo, User, UserRole
 from tests.conftest import create_tables, drop_tables, override_get_db
-
-app.dependency_overrides[get_db] = override_get_db
-
-
-# We'll add a temporary test endpoint that uses protected()
-from fastapi import APIRouter, Depends  # noqa: E402
 
 _test_router = APIRouter()
 
@@ -68,7 +64,10 @@ async def _test_no_restrictions() -> dict:
     return {"ok": True}
 
 
-app.include_router(_test_router)
+# Its own app, so these routes never show up in the real one.
+_app = FastAPI()
+_app.include_router(_test_router)
+_app.dependency_overrides[get_db] = override_get_db
 
 
 @pytest_asyncio.fixture(autouse=True)
@@ -127,7 +126,7 @@ async def client():
     original = settings.auth_enabled
     settings.auth_enabled = True
     with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
-        transport = ASGITransport(app=app)
+        transport = ASGITransport(app=_app)
         async with AsyncClient(transport=transport, base_url="http://test") as ac:
             yield ac
     settings.auth_enabled = original
