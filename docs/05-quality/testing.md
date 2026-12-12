@@ -36,6 +36,16 @@ pytest --cov=app --cov-report=json:coverage.json   # upload to the coverage endp
 - To seed data for an API test, use `override_get_db()` so the API sees the same session factory.
 - Parser tests keep source samples as byte strings in the test file.
 
+## Pipeline gates
+
+| Check | Covers |
+|---|---|
+| `lint-and-test` | ruff lint and format, mypy, repository tool tests, documentation links, backend tests with coverage |
+| `security` | secrets in the new commits (gitleaks), known vulnerabilities in pinned dependencies (pip-audit) |
+
+The merge guard requires both. Versions are pinned in `backend/constraints.txt`; to match CI, install with
+`pip install -c constraints.txt -e ".[dev]"`.
+
 ## For each new endpoint
 
 Success, not found, bad input, empty data, and no permission.

@@ -65,6 +65,8 @@ asyncio_mode = "auto"
 testpaths = ["tests"]
 
 [tool.coverage.run]
+# SQLAlchemy runs async code in greenlets; without this, lines after a database call look unrun.
+concurrency = ["thread", "greenlet"]
 source = ["app"]
 branch = true
 omit = [
