@@ -290,7 +290,7 @@ backend/
       database.py         # SQLAlchemy async engine + session
       models.py           # DB models (Repo, Snapshot, File, Symbol, Edge, etc.)
       schemas.py          # Pydantic response schemas
-  tests/                  # 2,119 tests (see docs/TESTING.md)
+  tests/                  # 2,119 tests (see docs/05-quality/testing.md)
   alembic/                # Database migrations
   Dockerfile              # Production container image
 infra/
@@ -302,7 +302,7 @@ k8s/
   infrastructure.yaml     # Postgres, Redis, Qdrant deployments
   api.yaml                # Eidos API deployment
   deploy-local.sh         # One-command deployment
-docs/                     # 29 documentation files
+docs/                     # docs/README.md is the map
 frontend/                 # Next.js frontend (in development)
 ```
 
