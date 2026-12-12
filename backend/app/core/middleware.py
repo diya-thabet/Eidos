@@ -216,4 +216,3 @@ def install_middleware(app: FastAPI) -> None:
 
     # Request ID (innermost -- runs first)
     app.add_middleware(RequestIDMiddleware)
-

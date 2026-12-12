@@ -74,7 +74,8 @@ def parse_coverage_json(data: dict[str, Any]) -> CoverageData:
     result = CoverageData(
         overall_percent=round(float(totals.get("percent_covered", 0.0)), 2),
         branch_percent=round(
-            float(totals.get("percent_branches_covered", 0.0)), 2,
+            float(totals.get("percent_branches_covered", 0.0)),
+            2,
         ),
         covered_lines=int(totals.get("covered_lines", 0)),
         missing_lines=int(totals.get("missing_lines", 0)),
@@ -90,17 +91,20 @@ def parse_coverage_json(data: dict[str, Any]) -> CoverageData:
         if not isinstance(info, dict):
             continue
         summary = info.get("summary") or {}
-        result.files.append(FileCoverage(
-            path=_normalize_path(path),
-            percent=round(float(summary.get("percent_covered", 0.0)), 2),
-            covered_lines=int(summary.get("covered_lines", 0)),
-            missing_lines=int(summary.get("missing_lines", 0)),
-            num_statements=int(summary.get("num_statements", 0)),
-            branch_percent=round(
-                float(summary.get("percent_branches_covered", 0.0)), 2,
-            ),
-            missing_line_numbers=list(info.get("missing_lines") or []),
-        ))
+        result.files.append(
+            FileCoverage(
+                path=_normalize_path(path),
+                percent=round(float(summary.get("percent_covered", 0.0)), 2),
+                covered_lines=int(summary.get("covered_lines", 0)),
+                missing_lines=int(summary.get("missing_lines", 0)),
+                num_statements=int(summary.get("num_statements", 0)),
+                branch_percent=round(
+                    float(summary.get("percent_branches_covered", 0.0)),
+                    2,
+                ),
+                missing_line_numbers=list(info.get("missing_lines") or []),
+            )
+        )
 
     # Sort files by lowest coverage first (most actionable)
     result.files.sort(key=lambda f: (f.percent, f.path))

@@ -22,16 +22,25 @@ app.dependency_overrides[get_db] = override_get_db
 
 SAMPLE_DEPS = [
     {
-        "name": "fastapi", "version": "0.115.0",
-        "ecosystem": "pypi", "is_dev": False, "file_path": "requirements.txt",
+        "name": "fastapi",
+        "version": "0.115.0",
+        "ecosystem": "pypi",
+        "is_dev": False,
+        "file_path": "requirements.txt",
     },
     {
-        "name": "pytest", "version": "8.0.0",
-        "ecosystem": "pypi", "is_dev": True, "file_path": "requirements-dev.txt",
+        "name": "pytest",
+        "version": "8.0.0",
+        "ecosystem": "pypi",
+        "is_dev": True,
+        "file_path": "requirements-dev.txt",
     },
     {
-        "name": "react", "version": "18.2.0",
-        "ecosystem": "npm", "is_dev": False, "file_path": "package.json",
+        "name": "react",
+        "version": "18.2.0",
+        "ecosystem": "npm",
+        "is_dev": False,
+        "file_path": "package.json",
     },
 ]
 
@@ -42,7 +51,6 @@ SAMPLE_DEPS = [
 
 
 class TestPurl:
-
     def test_pypi(self):
         assert _to_purl("fastapi", "0.115", "pypi") == "pkg:pypi/fastapi@0.115"
 
@@ -74,7 +82,6 @@ class TestPurl:
 
 
 class TestCycloneDX:
-
     def test_structure(self):
         sbom = generate_cyclonedx("myrepo", "snap123", SAMPLE_DEPS)
         assert sbom["bomFormat"] == "CycloneDX"
@@ -123,7 +130,6 @@ class TestCycloneDX:
 
 
 class TestSPDX:
-
     def test_structure(self):
         sbom = generate_spdx("myrepo", "snap123", SAMPLE_DEPS)
         assert sbom["spdxVersion"] == "SPDX-2.3"
@@ -169,25 +175,48 @@ async def setup_db():
     await create_tables()
     async for db in override_get_db():
         db.add(Repo(id="r1", name="demo-app", url="https://example.com"))
-        db.add(RepoSnapshot(
-            id="s1", repo_id="r1", commit_sha="abc",
-            status=SnapshotStatus.completed, file_count=3,
-        ))
-        db.add(Dependency(
-            snapshot_id="s1", name="fastapi", version="0.115.0",
-            ecosystem="pypi", file_path="requirements.txt",
-            is_dev=False, is_pinned=True,
-        ))
-        db.add(Dependency(
-            snapshot_id="s1", name="pytest", version="8.0",
-            ecosystem="pypi", file_path="requirements-dev.txt",
-            is_dev=True, is_pinned=True,
-        ))
-        db.add(Dependency(
-            snapshot_id="s1", name="react", version="18.2.0",
-            ecosystem="npm", file_path="package.json",
-            is_dev=False, is_pinned=True,
-        ))
+        db.add(
+            RepoSnapshot(
+                id="s1",
+                repo_id="r1",
+                commit_sha="abc",
+                status=SnapshotStatus.completed,
+                file_count=3,
+            )
+        )
+        db.add(
+            Dependency(
+                snapshot_id="s1",
+                name="fastapi",
+                version="0.115.0",
+                ecosystem="pypi",
+                file_path="requirements.txt",
+                is_dev=False,
+                is_pinned=True,
+            )
+        )
+        db.add(
+            Dependency(
+                snapshot_id="s1",
+                name="pytest",
+                version="8.0",
+                ecosystem="pypi",
+                file_path="requirements-dev.txt",
+                is_dev=True,
+                is_pinned=True,
+            )
+        )
+        db.add(
+            Dependency(
+                snapshot_id="s1",
+                name="react",
+                version="18.2.0",
+                ecosystem="npm",
+                file_path="package.json",
+                is_dev=False,
+                is_pinned=True,
+            )
+        )
         await db.commit()
     yield
     await drop_tables()
@@ -197,14 +226,11 @@ async def setup_db():
 async def client():
     with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
         transport = ASGITransport(app=app)
-        async with AsyncClient(
-            transport=transport, base_url="http://test"
-        ) as ac:
+        async with AsyncClient(transport=transport, base_url="http://test") as ac:
             yield ac
 
 
 class TestSBOMEndpoint:
-
     @pytest.mark.asyncio
     async def test_cyclonedx_default(self, client):
         resp = await client.get("/repos/r1/snapshots/s1/export/sbom")

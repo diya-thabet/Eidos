@@ -266,9 +266,7 @@ class TestSearchAPI:
 
     @pytest.mark.asyncio
     async def test_search_no_results(self, client: AsyncClient):
-        resp = await client.get(
-            "/repos/r-search/snapshots/snap-base/search?q=ZzzzNonexistentXxxx"
-        )
+        resp = await client.get("/repos/r-search/snapshots/snap-base/search?q=ZzzzNonexistentXxxx")
         assert resp.status_code == 200
         data = resp.json()
         assert data["total"] == 0

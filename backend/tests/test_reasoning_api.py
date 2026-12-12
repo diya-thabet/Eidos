@@ -64,8 +64,7 @@ async def _seed():
             modifiers="public",
             signature="public Order CreateOrder(int userId)",
             source_code=(
-                "public Order CreateOrder(int userId) { "
-                "Validate(userId); return new Order(); }"
+                "public Order CreateOrder(int userId) { Validate(userId); return new Order(); }"
             ),
         )
         db.add(m)

@@ -153,9 +153,7 @@ async def export_docs(
         )
 
     # Fetch all generated docs for this snapshot
-    result = await db.execute(
-        select(GeneratedDoc).where(GeneratedDoc.snapshot_id == snapshot_id)
-    )
+    result = await db.execute(select(GeneratedDoc).where(GeneratedDoc.snapshot_id == snapshot_id))
     db_docs = result.scalars().all()
 
     if not db_docs:
@@ -190,22 +188,26 @@ async def export_docs(
 
     elif format == "html":
         from app.docgen.formats.html_renderer import render_html
+
         for doc in documents:
             fname = _export_filename(doc.doc_type, doc.scope_id, ".html")
             files[fname] = render_html(doc)
 
     elif format == "docusaurus":
         from app.docgen.formats.docusaurus import build_docusaurus_structure
+
         files = build_docusaurus_structure(documents)
 
     elif format == "confluence":
         from app.docgen.formats.confluence import render_confluence
+
         for doc in documents:
             fname = _export_filename(doc.doc_type, doc.scope_id, ".xhtml")
             files[fname] = render_confluence(doc)
 
     elif format == "github_wiki":
         from app.docgen.formats.github_wiki import build_wiki_structure
+
         files = build_wiki_structure(documents)
 
     return {"format": format, "files": files, "total": len(files)}
@@ -274,21 +276,21 @@ async def generate_changelog_endpoint(
     from app.storage.models import Edge, GeneratedDoc, Symbol
 
     # Fetch current snapshot data
-    cur_result = await db.execute(
-        select(Symbol).where(Symbol.snapshot_id == snapshot_id)
-    )
+    cur_result = await db.execute(select(Symbol).where(Symbol.snapshot_id == snapshot_id))
     cur_symbols = [
         {
-            "fq_name": s.fq_name, "name": s.name, "kind": s.kind,
-            "signature": s.signature or "", "modifiers": s.modifiers or "",
-            "file_path": s.file_path, "start_line": s.start_line,
+            "fq_name": s.fq_name,
+            "name": s.name,
+            "kind": s.kind,
+            "signature": s.signature or "",
+            "modifiers": s.modifiers or "",
+            "file_path": s.file_path,
+            "start_line": s.start_line,
             "namespace": s.namespace or "",
         }
         for s in cur_result.scalars().all()
     ]
-    cur_edges_result = await db.execute(
-        select(Edge).where(Edge.snapshot_id == snapshot_id)
-    )
+    cur_edges_result = await db.execute(select(Edge).where(Edge.snapshot_id == snapshot_id))
     cur_edges = [
         {
             "source_fq_name": e.source_fq_name,
@@ -304,17 +306,20 @@ async def generate_changelog_endpoint(
         from fastapi import HTTPException
 
         raise HTTPException(
-            status_code=404, detail="Previous snapshot not found",
+            status_code=404,
+            detail="Previous snapshot not found",
         )
 
-    prev_result = await db.execute(
-        select(Symbol).where(Symbol.snapshot_id == previous_snapshot_id)
-    )
+    prev_result = await db.execute(select(Symbol).where(Symbol.snapshot_id == previous_snapshot_id))
     prev_symbols = [
         {
-            "fq_name": s.fq_name, "name": s.name, "kind": s.kind,
-            "signature": s.signature or "", "modifiers": s.modifiers or "",
-            "file_path": s.file_path, "start_line": s.start_line,
+            "fq_name": s.fq_name,
+            "name": s.name,
+            "kind": s.kind,
+            "signature": s.signature or "",
+            "modifiers": s.modifiers or "",
+            "file_path": s.file_path,
+            "start_line": s.start_line,
             "namespace": s.namespace or "",
         }
         for s in prev_result.scalars().all()

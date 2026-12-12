@@ -29,7 +29,6 @@ app.dependency_overrides[get_db] = override_get_db
 
 
 class TestRoleScopesMapping:
-
     def test_superadmin_has_star(self):
         assert "*" in ROLE_SCOPES["superadmin"]
 
@@ -91,6 +90,7 @@ class TestRoleScopesMapping:
     def test_role_scopes_all_valid(self):
         """All scopes in ROLE_SCOPES must be in the SCOPES catalog."""
         from app.auth.scopes import SCOPES
+
         for role, scopes in ROLE_SCOPES.items():
             for s in scopes:
                 assert s in SCOPES, f"Role '{role}' has invalid scope '{s}'"
@@ -107,28 +107,51 @@ async def setup_db():
     await create_tables()
     async for db in override_get_db():
         # Support user (read-only + audit)
-        db.add(User(
-            id="support1", github_login="support_user", name="Support",
-            email="support@example.com", avatar_url="", github_token_enc="",
-            role=UserRole.support,
-        ))
+        db.add(
+            User(
+                id="support1",
+                github_login="support_user",
+                name="Support",
+                email="support@example.com",
+                avatar_url="",
+                github_token_enc="",
+                role=UserRole.support,
+            )
+        )
         # Regular user
-        db.add(User(
-            id="user1", github_login="regular_user", name="User",
-            email="user@example.com", avatar_url="", github_token_enc="",
-            role=UserRole.user,
-        ))
+        db.add(
+            User(
+                id="user1",
+                github_login="regular_user",
+                name="User",
+                email="user@example.com",
+                avatar_url="",
+                github_token_enc="",
+                role=UserRole.user,
+            )
+        )
         # Admin
-        db.add(User(
-            id="admin1", github_login="admin_user", name="Admin",
-            email="admin@example.com", avatar_url="", github_token_enc="",
-            role=UserRole.admin,
-        ))
+        db.add(
+            User(
+                id="admin1",
+                github_login="admin_user",
+                name="Admin",
+                email="admin@example.com",
+                avatar_url="",
+                github_token_enc="",
+                role=UserRole.admin,
+            )
+        )
         db.add(Repo(id="r1", name="demo", url="https://example.com", owner_id="user1"))
-        db.add(RepoSnapshot(
-            id="s1", repo_id="r1", commit_sha="abc",
-            status=SnapshotStatus.completed, file_count=3,
-        ))
+        db.add(
+            RepoSnapshot(
+                id="s1",
+                repo_id="r1",
+                commit_sha="abc",
+                status=SnapshotStatus.completed,
+                file_count=3,
+            )
+        )
         await db.commit()
     yield
     await drop_tables()
@@ -137,6 +160,7 @@ async def setup_db():
 def _make_jwt(user_id: str) -> str:
     """Create a JWT for the given user."""
     from app.auth.token_service import create_access_token
+
     return create_access_token(user_id)
 
 
@@ -146,9 +170,7 @@ async def client():
     settings.auth_enabled = True
     with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
         transport = ASGITransport(app=app)
-        async with AsyncClient(
-            transport=transport, base_url="http://test"
-        ) as ac:
+        async with AsyncClient(transport=transport, base_url="http://test") as ac:
             yield ac
     settings.auth_enabled = original
 
@@ -160,7 +182,8 @@ class TestSupportRoleRestrictions:
     async def test_can_list_repos(self, client):
         token = _make_jwt("support1")
         resp = await client.get(
-            "/repos", headers={"Authorization": f"Bearer {token}"},
+            "/repos",
+            headers={"Authorization": f"Bearer {token}"},
         )
         assert resp.status_code == 200
 
@@ -168,7 +191,8 @@ class TestSupportRoleRestrictions:
     async def test_cannot_create_repo(self, client):
         token = _make_jwt("support1")
         resp = await client.post(
-            "/repos", json={"name": "x", "url": "http://x"},
+            "/repos",
+            json={"name": "x", "url": "http://x"},
             headers={"Authorization": f"Bearer {token}"},
         )
         assert resp.status_code == 403
@@ -226,7 +250,8 @@ class TestRegularUserRole:
     async def test_can_create_repo(self, client):
         token = _make_jwt("user1")
         resp = await client.post(
-            "/repos", json={"name": "new", "url": "http://new"},
+            "/repos",
+            json={"name": "new", "url": "http://new"},
             headers={"Authorization": f"Bearer {token}"},
         )
         assert resp.status_code == 201
@@ -284,7 +309,8 @@ class TestAdminRole:
     async def test_can_create_repo(self, client):
         token = _make_jwt("admin1")
         resp = await client.post(
-            "/repos", json={"name": "admin-repo", "url": "http://admin"},
+            "/repos",
+            json={"name": "admin-repo", "url": "http://admin"},
             headers={"Authorization": f"Bearer {token}"},
         )
         assert resp.status_code == 201

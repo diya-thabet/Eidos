@@ -136,7 +136,11 @@ async def search(
 
 
 async def _search_symbols(
-    db: AsyncSession, snapshot_id: str, pattern: str, q: str, limit: int,
+    db: AsyncSession,
+    snapshot_id: str,
+    pattern: str,
+    q: str,
+    limit: int,
 ) -> list[SearchHit]:
     """Search symbol names and paths."""
     stmt = (
@@ -172,7 +176,11 @@ async def _search_symbols(
 
 
 async def _search_summaries(
-    db: AsyncSession, snapshot_id: str, pattern: str, q: str, limit: int,
+    db: AsyncSession,
+    snapshot_id: str,
+    pattern: str,
+    q: str,
+    limit: int,
 ) -> list[SearchHit]:
     """Search summary content."""
     stmt = (
@@ -194,19 +202,25 @@ async def _search_summaries(
             parsed = json.loads(summ.summary_json)
         except (json.JSONDecodeError, TypeError):
             pass
-        hits.append(SearchHit(
-            entity_type="summary",
-            entity_id=f"{summ.scope_type}/{summ.scope_id}",
-            title=f"{summ.scope_type} summary: {summ.scope_id}",
-            snippet=parsed.get("purpose", "")[:200],
-            score=_score_text(summ.scope_id, q),
-            metadata={"scope_type": summ.scope_type},
-        ))
+        hits.append(
+            SearchHit(
+                entity_type="summary",
+                entity_id=f"{summ.scope_type}/{summ.scope_id}",
+                title=f"{summ.scope_type} summary: {summ.scope_id}",
+                snippet=parsed.get("purpose", "")[:200],
+                score=_score_text(summ.scope_id, q),
+                metadata={"scope_type": summ.scope_type},
+            )
+        )
     return hits
 
 
 async def _search_docs(
-    db: AsyncSession, snapshot_id: str, pattern: str, q: str, limit: int,
+    db: AsyncSession,
+    snapshot_id: str,
+    pattern: str,
+    q: str,
+    limit: int,
 ) -> list[SearchHit]:
     """Search generated docs."""
     stmt = (
@@ -375,9 +389,7 @@ async def export_snapshot(
     ]
 
     # Edges
-    edge_result = await db.execute(
-        select(Edge).where(Edge.snapshot_id == snapshot_id)
-    )
+    edge_result = await db.execute(select(Edge).where(Edge.snapshot_id == snapshot_id))
     edges = [
         {
             "source_fq_name": e.source_fq_name,
@@ -390,9 +402,7 @@ async def export_snapshot(
     ]
 
     # Summaries
-    sum_result = await db.execute(
-        select(Summary).where(Summary.snapshot_id == snapshot_id)
-    )
+    sum_result = await db.execute(select(Summary).where(Summary.snapshot_id == snapshot_id))
     summaries = []
     for s in sum_result.scalars().all():
         try:
@@ -438,12 +448,9 @@ async def export_snapshot(
     )
 
 
-
-
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
-
 
 
 def _score_symbol(symbol: Symbol, query: str) -> float:
@@ -463,9 +470,7 @@ def _score_symbol(symbol: Symbol, query: str) -> float:
 
 async def _get_symbol_map(db: AsyncSession, snapshot_id: str) -> dict[str, dict[str, Any]]:
     """Build a fq_name -> symbol dict for comparison."""
-    result = await db.execute(
-        select(Symbol).where(Symbol.snapshot_id == snapshot_id)
-    )
+    result = await db.execute(select(Symbol).where(Symbol.snapshot_id == snapshot_id))
     return {
         s.fq_name: {
             "kind": s.kind,
@@ -523,7 +528,7 @@ async def fulltext_search(
         hits = await _ilike_fulltext_search(db, snapshot_id, q, limit)
 
     total = len(hits)
-    page = hits[offset:offset + limit] if not is_pg else hits
+    page = hits[offset : offset + limit] if not is_pg else hits
     return PaginatedResponse(
         items=[h.model_dump() for h in page],
         total=total,
@@ -539,7 +544,7 @@ def _is_postgresql(db: AsyncSession) -> bool:
         bind = db.bind
         if bind is None:
             return False
-        url = str(getattr(bind, 'url', ''))
+        url = str(getattr(bind, "url", ""))
         return "postgresql" in url or "postgres" in url
     except Exception:
         return False

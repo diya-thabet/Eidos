@@ -108,9 +108,9 @@ async def system_info(db: AsyncSession = Depends(get_db)) -> Any:
         edition=settings.edition,
         version=settings.version,
         auth_enabled=settings.auth_enabled,
-        demo_mode=getattr(settings, 'demo_mode', False),
-        rate_limit_enabled=getattr(settings, 'rate_limit_enabled', False),
-        superadmin_email=getattr(settings, 'superadmin_email', '') or '',
+        demo_mode=getattr(settings, "demo_mode", False),
+        rate_limit_enabled=getattr(settings, "rate_limit_enabled", False),
+        superadmin_email=getattr(settings, "superadmin_email", "") or "",
         python_version=f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}",
         parsers=len(supported_languages()),
         users=user_count,
@@ -138,7 +138,7 @@ async def list_users(db: AsyncSession = Depends(get_db)) -> Any:
             name=u.name,
             email=u.email,
             role=u.role,
-            auth_provider=getattr(u, 'auth_provider', 'local') or 'local',
+            auth_provider=getattr(u, "auth_provider", "local") or "local",
             created_at=u.created_at.isoformat(),
         )
         for u in users
@@ -170,7 +170,7 @@ async def update_user_role(
         name=user.name,
         email=user.email,
         role=user.role,
-        auth_provider=getattr(user, 'auth_provider', 'local') or 'local',
+        auth_provider=getattr(user, "auth_provider", "local") or "local",
         created_at=user.created_at.isoformat(),
     )
 

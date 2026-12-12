@@ -25,6 +25,8 @@ class PaginatedResponse(BaseModel, Generic[T]):
     limit: int
     offset: int
     has_more: bool
+
+
 _VALID_PROVIDERS = {"github", "gitlab", "azure_devops", "bitbucket", "other"}
 
 

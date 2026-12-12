@@ -75,9 +75,7 @@ def render_html(
         parts.append('<nav class="toc"><strong>Contents</strong><ul>')
         for section in doc.sections:
             anchor = _make_anchor(section.heading)
-            parts.append(
-                f'<li><a href="#{anchor}">{html.escape(section.heading)}</a></li>'
-            )
+            parts.append(f'<li><a href="#{anchor}">{html.escape(section.heading)}</a></li>')
         parts.append("</ul></nav>")
 
     # Sections

@@ -18,11 +18,24 @@ from app.analysis.models import EdgeType, SymbolKind
 
 logger = logging.getLogger(__name__)
 
-_ENTRY_NAMES = frozenset({
-    "main", "Main", "run", "start", "execute", "handle",
-    "setup", "configure", "init", "__init__", "__main__",
-    "app", "create_app", "Application",
-})
+_ENTRY_NAMES = frozenset(
+    {
+        "main",
+        "Main",
+        "run",
+        "start",
+        "execute",
+        "handle",
+        "setup",
+        "configure",
+        "init",
+        "__init__",
+        "__main__",
+        "app",
+        "create_app",
+        "Application",
+    }
+)
 
 
 @dataclass
@@ -98,8 +111,10 @@ def analyze_dead_code(graph: CodeGraph) -> DeadCodeReport:
         if sym.kind in (SymbolKind.METHOD, SymbolKind.CONSTRUCTOR):
             report.unreachable_functions.append(ds)
         elif sym.kind in (
-            SymbolKind.CLASS, SymbolKind.INTERFACE,
-            SymbolKind.STRUCT, SymbolKind.ENUM,
+            SymbolKind.CLASS,
+            SymbolKind.INTERFACE,
+            SymbolKind.STRUCT,
+            SymbolKind.ENUM,
         ):
             report.unreachable_classes.append(ds)
 
@@ -126,23 +141,22 @@ def _collect_roots(graph: CodeGraph) -> set[str]:
         if sym.kind == SymbolKind.CONSTRUCTOR:
             roots.add(sym.fq_name)
         # Top-level classes with public modifier are roots
-        if sym.kind in (
-            SymbolKind.CLASS, SymbolKind.INTERFACE,
-            SymbolKind.STRUCT,
-        ) and sym.parent_fq_name is None:
-            mods_str = (
-                sym.modifiers if isinstance(sym.modifiers, str)
-                else ",".join(sym.modifiers)
+        if (
+            sym.kind
+            in (
+                SymbolKind.CLASS,
+                SymbolKind.INTERFACE,
+                SymbolKind.STRUCT,
             )
+            and sym.parent_fq_name is None
+        ):
+            mods_str = sym.modifiers if isinstance(sym.modifiers, str) else ",".join(sym.modifiers)
             if "public" in mods_str or "export" in mods_str:
                 roots.add(sym.fq_name)
         if sym.name.startswith("test") or sym.name.startswith("Test"):
             roots.add(sym.fq_name)
         if any(
-            m in (
-                sym.modifiers if isinstance(sym.modifiers, str)
-                else ",".join(sym.modifiers)
-            )
+            m in (sym.modifiers if isinstance(sym.modifiers, str) else ",".join(sym.modifiers))
             for m in ("public", "export", "api")
         ):
             roots.add(sym.fq_name)
@@ -178,7 +192,8 @@ def _bfs_reachable(graph: CodeGraph, roots: set[str]) -> set[str]:
 
 
 def _find_dead_modules(
-    graph: CodeGraph, reachable: set[str],
+    graph: CodeGraph,
+    reachable: set[str],
 ) -> list[DeadModule]:
     """Find modules where no symbol is reachable."""
     module_data: dict[str, dict[str, Any]] = {}
@@ -186,7 +201,8 @@ def _find_dead_modules(
         mod = sym.namespace or _folder_module(sym.file_path)
         if mod not in module_data:
             module_data[mod] = {
-                "total": 0, "reachable": 0,
+                "total": 0,
+                "reachable": 0,
                 "files": set(),
             }
         module_data[mod]["total"] += 1
@@ -197,17 +213,20 @@ def _find_dead_modules(
     dead: list[DeadModule] = []
     for mod, data in sorted(module_data.items()):
         if data["reachable"] == 0 and data["total"] > 0:
-            dead.append(DeadModule(
-                module=mod,
-                file_count=len(data["files"]),
-                symbol_count=data["total"],
-                files=sorted(data["files"]),
-            ))
+            dead.append(
+                DeadModule(
+                    module=mod,
+                    file_count=len(data["files"]),
+                    symbol_count=data["total"],
+                    files=sorted(data["files"]),
+                )
+            )
     return dead
 
 
 def _find_dead_imports(
-    graph: CodeGraph, reachable: set[str],
+    graph: CodeGraph,
+    reachable: set[str],
 ) -> list[DeadImport]:
     """Find imports where the target is unreachable."""
     dead: list[DeadImport] = []
@@ -216,11 +235,13 @@ def _find_dead_imports(
             continue
         target = edge.target_fq_name
         if target in graph.symbols and target not in reachable:
-            dead.append(DeadImport(
-                source_file=edge.file_path,
-                target=target,
-                line=edge.line,
-            ))
+            dead.append(
+                DeadImport(
+                    source_file=edge.file_path,
+                    target=target,
+                    line=edge.line,
+                )
+            )
     return dead
 
 

@@ -112,6 +112,7 @@ class TestPathNormalization:
 class TestRecordIngestion:
     def test_increments_counter(self):
         from app.api.metrics import _ingestion_counts
+
         before = _ingestion_counts.get("test_status", 0)
         record_ingestion("test_status")
         assert _ingestion_counts["test_status"] == before + 1

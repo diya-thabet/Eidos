@@ -1,4 +1,5 @@
-﻿"""Launch Eidos backend in demo mode."""
+"""Launch Eidos backend in demo mode."""
+
 import os
 
 os.environ["EIDOS_DEMO_MODE"] = "true"

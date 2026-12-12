@@ -300,9 +300,7 @@ class TestPagination:
                 snap.status = SnapshotStatus.completed
                 await session.commit()
 
-        resp = await client.get(
-            f"/repos/{repo_id}/snapshots/{snap_id}/symbols?limit=10&offset=0"
-        )
+        resp = await client.get(f"/repos/{repo_id}/snapshots/{snap_id}/symbols?limit=10&offset=0")
         assert resp.status_code == 200
         data = resp.json()
         assert data["limit"] == 10
@@ -318,9 +316,7 @@ class TestPagination:
                 snap.status = SnapshotStatus.completed
                 await session.commit()
 
-        resp = await client.get(
-            f"/repos/{repo_id}/snapshots/{snap_id}/symbols?limit=5&offset=100"
-        )
+        resp = await client.get(f"/repos/{repo_id}/snapshots/{snap_id}/symbols?limit=5&offset=100")
         assert resp.status_code == 200
         data = resp.json()
         assert data["offset"] == 100

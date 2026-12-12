@@ -23,24 +23,23 @@ router = APIRouter(dependencies=[Depends(require_scope("read:export"))])
 
 
 async def _load_export_data(
-    db: AsyncSession, snapshot_id: str,
+    db: AsyncSession,
+    snapshot_id: str,
 ) -> dict[str, Any]:
     """Load symbols, edges, files from DB for export."""
-    sym_result = await db.execute(
-        select(Symbol).where(Symbol.snapshot_id == snapshot_id)
-    )
-    edge_result = await db.execute(
-        select(Edge).where(Edge.snapshot_id == snapshot_id)
-    )
-    file_result = await db.execute(
-        select(File).where(File.snapshot_id == snapshot_id)
-    )
+    sym_result = await db.execute(select(Symbol).where(Symbol.snapshot_id == snapshot_id))
+    edge_result = await db.execute(select(Edge).where(Edge.snapshot_id == snapshot_id))
+    file_result = await db.execute(select(File).where(File.snapshot_id == snapshot_id))
 
     symbols = [
         {
-            "fq_name": s.fq_name, "name": s.name, "kind": s.kind,
-            "file_path": s.file_path, "start_line": s.start_line,
-            "end_line": s.end_line, "namespace": s.namespace or "",
+            "fq_name": s.fq_name,
+            "name": s.name,
+            "kind": s.kind,
+            "file_path": s.file_path,
+            "start_line": s.start_line,
+            "end_line": s.end_line,
+            "namespace": s.namespace or "",
             "cyclomatic_complexity": s.cyclomatic_complexity or 0,
             "cognitive_complexity": s.cognitive_complexity or 0,
             "last_author": s.last_author or "",
@@ -77,28 +76,32 @@ def _mock_health_findings(symbols: list[dict[str, Any]]) -> list[dict[str, Any]]
             continue
         cc = s.get("cyclomatic_complexity", 0)
         if cc >= 15:
-            findings.append({
-                "rule_id": "CC001",
-                "rule_name": "high_cyclomatic_complexity",
-                "category": "complexity",
-                "severity": "warning",
-                "symbol_fq_name": s["fq_name"],
-                "file_path": s["file_path"],
-                "line": s["start_line"],
-                "message": f"Cyclomatic complexity {cc} exceeds threshold",
-            })
+            findings.append(
+                {
+                    "rule_id": "CC001",
+                    "rule_name": "high_cyclomatic_complexity",
+                    "category": "complexity",
+                    "severity": "warning",
+                    "symbol_fq_name": s["fq_name"],
+                    "file_path": s["file_path"],
+                    "line": s["start_line"],
+                    "message": f"Cyclomatic complexity {cc} exceeds threshold",
+                }
+            )
         cog = s.get("cognitive_complexity", 0)
         if cog >= 20:
-            findings.append({
-                "rule_id": "CC002",
-                "rule_name": "high_cognitive_complexity",
-                "category": "complexity",
-                "severity": "warning",
-                "symbol_fq_name": s["fq_name"],
-                "file_path": s["file_path"],
-                "line": s["start_line"],
-                "message": f"Cognitive complexity {cog} exceeds threshold",
-            })
+            findings.append(
+                {
+                    "rule_id": "CC002",
+                    "rule_name": "high_cognitive_complexity",
+                    "category": "complexity",
+                    "severity": "warning",
+                    "symbol_fq_name": s["fq_name"],
+                    "file_path": s["file_path"],
+                    "line": s["start_line"],
+                    "message": f"Cognitive complexity {cog} exceeds threshold",
+                }
+            )
     return findings
 
 
@@ -132,9 +135,7 @@ async def export_csv(
         content=zip_bytes,
         media_type="application/zip",
         headers={
-            "Content-Disposition": (
-                f'attachment; filename="eidos-{snapshot_id}.zip"'
-            ),
+            "Content-Disposition": (f'attachment; filename="eidos-{snapshot_id}.zip"'),
         },
     )
 
@@ -205,8 +206,6 @@ async def export_markdown(
         content=md,
         media_type="text/markdown",
         headers={
-            "Content-Disposition": (
-                f'attachment; filename="eidos-report-{snapshot_id}.md"'
-            ),
+            "Content-Disposition": (f'attachment; filename="eidos-report-{snapshot_id}.md"'),
         },
     )

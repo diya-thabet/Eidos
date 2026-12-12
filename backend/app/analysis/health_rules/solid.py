@@ -58,7 +58,6 @@ class GodClassRule(HealthRule):
         return findings
 
 
-
 class DeepInheritanceRule(HealthRule):
     rule_id = "SOLID002"
     rule_name = "deep_inheritance"
@@ -102,7 +101,6 @@ class DeepInheritanceRule(HealthRule):
         return findings
 
 
-
 class FatInterfaceRule(HealthRule):
     rule_id = "SOLID003"
     rule_name = "fat_interface"
@@ -132,7 +130,6 @@ class FatInterfaceRule(HealthRule):
                     )
                 )
         return findings
-
 
 
 class NoAbstractionDependencyRule(HealthRule):
@@ -182,7 +179,6 @@ class NoAbstractionDependencyRule(HealthRule):
 # ==================================================================
 
 
-
 class SwissArmyKnifeRule(HealthRule):
     rule_id = "AR003"
     rule_name = "swiss_army_knife"
@@ -219,6 +215,3 @@ class SwissArmyKnifeRule(HealthRule):
 # ==================================================================
 # ADDITIONAL CLEAN CODE rules
 # ==================================================================
-
-
-

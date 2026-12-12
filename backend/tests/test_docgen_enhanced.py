@@ -164,7 +164,13 @@ ENTRY_POINTS = [
 ]
 
 METRICS = [
-    {"fq_name": "app.auth.AuthService.authenticate", "kind": "method", "fan_in": 5, "fan_out": 2, "lines_of_code": 15},
+    {
+        "fq_name": "app.auth.AuthService.authenticate",
+        "kind": "method",
+        "fan_in": 5,
+        "fan_out": 2,
+        "lines_of_code": 15,
+    },
 ]
 
 
@@ -174,7 +180,6 @@ METRICS = [
 
 
 class TestGenerateApiReference:
-
     def test_generates_correct_doc_type(self):
         doc = generate_api_reference("snap1", "app.auth", SYMBOLS, EDGES, SUMMARIES)
         assert doc.doc_type == DocType.API_REFERENCE
@@ -232,58 +237,79 @@ class TestGenerateApiReference:
 
 
 class TestGenerateOnboarding:
-
     def test_generates_correct_doc_type(self):
-        doc = generate_onboarding("snap1", SYMBOLS, EDGES, MODULES, SUMMARIES, ENTRY_POINTS, METRICS)
+        doc = generate_onboarding(
+            "snap1", SYMBOLS, EDGES, MODULES, SUMMARIES, ENTRY_POINTS, METRICS
+        )
         assert doc.doc_type == DocType.ONBOARDING
 
     def test_title(self):
-        doc = generate_onboarding("snap1", SYMBOLS, EDGES, MODULES, SUMMARIES, ENTRY_POINTS, METRICS)
+        doc = generate_onboarding(
+            "snap1", SYMBOLS, EDGES, MODULES, SUMMARIES, ENTRY_POINTS, METRICS
+        )
         assert "Onboarding" in doc.title
 
     def test_has_7_sections(self):
-        doc = generate_onboarding("snap1", SYMBOLS, EDGES, MODULES, SUMMARIES, ENTRY_POINTS, METRICS)
+        doc = generate_onboarding(
+            "snap1", SYMBOLS, EDGES, MODULES, SUMMARIES, ENTRY_POINTS, METRICS
+        )
         assert len(doc.sections) == 7
 
     def test_welcome_shows_counts(self):
-        doc = generate_onboarding("snap1", SYMBOLS, EDGES, MODULES, SUMMARIES, ENTRY_POINTS, METRICS)
+        doc = generate_onboarding(
+            "snap1", SYMBOLS, EDGES, MODULES, SUMMARIES, ENTRY_POINTS, METRICS
+        )
         welcome = doc.sections[0]
         assert "7" in welcome.body  # 7 symbols
         assert "4" in welcome.body  # 4 modules
 
     def test_setup_detects_config(self):
-        doc = generate_onboarding("snap1", SYMBOLS, EDGES, MODULES, SUMMARIES, ENTRY_POINTS, METRICS)
+        doc = generate_onboarding(
+            "snap1", SYMBOLS, EDGES, MODULES, SUMMARIES, ENTRY_POINTS, METRICS
+        )
         setup = doc.sections[1]
         assert "config" in setup.body.lower() or "settings" in setup.body.lower()
 
     def test_project_structure_table(self):
-        doc = generate_onboarding("snap1", SYMBOLS, EDGES, MODULES, SUMMARIES, ENTRY_POINTS, METRICS)
+        doc = generate_onboarding(
+            "snap1", SYMBOLS, EDGES, MODULES, SUMMARIES, ENTRY_POINTS, METRICS
+        )
         structure = doc.sections[2]
         assert "app.auth" in structure.body
         assert "|" in structure.body  # table format
 
     def test_entry_points_listed(self):
-        doc = generate_onboarding("snap1", SYMBOLS, EDGES, MODULES, SUMMARIES, ENTRY_POINTS, METRICS)
+        doc = generate_onboarding(
+            "snap1", SYMBOLS, EDGES, MODULES, SUMMARIES, ENTRY_POINTS, METRICS
+        )
         ep = doc.sections[3]
         assert "app.main.startup" in ep.body
 
     def test_key_flows_show_callees(self):
-        doc = generate_onboarding("snap1", SYMBOLS, EDGES, MODULES, SUMMARIES, ENTRY_POINTS, METRICS)
+        doc = generate_onboarding(
+            "snap1", SYMBOLS, EDGES, MODULES, SUMMARIES, ENTRY_POINTS, METRICS
+        )
         flows = doc.sections[4]
         assert "app.config.Settings" in flows.body
 
     def test_where_to_find(self):
-        doc = generate_onboarding("snap1", SYMBOLS, EDGES, MODULES, SUMMARIES, ENTRY_POINTS, METRICS)
+        doc = generate_onboarding(
+            "snap1", SYMBOLS, EDGES, MODULES, SUMMARIES, ENTRY_POINTS, METRICS
+        )
         where = doc.sections[5]
         assert "app.auth" in where.body
 
     def test_first_steps(self):
-        doc = generate_onboarding("snap1", SYMBOLS, EDGES, MODULES, SUMMARIES, ENTRY_POINTS, METRICS)
+        doc = generate_onboarding(
+            "snap1", SYMBOLS, EDGES, MODULES, SUMMARIES, ENTRY_POINTS, METRICS
+        )
         first = doc.sections[6]
         assert "Architecture" in first.body
 
     def test_renders_to_markdown(self):
-        doc = generate_onboarding("snap1", SYMBOLS, EDGES, MODULES, SUMMARIES, ENTRY_POINTS, METRICS)
+        doc = generate_onboarding(
+            "snap1", SYMBOLS, EDGES, MODULES, SUMMARIES, ENTRY_POINTS, METRICS
+        )
         md = render_markdown(doc)
         assert "# Onboarding Guide" in md
 
@@ -296,50 +322,70 @@ class TestGenerateOnboarding:
 PREV_SYMBOLS = [
     {
         "fq_name": "app.auth.AuthService",
-        "name": "AuthService", "kind": "class",
-        "namespace": "app.auth", "file_path": "app/auth/service.py",
-        "start_line": 10, "end_line": 50,
-        "signature": "class AuthService", "modifiers": "public",
+        "name": "AuthService",
+        "kind": "class",
+        "namespace": "app.auth",
+        "file_path": "app/auth/service.py",
+        "start_line": 10,
+        "end_line": 50,
+        "signature": "class AuthService",
+        "modifiers": "public",
     },
     {
         "fq_name": "app.auth.AuthService.login",
-        "name": "login", "kind": "method",
-        "namespace": "app.auth", "file_path": "app/auth/service.py",
-        "start_line": 15, "end_line": 25,
+        "name": "login",
+        "kind": "method",
+        "namespace": "app.auth",
+        "file_path": "app/auth/service.py",
+        "start_line": 15,
+        "end_line": 25,
         "signature": "def login(self, username: str) -> Token",
         "modifiers": "public",
     },
     {
         "fq_name": "app.old.OldClass",
-        "name": "OldClass", "kind": "class",
-        "namespace": "app.old", "file_path": "app/old.py",
-        "start_line": 1, "end_line": 10,
-        "signature": "class OldClass", "modifiers": "public",
+        "name": "OldClass",
+        "kind": "class",
+        "namespace": "app.old",
+        "file_path": "app/old.py",
+        "start_line": 1,
+        "end_line": 10,
+        "signature": "class OldClass",
+        "modifiers": "public",
     },
 ]
 
 CUR_SYMBOLS_FOR_CHANGELOG = [
     {
         "fq_name": "app.auth.AuthService",
-        "name": "AuthService", "kind": "class",
-        "namespace": "app.auth", "file_path": "app/auth/service.py",
-        "start_line": 10, "end_line": 60,
+        "name": "AuthService",
+        "kind": "class",
+        "namespace": "app.auth",
+        "file_path": "app/auth/service.py",
+        "start_line": 10,
+        "end_line": 60,
         "signature": "class AuthService(BaseService)",  # MODIFIED
         "modifiers": "public",
     },
     {
         "fq_name": "app.auth.AuthService.login",
-        "name": "login", "kind": "method",
-        "namespace": "app.auth", "file_path": "app/auth/service.py",
-        "start_line": 15, "end_line": 25,
+        "name": "login",
+        "kind": "method",
+        "namespace": "app.auth",
+        "file_path": "app/auth/service.py",
+        "start_line": 15,
+        "end_line": 25,
         "signature": "def login(self, username: str) -> Token",  # unchanged
         "modifiers": "public",
     },
     {
         "fq_name": "app.auth.AuthService.logout",
-        "name": "logout", "kind": "method",
-        "namespace": "app.auth", "file_path": "app/auth/service.py",
-        "start_line": 30, "end_line": 35,
+        "name": "logout",
+        "kind": "method",
+        "namespace": "app.auth",
+        "file_path": "app/auth/service.py",
+        "start_line": 30,
+        "end_line": 35,
         "signature": "def logout(self) -> None",  # ADDED
         "modifiers": "public",
     },
@@ -347,7 +393,6 @@ CUR_SYMBOLS_FOR_CHANGELOG = [
 
 
 class TestGenerateChangelog:
-
     def test_generates_correct_doc_type(self):
         doc = generate_changelog("snap2", "snap1", CUR_SYMBOLS_FOR_CHANGELOG, PREV_SYMBOLS, [], [])
         assert doc.doc_type == DocType.CHANGELOG
@@ -407,7 +452,6 @@ class TestGenerateChangelog:
 
 
 class TestGenerateDependencyMap:
-
     def test_generates_correct_doc_type(self):
         doc = generate_dependency_map("snap1", SYMBOLS, EDGES, MODULES)
         assert doc.doc_type == DocType.DEPENDENCY_MAP
@@ -424,7 +468,11 @@ class TestGenerateDependencyMap:
     def test_external_deps_detected(self):
         # Add an edge to an external namespace
         edges_with_ext = EDGES + [
-            {"source_fq_name": "app.auth.AuthService", "target_fq_name": "jwt.decode", "edge_type": "calls"},
+            {
+                "source_fq_name": "app.auth.AuthService",
+                "target_fq_name": "jwt.decode",
+                "edge_type": "calls",
+            },
         ]
         doc = generate_dependency_map("snap1", SYMBOLS, edges_with_ext, MODULES)
         ext = doc.sections[1]
@@ -438,8 +486,16 @@ class TestGenerateDependencyMap:
     def test_circular_deps_detected(self):
         # Create circular: auth -> storage and storage -> auth
         circular_edges = [
-            {"source_fq_name": "app.auth.AuthService.authenticate", "target_fq_name": "app.storage.UserRepo.get_by_id", "edge_type": "calls"},
-            {"source_fq_name": "app.storage.UserRepo.get_by_id", "target_fq_name": "app.auth.AuthService.authenticate", "edge_type": "calls"},
+            {
+                "source_fq_name": "app.auth.AuthService.authenticate",
+                "target_fq_name": "app.storage.UserRepo.get_by_id",
+                "edge_type": "calls",
+            },
+            {
+                "source_fq_name": "app.storage.UserRepo.get_by_id",
+                "target_fq_name": "app.auth.AuthService.authenticate",
+                "edge_type": "calls",
+            },
         ]
         doc = generate_dependency_map("snap1", SYMBOLS, circular_edges, MODULES)
         circ = doc.sections[3]

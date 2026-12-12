@@ -51,7 +51,6 @@ app.dependency_overrides[get_db] = override_get_db
 
 
 class TestRequirementsTxt:
-
     def test_simple(self):
         content = "flask==2.3.0\nrequests>=2.28\n"
         deps = parse_requirements_txt(content, "requirements.txt")
@@ -97,7 +96,6 @@ class TestRequirementsTxt:
 
 
 class TestPyprojectToml:
-
     def test_project_deps(self):
         content = textwrap.dedent("""\
             [project]
@@ -138,7 +136,6 @@ class TestPyprojectToml:
 
 
 class TestSetupCfg:
-
     def test_install_requires(self):
         content = textwrap.dedent("""\
             [options]
@@ -157,11 +154,9 @@ class TestSetupCfg:
 
 
 class TestPackageJson:
-
     def test_deps_and_devdeps(self):
         content = (
-            '{"dependencies":{"react":"^18.0","axios":"1.4.0"},'
-            '"devDependencies":{"jest":"^29.0"}}'
+            '{"dependencies":{"react":"^18.0","axios":"1.4.0"},"devDependencies":{"jest":"^29.0"}}'
         )
         deps = parse_package_json(content, "package.json")
         assert len(deps) == 3
@@ -195,7 +190,6 @@ class TestPackageJson:
 
 
 class TestPomXml:
-
     def test_maven_deps(self):
         content = textwrap.dedent("""\
             <project xmlns="http://maven.apache.org/POM/4.0.0">
@@ -272,7 +266,6 @@ class TestPomXml:
 
 
 class TestBuildGradle:
-
     def test_gradle_deps(self):
         content = textwrap.dedent("""\
             dependencies {
@@ -296,7 +289,6 @@ class TestBuildGradle:
 
 
 class TestGoMod:
-
     def test_go_mod(self):
         content = textwrap.dedent("""\
             module github.com/user/project
@@ -323,7 +315,6 @@ class TestGoMod:
 
 
 class TestCargoToml:
-
     def test_cargo_deps(self):
         content = textwrap.dedent("""\
             [dependencies]
@@ -350,7 +341,6 @@ class TestCargoToml:
 
 
 class TestCsproj:
-
     def test_package_refs(self):
         content = textwrap.dedent("""\
             <Project Sdk="Microsoft.NET.Sdk">
@@ -373,7 +363,6 @@ class TestCsproj:
 
 
 class TestVcpkgJson:
-
     def test_vcpkg_deps(self):
         content = '{"dependencies":["fmt","boost",{"name":"grpc","version>=":"1.50"}]}'
         deps = parse_vcpkg_json(content, "vcpkg.json")
@@ -389,7 +378,6 @@ class TestVcpkgJson:
 
 
 class TestCMakeLists:
-
     def test_find_package(self):
         content = textwrap.dedent("""\
             cmake_minimum_required(VERSION 3.20)
@@ -412,25 +400,27 @@ class TestCMakeLists:
 
 
 class TestManifestDetection:
-
-    @pytest.mark.parametrize("name,expected", [
-        ("requirements.txt", True),
-        ("requirements-dev.txt", True),
-        ("requirements_test.txt", True),
-        ("pyproject.toml", True),
-        ("setup.cfg", True),
-        ("package.json", True),
-        ("pom.xml", True),
-        ("build.gradle", True),
-        ("go.mod", True),
-        ("Cargo.toml", True),
-        ("vcpkg.json", True),
-        ("CMakeLists.txt", True),
-        ("MyApp.csproj", True),
-        ("main.py", False),
-        ("README.md", False),
-        ("Dockerfile", False),
-    ])
+    @pytest.mark.parametrize(
+        "name,expected",
+        [
+            ("requirements.txt", True),
+            ("requirements-dev.txt", True),
+            ("requirements_test.txt", True),
+            ("pyproject.toml", True),
+            ("setup.cfg", True),
+            ("package.json", True),
+            ("pom.xml", True),
+            ("build.gradle", True),
+            ("go.mod", True),
+            ("Cargo.toml", True),
+            ("vcpkg.json", True),
+            ("CMakeLists.txt", True),
+            ("MyApp.csproj", True),
+            ("main.py", False),
+            ("README.md", False),
+            ("Dockerfile", False),
+        ],
+    )
     def test_detection(self, name, expected):
         assert is_manifest_file(name) == expected
 
@@ -441,16 +431,15 @@ class TestManifestDetection:
 
 
 class TestParseManifest:
-
     def test_dispatches_requirements(self):
         deps = parse_manifest("flask==2.0\n", "requirements.txt")
         assert len(deps) == 1
 
     def test_dispatches_csproj(self):
         content = (
-            '<Project><ItemGroup>'
+            "<Project><ItemGroup>"
             '<PackageReference Include="X" Version="1.0"/>'
-            '</ItemGroup></Project>'
+            "</ItemGroup></Project>"
         )
         deps = parse_manifest(content, "Foo.csproj")
         assert len(deps) == 1
@@ -470,12 +459,9 @@ class TestParseManifest:
 
 
 class TestScanDependencies:
-
     def test_finds_manifests(self, tmp_path):
         (tmp_path / "requirements.txt").write_text("flask==2.0\n")
-        (tmp_path / "package.json").write_text(
-            '{"dependencies":{"react":"^18.0"}}'
-        )
+        (tmp_path / "package.json").write_text('{"dependencies":{"react":"^18.0"}}')
         (tmp_path / "src").mkdir()
         (tmp_path / "src" / "main.py").write_text("import flask\n")
 
@@ -487,9 +473,7 @@ class TestScanDependencies:
     def test_skips_node_modules(self, tmp_path):
         nm = tmp_path / "node_modules" / "react"
         nm.mkdir(parents=True)
-        (nm / "package.json").write_text(
-            '{"dependencies":{"internal":"1.0"}}'
-        )
+        (nm / "package.json").write_text('{"dependencies":{"internal":"1.0"}}')
         deps = scan_dependencies(tmp_path)
         assert len(deps) == 0
 
@@ -507,15 +491,11 @@ class TestScanDependencies:
 
 
 class TestPipelineIntegration:
-
     def test_deps_in_graph(self, tmp_path):
-        (tmp_path / "requirements.txt").write_text(
-            "flask==2.3.0\nrequests>=2.28\n"
-        )
+        (tmp_path / "requirements.txt").write_text("flask==2.3.0\nrequests>=2.28\n")
         (tmp_path / "main.py").write_text("import flask\n")
         records = [
-            {"path": "main.py", "language": "python",
-             "hash": "a", "size_bytes": 20},
+            {"path": "main.py", "language": "python", "hash": "a", "size_bytes": 20},
         ]
         graph = analyze_snapshot_files(tmp_path, records)
         assert len(graph.dependencies) == 2
@@ -524,12 +504,8 @@ class TestPipelineIntegration:
 
     def test_multi_ecosystem(self, tmp_path):
         (tmp_path / "requirements.txt").write_text("flask==2.0\n")
-        (tmp_path / "package.json").write_text(
-            '{"dependencies":{"react":"^18.0"}}'
-        )
-        (tmp_path / "Cargo.toml").write_text(
-            '[dependencies]\nserde = "1.0"\n'
-        )
+        (tmp_path / "package.json").write_text('{"dependencies":{"react":"^18.0"}}')
+        (tmp_path / "Cargo.toml").write_text('[dependencies]\nserde = "1.0"\n')
         graph = analyze_snapshot_files(tmp_path, [])
         ecos = {d.ecosystem for d in graph.dependencies}
         assert "pypi" in ecos
@@ -543,24 +519,23 @@ class TestPipelineIntegration:
 
 
 class TestDependencyHealthRules:
-
     def _graph_with_deps(self, deps_data):
         from app.analysis.graph_builder import CodeGraph
+
         graph = CodeGraph()
-        graph.dependencies = [
-            DependencyInfo(**d) for d in deps_data
-        ]
+        graph.dependencies = [DependencyInfo(**d) for d in deps_data]
         return graph
 
     def test_dep001_unpinned(self):
         from app.analysis.code_health import HealthConfig
         from app.analysis.health_rules.dependencies import UnpinnedDependencyRule
-        graph = self._graph_with_deps([
-            {"name": "flask", "version": "*", "ecosystem": "pypi",
-             "file_path": "r.txt"},
-            {"name": "react", "version": "^18.0", "ecosystem": "npm",
-             "file_path": "p.json"},
-        ])
+
+        graph = self._graph_with_deps(
+            [
+                {"name": "flask", "version": "*", "ecosystem": "pypi", "file_path": "r.txt"},
+                {"name": "react", "version": "^18.0", "ecosystem": "npm", "file_path": "p.json"},
+            ]
+        )
         findings = UnpinnedDependencyRule().check(graph, HealthConfig())
         assert len(findings) == 1
         assert "flask" in findings[0].message
@@ -568,12 +543,18 @@ class TestDependencyHealthRules:
     def test_dep002_wide_range(self):
         from app.analysis.code_health import HealthConfig
         from app.analysis.health_rules.dependencies import WideVersionRangeRule
-        graph = self._graph_with_deps([
-            {"name": "requests", "version": ">=2.0", "ecosystem": "pypi",
-             "file_path": "r.txt"},
-            {"name": "flask", "version": ">=2.0,<3.0", "ecosystem": "pypi",
-             "file_path": "r.txt"},
-        ])
+
+        graph = self._graph_with_deps(
+            [
+                {"name": "requests", "version": ">=2.0", "ecosystem": "pypi", "file_path": "r.txt"},
+                {
+                    "name": "flask",
+                    "version": ">=2.0,<3.0",
+                    "ecosystem": "pypi",
+                    "file_path": "r.txt",
+                },
+            ]
+        )
         findings = WideVersionRangeRule().check(graph, HealthConfig())
         assert len(findings) == 1
         assert "requests" in findings[0].message
@@ -583,21 +564,28 @@ class TestDependencyHealthRules:
         from app.analysis.graph_builder import CodeGraph
         from app.analysis.health_rules.dependencies import UnusedDependencyRule
         from app.analysis.models import EdgeInfo, EdgeType
+
         graph = CodeGraph()
         graph.dependencies = [
             DependencyInfo(
-                name="flask", version="2.0", ecosystem="pypi",
+                name="flask",
+                version="2.0",
+                ecosystem="pypi",
                 file_path="r.txt",
             ),
             DependencyInfo(
-                name="unused-pkg", version="1.0", ecosystem="pypi",
+                name="unused-pkg",
+                version="1.0",
+                ecosystem="pypi",
                 file_path="r.txt",
             ),
         ]
         graph.edges = [
             EdgeInfo(
-                source_fq_name="main", target_fq_name="flask",
-                edge_type=EdgeType.IMPORTS, file_path="main.py",
+                source_fq_name="main",
+                target_fq_name="flask",
+                edge_type=EdgeType.IMPORTS,
+                file_path="main.py",
             ),
         ]
         findings = UnusedDependencyRule().check(graph, HealthConfig())
@@ -607,12 +595,23 @@ class TestDependencyHealthRules:
     def test_dep004_duplicate(self):
         from app.analysis.code_health import HealthConfig
         from app.analysis.health_rules.dependencies import DuplicateDependencyRule
-        graph = self._graph_with_deps([
-            {"name": "flask", "version": "2.0", "ecosystem": "pypi",
-             "file_path": "requirements.txt"},
-            {"name": "flask", "version": "2.1", "ecosystem": "pypi",
-             "file_path": "requirements-dev.txt"},
-        ])
+
+        graph = self._graph_with_deps(
+            [
+                {
+                    "name": "flask",
+                    "version": "2.0",
+                    "ecosystem": "pypi",
+                    "file_path": "requirements.txt",
+                },
+                {
+                    "name": "flask",
+                    "version": "2.1",
+                    "ecosystem": "pypi",
+                    "file_path": "requirements-dev.txt",
+                },
+            ]
+        )
         findings = DuplicateDependencyRule().check(graph, HealthConfig())
         assert len(findings) == 1
         assert "2 files" in findings[0].message
@@ -622,17 +621,23 @@ class TestDependencyHealthRules:
         from app.analysis.graph_builder import CodeGraph
         from app.analysis.health_rules.dependencies import DevInProductionRule
         from app.analysis.models import EdgeInfo, EdgeType
+
         graph = CodeGraph()
         graph.dependencies = [
             DependencyInfo(
-                name="pytest", version="7.0", ecosystem="pypi",
-                file_path="r.txt", is_dev=True,
+                name="pytest",
+                version="7.0",
+                ecosystem="pypi",
+                file_path="r.txt",
+                is_dev=True,
             ),
         ]
         graph.edges = [
             EdgeInfo(
-                source_fq_name="app.main", target_fq_name="pytest",
-                edge_type=EdgeType.IMPORTS, file_path="app/main.py",
+                source_fq_name="app.main",
+                target_fq_name="pytest",
+                edge_type=EdgeType.IMPORTS,
+                file_path="app/main.py",
             ),
         ]
         findings = DevInProductionRule().check(graph, HealthConfig())
@@ -644,17 +649,23 @@ class TestDependencyHealthRules:
         from app.analysis.graph_builder import CodeGraph
         from app.analysis.health_rules.dependencies import DevInProductionRule
         from app.analysis.models import EdgeInfo, EdgeType
+
         graph = CodeGraph()
         graph.dependencies = [
             DependencyInfo(
-                name="pytest", version="7.0", ecosystem="pypi",
-                file_path="r.txt", is_dev=True,
+                name="pytest",
+                version="7.0",
+                ecosystem="pypi",
+                file_path="r.txt",
+                is_dev=True,
             ),
         ]
         graph.edges = [
             EdgeInfo(
-                source_fq_name="tests.test_main", target_fq_name="pytest",
-                edge_type=EdgeType.IMPORTS, file_path="tests/test_main.py",
+                source_fq_name="tests.test_main",
+                target_fq_name="pytest",
+                edge_type=EdgeType.IMPORTS,
+                file_path="tests/test_main.py",
             ),
         ]
         findings = DevInProductionRule().check(graph, HealthConfig())
@@ -667,17 +678,21 @@ class TestDependencyHealthRules:
 
 
 class TestDependencyAPI:
-
     @pytest_asyncio.fixture(autouse=True)
     async def setup(self):
         await drop_tables()
         await create_tables()
         async for db in override_get_db():
             db.add(Repo(id="r1", name="demo", url="https://example.com"))
-            db.add(RepoSnapshot(
-                id="s1", repo_id="r1", commit_sha="abc",
-                status=SnapshotStatus.completed, file_count=1,
-            ))
+            db.add(
+                RepoSnapshot(
+                    id="s1",
+                    repo_id="r1",
+                    commit_sha="abc",
+                    status=SnapshotStatus.completed,
+                    file_count=1,
+                )
+            )
             for name, ver, eco, dev, pinned in [
                 ("flask", "2.3.0", "pypi", False, True),
                 ("pytest", "7.0", "pypi", True, False),
@@ -685,11 +700,17 @@ class TestDependencyAPI:
                 ("jest", "^29.0", "npm", True, False),
                 ("serde", "1.0", "crates", False, False),
             ]:
-                db.add(Dependency(
-                    snapshot_id="s1", name=name, version=ver,
-                    ecosystem=eco, file_path=f"{eco}.manifest",
-                    is_dev=dev, is_pinned=pinned,
-                ))
+                db.add(
+                    Dependency(
+                        snapshot_id="s1",
+                        name=name,
+                        version=ver,
+                        ecosystem=eco,
+                        file_path=f"{eco}.manifest",
+                        is_dev=dev,
+                        is_pinned=pinned,
+                    )
+                )
             await db.commit()
         yield
         await drop_tables()
@@ -698,9 +719,7 @@ class TestDependencyAPI:
     async def client(self):
         with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
             transport = ASGITransport(app=app)
-            async with AsyncClient(
-                transport=transport, base_url="http://test"
-            ) as ac:
+            async with AsyncClient(transport=transport, base_url="http://test") as ac:
                 yield ac
 
     @pytest.mark.asyncio
@@ -734,10 +753,15 @@ class TestDependencyAPI:
     @pytest.mark.asyncio
     async def test_empty_snapshot(self, client):
         async for db in override_get_db():
-            db.add(RepoSnapshot(
-                id="s2", repo_id="r1", commit_sha="def",
-                status=SnapshotStatus.completed, file_count=0,
-            ))
+            db.add(
+                RepoSnapshot(
+                    id="s2",
+                    repo_id="r1",
+                    commit_sha="def",
+                    status=SnapshotStatus.completed,
+                    file_count=0,
+                )
+            )
             await db.commit()
         resp = await client.get("/repos/r1/snapshots/s2/dependencies")
         assert resp.status_code == 200
@@ -752,9 +776,9 @@ class TestDependencyAPI:
 
 
 class TestEdgeCases:
-
     def test_pinning_detection(self):
         from app.analysis.dependency_parser import _is_pinned
+
         assert _is_pinned("2.3.0") is True
         assert _is_pinned("1") is True
         assert _is_pinned("^2.0") is False
@@ -771,10 +795,14 @@ class TestEdgeCases:
         assert parse_package_json('{"dependencies":{"x":"1"}}', "p.json")[0].ecosystem == "npm"
         assert parse_cargo_toml('[dependencies]\nx = "1"\n', "C.toml")[0].ecosystem == "crates"
         assert parse_go_mod("require (\n\tx v1.0\n)\n", "go.mod")[0].ecosystem == "go"
-        assert parse_csproj(
-            '<Project><ItemGroup><PackageReference Include="X" Version="1"/></ItemGroup></Project>',
-            "x.csproj"
-        )[0].ecosystem == "nuget"
+        assert (
+            parse_csproj(
+                '<Project><ItemGroup><PackageReference Include="X" Version="1"/>'
+                "</ItemGroup></Project>",
+                "x.csproj",
+            )[0].ecosystem
+            == "nuget"
+        )
         assert parse_cmakelists("find_package(X)\n", "CMakeLists.txt")[0].ecosystem == "cmake"
         assert parse_vcpkg_json('{"dependencies":["x"]}', "vcpkg.json")[0].ecosystem == "vcpkg"
 

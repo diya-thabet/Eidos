@@ -60,11 +60,17 @@ class ClonesResponse(BaseModel):
 # -----------------------------------------------------------------------
 
 # Reuse pipeline's tree-sitter language cache
-_FUNC_NODE_TYPES: frozenset[str] = frozenset({
-    "function_definition", "method_declaration",
-    "constructor_declaration", "function_declaration",
-    "method_definition", "arrow_function", "function_item",
-})
+_FUNC_NODE_TYPES: frozenset[str] = frozenset(
+    {
+        "function_definition",
+        "method_declaration",
+        "constructor_declaration",
+        "function_declaration",
+        "method_definition",
+        "arrow_function",
+        "function_item",
+    }
+)
 
 
 @router.get(
@@ -76,15 +82,15 @@ async def get_clones(
     repo_id: str,
     snapshot_id: str,
     near_clones: bool = Query(
-        False, description="Also detect near-clones (slower)",
+        False,
+        description="Also detect near-clones (slower)",
     ),
     db: AsyncSession = Depends(get_db),
     _snapshot: RepoSnapshot = Depends(verify_snapshot),
 ) -> ClonesResponse:
     """Detect exact and near code clones."""
     result = await db.execute(
-        select(Symbol)
-        .where(
+        select(Symbol).where(
             Symbol.snapshot_id == snapshot_id,
             Symbol.kind.in_(["method", "constructor"]),
         )
@@ -101,6 +107,7 @@ async def get_clones(
         fp = ""
         if s.metadata_json:
             import json
+
             try:
                 meta = json.loads(s.metadata_json)
                 fp = meta.get("structural_fingerprint", "")
@@ -110,15 +117,17 @@ async def get_clones(
             # Generate a unique placeholder (no clone detection possible
             # without the actual AST, but the data is still useful)
             fp = f"nofp_{s.id}"
-        functions.append(CloneInfo(
-            fq_name=s.fq_name,
-            name=s.name,
-            file_path=s.file_path,
-            start_line=s.start_line,
-            end_line=s.end_line,
-            lines=lines,
-            fingerprint=fp,
-        ))
+        functions.append(
+            CloneInfo(
+                fq_name=s.fq_name,
+                name=s.name,
+                file_path=s.file_path,
+                start_line=s.start_line,
+                end_line=s.end_line,
+                lines=lines,
+                fingerprint=fp,
+            )
+        )
 
     report = detect_clones(functions)
 
@@ -131,10 +140,12 @@ async def get_clones(
                 count=len(g.members),
                 members=[
                     CloneMemberOut(
-                        fq_name=m.fq_name, name=m.name,
+                        fq_name=m.fq_name,
+                        name=m.name,
                         file_path=m.file_path,
                         start_line=m.start_line,
-                        end_line=m.end_line, lines=m.lines,
+                        end_line=m.end_line,
+                        lines=m.lines,
                     )
                     for m in g.members
                 ],
@@ -144,16 +155,20 @@ async def get_clones(
         near_clone_pairs=[
             NearClonePairOut(
                 a=CloneMemberOut(
-                    fq_name=p.a.fq_name, name=p.a.name,
+                    fq_name=p.a.fq_name,
+                    name=p.a.name,
                     file_path=p.a.file_path,
                     start_line=p.a.start_line,
-                    end_line=p.a.end_line, lines=p.a.lines,
+                    end_line=p.a.end_line,
+                    lines=p.a.lines,
                 ),
                 b=CloneMemberOut(
-                    fq_name=p.b.fq_name, name=p.b.name,
+                    fq_name=p.b.fq_name,
+                    name=p.b.name,
                     file_path=p.b.file_path,
                     start_line=p.b.start_line,
-                    end_line=p.b.end_line, lines=p.b.lines,
+                    end_line=p.b.end_line,
+                    lines=p.b.lines,
                 ),
                 similarity=p.similarity,
             )

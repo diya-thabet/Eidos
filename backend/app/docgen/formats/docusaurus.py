@@ -86,15 +86,19 @@ def generate_sidebars(docs: list[GeneratedDocument]) -> str:
         category = config["category"]
 
         if category:
-            categories.setdefault(category, []).append({
-                "id": f"{category}/{doc_id}",
-                "position": config["position"],
-            })
+            categories.setdefault(category, []).append(
+                {
+                    "id": f"{category}/{doc_id}",
+                    "position": config["position"],
+                }
+            )
         else:
-            top_level.append({
-                "id": doc_id,
-                "position": config["position"],
-            })
+            top_level.append(
+                {
+                    "id": doc_id,
+                    "position": config["position"],
+                }
+            )
 
     # Sort
     top_level.sort(key=lambda x: x["position"])
@@ -105,11 +109,13 @@ def generate_sidebars(docs: list[GeneratedDocument]) -> str:
     sidebar_items: list[Any] = [item["id"] for item in top_level]
 
     for cat_name, items in sorted(categories.items()):
-        sidebar_items.append({
-            "type": "category",
-            "label": cat_name.replace("_", " ").title(),
-            "items": [item["id"] for item in items],
-        })
+        sidebar_items.append(
+            {
+                "type": "category",
+                "label": cat_name.replace("_", " ").title(),
+                "items": [item["id"] for item in items],
+            }
+        )
 
     sidebar_obj = {"docs": sidebar_items}
 

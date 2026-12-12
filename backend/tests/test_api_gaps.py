@@ -35,55 +35,102 @@ async def setup_db():
     async for db in override_get_db():
         db.add(Repo(id="r1", name="alpha", url="https://example.com/alpha"))
         db.add(Repo(id="r2", name="beta", url="https://example.com/beta"))
-        db.add(RepoSnapshot(
-            id="s1", repo_id="r1", commit_sha="aaa",
-            status=SnapshotStatus.completed, file_count=3,
-        ))
-        db.add(RepoSnapshot(
-            id="s2", repo_id="r1", commit_sha="bbb",
-            status=SnapshotStatus.completed, file_count=1,
-        ))
-        db.add(File(
-            snapshot_id="s1", path="main.py",
-            language="python", hash="h1", size_bytes=100,
-        ))
-        db.add(File(
-            snapshot_id="s1", path="utils.py",
-            language="python", hash="h2", size_bytes=200,
-        ))
-        db.add(File(
-            snapshot_id="s1", path="App.java",
-            language="java", hash="h3", size_bytes=500,
-        ))
-        db.add(Symbol(
-            snapshot_id="s1", name="main", kind="method",
-            fq_name="app.main", file_path="main.py",
-            start_line=1, end_line=10,
-        ))
-        db.add(Symbol(
-            snapshot_id="s1", name="helper", kind="method",
-            fq_name="app.helper", file_path="utils.py",
-            start_line=1, end_line=5,
-        ))
-        db.add(Symbol(
-            snapshot_id="s1", name="util", kind="method",
-            fq_name="app.util", file_path="utils.py",
-            start_line=10, end_line=20,
-        ))
-        db.add(Edge(
-            snapshot_id="s1",
-            source_fq_name="app.main",
-            target_fq_name="app.helper",
-            edge_type="calls",
-            file_path="main.py",
-        ))
-        db.add(Edge(
-            snapshot_id="s1",
-            source_fq_name="app.util",
-            target_fq_name="app.helper",
-            edge_type="calls",
-            file_path="utils.py",
-        ))
+        db.add(
+            RepoSnapshot(
+                id="s1",
+                repo_id="r1",
+                commit_sha="aaa",
+                status=SnapshotStatus.completed,
+                file_count=3,
+            )
+        )
+        db.add(
+            RepoSnapshot(
+                id="s2",
+                repo_id="r1",
+                commit_sha="bbb",
+                status=SnapshotStatus.completed,
+                file_count=1,
+            )
+        )
+        db.add(
+            File(
+                snapshot_id="s1",
+                path="main.py",
+                language="python",
+                hash="h1",
+                size_bytes=100,
+            )
+        )
+        db.add(
+            File(
+                snapshot_id="s1",
+                path="utils.py",
+                language="python",
+                hash="h2",
+                size_bytes=200,
+            )
+        )
+        db.add(
+            File(
+                snapshot_id="s1",
+                path="App.java",
+                language="java",
+                hash="h3",
+                size_bytes=500,
+            )
+        )
+        db.add(
+            Symbol(
+                snapshot_id="s1",
+                name="main",
+                kind="method",
+                fq_name="app.main",
+                file_path="main.py",
+                start_line=1,
+                end_line=10,
+            )
+        )
+        db.add(
+            Symbol(
+                snapshot_id="s1",
+                name="helper",
+                kind="method",
+                fq_name="app.helper",
+                file_path="utils.py",
+                start_line=1,
+                end_line=5,
+            )
+        )
+        db.add(
+            Symbol(
+                snapshot_id="s1",
+                name="util",
+                kind="method",
+                fq_name="app.util",
+                file_path="utils.py",
+                start_line=10,
+                end_line=20,
+            )
+        )
+        db.add(
+            Edge(
+                snapshot_id="s1",
+                source_fq_name="app.main",
+                target_fq_name="app.helper",
+                edge_type="calls",
+                file_path="main.py",
+            )
+        )
+        db.add(
+            Edge(
+                snapshot_id="s1",
+                source_fq_name="app.util",
+                target_fq_name="app.helper",
+                edge_type="calls",
+                file_path="utils.py",
+            )
+        )
         await db.commit()
     yield
     await drop_tables()
@@ -93,9 +140,7 @@ async def setup_db():
 async def client():
     with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
         transport = ASGITransport(app=app)
-        async with AsyncClient(
-            transport=transport, base_url="http://test"
-        ) as ac:
+        async with AsyncClient(transport=transport, base_url="http://test") as ac:
             yield ac
 
 
@@ -105,7 +150,6 @@ async def client():
 
 
 class TestListRepos:
-
     @pytest.mark.asyncio
     async def test_list_repos(self, client):
         resp = await client.get("/repos")
@@ -127,6 +171,7 @@ class TestListRepos:
         # Delete all repos first
         async for db in override_get_db():
             from sqlalchemy import delete
+
             await db.execute(delete(Repo))
             await db.commit()
         resp = await client.get("/repos")
@@ -140,7 +185,6 @@ class TestListRepos:
 
 
 class TestListSnapshots:
-
     @pytest.mark.asyncio
     async def test_list_snapshots(self, client):
         resp = await client.get("/repos/r1/snapshots")
@@ -181,7 +225,6 @@ class TestListSnapshots:
 
 
 class TestDeleteSnapshot:
-
     @pytest.mark.asyncio
     async def test_delete_snapshot(self, client):
         resp = await client.delete("/repos/r1/snapshots/s2")
@@ -208,7 +251,6 @@ class TestDeleteSnapshot:
 
 
 class TestListFiles:
-
     @pytest.mark.asyncio
     async def test_list_files(self, client):
         resp = await client.get("/repos/r1/snapshots/s1/files")
@@ -225,18 +267,14 @@ class TestListFiles:
 
     @pytest.mark.asyncio
     async def test_list_files_filter_language(self, client):
-        resp = await client.get(
-            "/repos/r1/snapshots/s1/files?language=python"
-        )
+        resp = await client.get("/repos/r1/snapshots/s1/files?language=python")
         data = resp.json()
         assert len(data) == 2
         assert all(f["language"] == "python" for f in data)
 
     @pytest.mark.asyncio
     async def test_list_files_filter_java(self, client):
-        resp = await client.get(
-            "/repos/r1/snapshots/s1/files?language=java"
-        )
+        resp = await client.get("/repos/r1/snapshots/s1/files?language=java")
         data = resp.json()
         assert len(data) == 1
         assert data[0]["path"] == "App.java"
@@ -259,12 +297,9 @@ class TestListFiles:
 
 
 class TestGetCallers:
-
     @pytest.mark.asyncio
     async def test_get_callers(self, client):
-        resp = await client.get(
-            "/repos/r1/snapshots/s1/symbols/app.helper/callers"
-        )
+        resp = await client.get("/repos/r1/snapshots/s1/symbols/app.helper/callers")
         assert resp.status_code == 200
         data = resp.json()
         assert data["target_fq_name"] == "app.helper"
@@ -272,17 +307,13 @@ class TestGetCallers:
 
     @pytest.mark.asyncio
     async def test_callers_names(self, client):
-        resp = await client.get(
-            "/repos/r1/snapshots/s1/symbols/app.helper/callers"
-        )
+        resp = await client.get("/repos/r1/snapshots/s1/symbols/app.helper/callers")
         names = {c["fq_name"] for c in resp.json()["callers"]}
         assert names == {"app.main", "app.util"}
 
     @pytest.mark.asyncio
     async def test_callers_fields(self, client):
-        resp = await client.get(
-            "/repos/r1/snapshots/s1/symbols/app.helper/callers"
-        )
+        resp = await client.get("/repos/r1/snapshots/s1/symbols/app.helper/callers")
         if resp.json()["callers"]:
             c = resp.json()["callers"][0]
             for field in ["fq_name", "name", "kind", "file_path", "start_line"]:
@@ -290,17 +321,13 @@ class TestGetCallers:
 
     @pytest.mark.asyncio
     async def test_no_callers(self, client):
-        resp = await client.get(
-            "/repos/r1/snapshots/s1/symbols/app.main/callers"
-        )
+        resp = await client.get("/repos/r1/snapshots/s1/symbols/app.main/callers")
         assert resp.status_code == 200
         assert resp.json()["total"] == 0
 
     @pytest.mark.asyncio
     async def test_callers_nonexistent_symbol(self, client):
-        resp = await client.get(
-            "/repos/r1/snapshots/s1/symbols/app.doesnotexist/callers"
-        )
+        resp = await client.get("/repos/r1/snapshots/s1/symbols/app.doesnotexist/callers")
         assert resp.status_code == 200
         assert resp.json()["total"] == 0
 
@@ -311,7 +338,6 @@ class TestGetCallers:
 
 
 class TestSymbolNotes:
-
     @pytest.mark.asyncio
     async def test_create_note(self, client):
         resp = await client.patch(
@@ -343,9 +369,7 @@ class TestSymbolNotes:
             "/repos/r1/snapshots/s1/symbols/app.main/notes",
             json={"note": "hello", "author": "Alice"},
         )
-        resp = await client.get(
-            "/repos/r1/snapshots/s1/symbols/app.main/notes"
-        )
+        resp = await client.get("/repos/r1/snapshots/s1/symbols/app.main/notes")
         assert resp.status_code == 200
         data = resp.json()
         assert len(data) == 1
@@ -353,9 +377,7 @@ class TestSymbolNotes:
 
     @pytest.mark.asyncio
     async def test_get_notes_empty(self, client):
-        resp = await client.get(
-            "/repos/r1/snapshots/s1/symbols/app.helper/notes"
-        )
+        resp = await client.get("/repos/r1/snapshots/s1/symbols/app.helper/notes")
         assert resp.status_code == 200
         assert resp.json() == []
 
@@ -365,13 +387,16 @@ class TestSymbolNotes:
             "/repos/r1/snapshots/s1/symbols/app.main/notes",
             json={"note": "test"},
         )
-        resp = await client.get(
-            "/repos/r1/snapshots/s1/symbols/app.main/notes"
-        )
+        resp = await client.get("/repos/r1/snapshots/s1/symbols/app.main/notes")
         n = resp.json()[0]
         for field in [
-            "id", "snapshot_id", "symbol_fq_name",
-            "note", "author", "created_at", "updated_at",
+            "id",
+            "snapshot_id",
+            "symbol_fq_name",
+            "note",
+            "author",
+            "created_at",
+            "updated_at",
         ]:
             assert field in n
 

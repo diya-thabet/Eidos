@@ -38,16 +38,23 @@ app.dependency_overrides[get_db] = override_get_db
 
 def _sym(name, kind=SymbolKind.METHOD, ns="app", mods="public"):
     return SymbolInfo(
-        name=name, kind=kind, fq_name=f"{ns}.{name}",
-        file_path=f"{ns}/{name}.py", start_line=1, end_line=10,
-        namespace=ns, modifiers=[mods] if mods else [],
+        name=name,
+        kind=kind,
+        fq_name=f"{ns}.{name}",
+        file_path=f"{ns}/{name}.py",
+        start_line=1,
+        end_line=10,
+        namespace=ns,
+        modifiers=[mods] if mods else [],
     )
 
 
 def _edge(src, tgt, etype=EdgeType.CALLS):
     return EdgeInfo(
-        source_fq_name=src, target_fq_name=tgt,
-        edge_type=etype, file_path="test.py",
+        source_fq_name=src,
+        target_fq_name=tgt,
+        edge_type=etype,
+        file_path="test.py",
     )
 
 
@@ -67,12 +74,14 @@ def _graph(symbols, edges=None):
 
 
 class TestCouplingMetrics:
-
     def test_isolated_modules(self):
         """Two modules with no cross-dependencies."""
-        g = _graph([
-            _sym("a", ns="mod_a"), _sym("b", ns="mod_b"),
-        ])
+        g = _graph(
+            [
+                _sym("a", ns="mod_a"),
+                _sym("b", ns="mod_b"),
+            ]
+        )
         r = analyze_coupling(g)
         assert r.total_modules == 2
         for m in r.modules:
@@ -151,10 +160,12 @@ class TestCouplingMetrics:
 
     def test_abstractness(self):
         """Module with interfaces has higher abstractness."""
-        g = _graph([
-            _sym("IFoo", kind=SymbolKind.INTERFACE, ns="abs_mod"),
-            _sym("Bar", kind=SymbolKind.CLASS, ns="abs_mod"),
-        ])
+        g = _graph(
+            [
+                _sym("IFoo", kind=SymbolKind.INTERFACE, ns="abs_mod"),
+                _sym("Bar", kind=SymbolKind.CLASS, ns="abs_mod"),
+            ]
+        )
         r = analyze_coupling(g)
         mods = {m.name: m for m in r.modules}
         # 1 interface, 2 total classes => A = 0.5
@@ -183,7 +194,6 @@ class TestCouplingMetrics:
 
 
 class TestCycleDetection:
-
     def test_no_cycles(self):
         g = _graph(
             [_sym("a", ns="m1"), _sym("b", ns="m2")],
@@ -231,7 +241,6 @@ class TestCycleDetection:
 
 
 class TestAverages:
-
     def test_avg_instability(self):
         g = _graph(
             [_sym("a", ns="m1"), _sym("b", ns="m2")],
@@ -254,9 +263,9 @@ class TestAverages:
 
 
 class TestCouplingHealthRules:
-
     def test_mc001_high_instability(self):
         from app.analysis.health_rules.coupling import HighInstabilityRule
+
         g = _graph(
             [
                 _sym("a", ns="unstable"),
@@ -278,12 +287,10 @@ class TestCouplingHealthRules:
 
     def test_mc002_low_cohesion(self):
         from app.analysis.health_rules.coupling import LowCohesionModuleRule
+
         syms = [_sym(f"f{i}", ns="scattered") for i in range(6)]
         ext_syms = [_sym(f"e{i}", ns=f"ext{i}") for i in range(6)]
-        edges = [
-            _edge(f"scattered.f{i}", f"ext{i}.e{i}")
-            for i in range(6)
-        ]
+        edges = [_edge(f"scattered.f{i}", f"ext{i}.e{i}") for i in range(6)]
         g = _graph(syms + ext_syms, edges)
         findings = LowCohesionModuleRule().check(g, HealthConfig())
         mc002 = [f for f in findings if f.rule_id == "MC002"]
@@ -291,6 +298,7 @@ class TestCouplingHealthRules:
 
     def test_mc003_zone_of_pain(self):
         from app.analysis.health_rules.coupling import ZoneOfPainRule
+
         # Stable + concrete = zone of pain
         syms = [
             _sym("C1", kind=SymbolKind.CLASS, ns="pain"),
@@ -309,6 +317,7 @@ class TestCouplingHealthRules:
 
     def test_mc005_cycle(self):
         from app.analysis.health_rules.coupling import ModuleCycleRule
+
         g = _graph(
             [_sym("a", ns="m1"), _sym("b", ns="m2")],
             [
@@ -327,44 +336,75 @@ class TestCouplingHealthRules:
 
 
 class TestCouplingAPI:
-
     @pytest_asyncio.fixture(autouse=True)
     async def setup(self):
         await drop_tables()
         await create_tables()
         async for db in override_get_db():
             db.add(Repo(id="r1", name="demo", url="https://example.com"))
-            db.add(RepoSnapshot(
-                id="s1", repo_id="r1", commit_sha="abc",
-                status=SnapshotStatus.completed, file_count=3,
-            ))
-            db.add(Symbol(
-                snapshot_id="s1", name="handler", kind="method",
-                fq_name="api.handler", file_path="api/handler.py",
-                start_line=1, end_line=10, namespace="api",
-            ))
-            db.add(Symbol(
-                snapshot_id="s1", name="service", kind="method",
-                fq_name="core.service", file_path="core/service.py",
-                start_line=1, end_line=10, namespace="core",
-            ))
-            db.add(Symbol(
-                snapshot_id="s1", name="repo", kind="method",
-                fq_name="data.repo", file_path="data/repo.py",
-                start_line=1, end_line=10, namespace="data",
-            ))
-            db.add(Edge(
-                snapshot_id="s1",
-                source_fq_name="api.handler",
-                target_fq_name="core.service",
-                edge_type="calls", file_path="api/handler.py",
-            ))
-            db.add(Edge(
-                snapshot_id="s1",
-                source_fq_name="core.service",
-                target_fq_name="data.repo",
-                edge_type="calls", file_path="core/service.py",
-            ))
+            db.add(
+                RepoSnapshot(
+                    id="s1",
+                    repo_id="r1",
+                    commit_sha="abc",
+                    status=SnapshotStatus.completed,
+                    file_count=3,
+                )
+            )
+            db.add(
+                Symbol(
+                    snapshot_id="s1",
+                    name="handler",
+                    kind="method",
+                    fq_name="api.handler",
+                    file_path="api/handler.py",
+                    start_line=1,
+                    end_line=10,
+                    namespace="api",
+                )
+            )
+            db.add(
+                Symbol(
+                    snapshot_id="s1",
+                    name="service",
+                    kind="method",
+                    fq_name="core.service",
+                    file_path="core/service.py",
+                    start_line=1,
+                    end_line=10,
+                    namespace="core",
+                )
+            )
+            db.add(
+                Symbol(
+                    snapshot_id="s1",
+                    name="repo",
+                    kind="method",
+                    fq_name="data.repo",
+                    file_path="data/repo.py",
+                    start_line=1,
+                    end_line=10,
+                    namespace="data",
+                )
+            )
+            db.add(
+                Edge(
+                    snapshot_id="s1",
+                    source_fq_name="api.handler",
+                    target_fq_name="core.service",
+                    edge_type="calls",
+                    file_path="api/handler.py",
+                )
+            )
+            db.add(
+                Edge(
+                    snapshot_id="s1",
+                    source_fq_name="core.service",
+                    target_fq_name="data.repo",
+                    edge_type="calls",
+                    file_path="core/service.py",
+                )
+            )
             await db.commit()
         yield
         await drop_tables()
@@ -373,9 +413,7 @@ class TestCouplingAPI:
     async def client(self):
         with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
             transport = ASGITransport(app=app)
-            async with AsyncClient(
-                transport=transport, base_url="http://test"
-            ) as ac:
+            async with AsyncClient(transport=transport, base_url="http://test") as ac:
                 yield ac
 
     @pytest.mark.asyncio
@@ -391,9 +429,16 @@ class TestCouplingAPI:
         resp = await client.get("/repos/r1/snapshots/s1/coupling")
         m = resp.json()["modules"][0]
         for field in [
-            "name", "symbol_count", "afferent_coupling",
-            "efferent_coupling", "instability", "abstractness",
-            "distance", "cohesion", "depends_on", "depended_by",
+            "name",
+            "symbol_count",
+            "afferent_coupling",
+            "efferent_coupling",
+            "instability",
+            "abstractness",
+            "distance",
+            "cohesion",
+            "depends_on",
+            "depended_by",
         ]:
             assert field in m
 
@@ -415,10 +460,15 @@ class TestCouplingAPI:
     @pytest.mark.asyncio
     async def test_empty_snapshot(self, client):
         async for db in override_get_db():
-            db.add(RepoSnapshot(
-                id="s2", repo_id="r1", commit_sha="def",
-                status=SnapshotStatus.completed, file_count=0,
-            ))
+            db.add(
+                RepoSnapshot(
+                    id="s2",
+                    repo_id="r1",
+                    commit_sha="def",
+                    status=SnapshotStatus.completed,
+                    file_count=0,
+                )
+            )
             await db.commit()
         resp = await client.get("/repos/r1/snapshots/s2/coupling")
         assert resp.status_code == 200
@@ -432,7 +482,6 @@ class TestCouplingAPI:
 
 
 class TestCouplingEdgeCases:
-
     def test_single_module(self):
         g = _graph(
             [_sym("a", ns="only"), _sym("b", ns="only")],
@@ -455,7 +504,7 @@ class TestCouplingEdgeCases:
 
     def test_many_modules_performance(self):
         syms = [_sym(f"f{i}", ns=f"m{i}") for i in range(100)]
-        edges = [_edge(f"m{i}.f{i}", f"m{i+1}.f{i+1}") for i in range(99)]
+        edges = [_edge(f"m{i}.f{i}", f"m{i + 1}.f{i + 1}") for i in range(99)]
         g = _graph(syms, edges)
         r = analyze_coupling(g)
         assert r.total_modules == 100

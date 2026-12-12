@@ -37,8 +37,13 @@ class TestLoggingConfiguration:
 
         fmt = JsonFormatter(fmt="%(message)s")
         record = logging.LogRecord(
-            name="test", level=logging.INFO, pathname="", lineno=0,
-            msg="hello", args=(), exc_info=None,
+            name="test",
+            level=logging.INFO,
+            pathname="",
+            lineno=0,
+            msg="hello",
+            args=(),
+            exc_info=None,
         )
         output = fmt.format(record)
         parsed = json.loads(output)
@@ -53,8 +58,13 @@ class TestLoggingConfiguration:
             rename_fields={"asctime": "timestamp", "levelname": "level"},
         )
         record = logging.LogRecord(
-            name="eidos.test", level=logging.WARNING, pathname="", lineno=0,
-            msg="test warning", args=(), exc_info=None,
+            name="eidos.test",
+            level=logging.WARNING,
+            pathname="",
+            lineno=0,
+            msg="test warning",
+            args=(),
+            exc_info=None,
         )
         output = fmt.format(record)
         parsed = json.loads(output)

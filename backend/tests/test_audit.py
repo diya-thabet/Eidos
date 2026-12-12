@@ -32,7 +32,6 @@ app.dependency_overrides[get_db] = override_get_db
 
 
 class TestShouldAudit:
-
     def test_post_is_audited(self):
         assert should_audit("POST", "/repos") is True
 
@@ -62,7 +61,6 @@ class TestShouldAudit:
 
 
 class TestClassifyRequest:
-
     def test_repo_create(self):
         action, rt, rid = _classify_request("POST", "/repos")
         assert action == "repo.create"
@@ -120,7 +118,6 @@ class TestClassifyRequest:
 
 
 class TestRecordAuditEvent:
-
     @pytest.mark.asyncio
     async def test_records_event(self):
         async for db in override_get_db():
@@ -174,47 +171,53 @@ async def setup_db():
         # Seed some audit events
         now = datetime.now(UTC)
         for i in range(5):
-            db.add(AuditEvent(
-                timestamp=now - timedelta(hours=i),
-                user_id="user1",
-                user_email="alice@example.com",
+            db.add(
+                AuditEvent(
+                    timestamp=now - timedelta(hours=i),
+                    user_id="user1",
+                    user_email="alice@example.com",
+                    action="repo.create",
+                    resource_type="repo",
+                    resource_id=f"r{i}",
+                    method="POST",
+                    path="/repos",
+                    status_code=201,
+                    ip_address="10.0.0.1",
+                    success=True,
+                )
+            )
+        # Add some failures
+        for i in range(3):
+            db.add(
+                AuditEvent(
+                    timestamp=now - timedelta(hours=10 + i),
+                    user_id="user2",
+                    user_email="bob@example.com",
+                    action="repo.delete",
+                    resource_type="repo",
+                    resource_id=f"r{i}",
+                    method="DELETE",
+                    path=f"/repos/r{i}",
+                    status_code=403,
+                    ip_address="10.0.0.2",
+                    success=False,
+                )
+            )
+        # Old event for purge test
+        db.add(
+            AuditEvent(
+                timestamp=now - timedelta(days=100),
+                user_id="old",
+                user_email="old@example.com",
                 action="repo.create",
                 resource_type="repo",
-                resource_id=f"r{i}",
+                resource_id="old",
                 method="POST",
                 path="/repos",
                 status_code=201,
-                ip_address="10.0.0.1",
                 success=True,
-            ))
-        # Add some failures
-        for i in range(3):
-            db.add(AuditEvent(
-                timestamp=now - timedelta(hours=10 + i),
-                user_id="user2",
-                user_email="bob@example.com",
-                action="repo.delete",
-                resource_type="repo",
-                resource_id=f"r{i}",
-                method="DELETE",
-                path=f"/repos/r{i}",
-                status_code=403,
-                ip_address="10.0.0.2",
-                success=False,
-            ))
-        # Old event for purge test
-        db.add(AuditEvent(
-            timestamp=now - timedelta(days=100),
-            user_id="old",
-            user_email="old@example.com",
-            action="repo.create",
-            resource_type="repo",
-            resource_id="old",
-            method="POST",
-            path="/repos",
-            status_code=201,
-            success=True,
-        ))
+            )
+        )
         await db.commit()
     yield
     await drop_tables()
@@ -224,14 +227,11 @@ async def setup_db():
 async def client():
     with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
         transport = ASGITransport(app=app)
-        async with AsyncClient(
-            transport=transport, base_url="http://test"
-        ) as ac:
+        async with AsyncClient(transport=transport, base_url="http://test") as ac:
             yield ac
 
 
 class TestQueryAuditLog:
-
     @pytest.mark.asyncio
     async def test_list_all(self, client):
         resp = await client.get("/admin/audit-log")
@@ -280,9 +280,19 @@ class TestQueryAuditLog:
         resp = await client.get("/admin/audit-log?limit=1")
         event = resp.json()["events"][0]
         for field in [
-            "id", "timestamp", "user_id", "user_email", "action",
-            "resource_type", "resource_id", "method", "path",
-            "status_code", "ip_address", "success", "metadata",
+            "id",
+            "timestamp",
+            "user_id",
+            "user_email",
+            "action",
+            "resource_type",
+            "resource_id",
+            "method",
+            "path",
+            "status_code",
+            "ip_address",
+            "success",
+            "metadata",
         ]:
             assert field in event
 
@@ -293,7 +303,6 @@ class TestQueryAuditLog:
 
 
 class TestExportAuditLog:
-
     @pytest.mark.asyncio
     async def test_export_csv(self, client):
         resp = await client.get("/admin/audit-log/export")
@@ -324,7 +333,6 @@ class TestExportAuditLog:
 
 
 class TestAuditStats:
-
     @pytest.mark.asyncio
     async def test_stats(self, client):
         resp = await client.get("/admin/audit-log/stats")
@@ -344,7 +352,6 @@ class TestAuditStats:
 
 
 class TestPurgeAuditLog:
-
     @pytest.mark.asyncio
     async def test_purge_old_events(self, client):
         resp = await client.delete("/admin/audit-log/purge?older_than_days=90")

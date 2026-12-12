@@ -102,4 +102,3 @@ async def get_summary(
         summary=json.loads(row.summary_json),
         created_at=row.created_at.isoformat() if row.created_at else "",
     )
-

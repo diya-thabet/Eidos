@@ -27,21 +27,39 @@ async def setup_db():
     await drop_tables()
     await create_tables()
     async for db in override_get_db():
-        db.add(User(
-            id="u1", github_login="alice", name="Alice",
-            email="a@x.com", avatar_url="", github_token_enc="",
-            role=UserRole.user,
-        ))
-        db.add(User(
-            id="u2", github_login="bob", name="Bob",
-            email="b@x.com", avatar_url="", github_token_enc="",
-            role=UserRole.user,
-        ))
-        db.add(User(
-            id="admin1", github_login="admin", name="Admin",
-            email="admin@x.com", avatar_url="", github_token_enc="",
-            role=UserRole.admin,
-        ))
+        db.add(
+            User(
+                id="u1",
+                github_login="alice",
+                name="Alice",
+                email="a@x.com",
+                avatar_url="",
+                github_token_enc="",
+                role=UserRole.user,
+            )
+        )
+        db.add(
+            User(
+                id="u2",
+                github_login="bob",
+                name="Bob",
+                email="b@x.com",
+                avatar_url="",
+                github_token_enc="",
+                role=UserRole.user,
+            )
+        )
+        db.add(
+            User(
+                id="admin1",
+                github_login="admin",
+                name="Admin",
+                email="admin@x.com",
+                avatar_url="",
+                github_token_enc="",
+                role=UserRole.admin,
+            )
+        )
         db.add(Repo(id="r1", name="demo", url="http://x", owner_id="u1"))
         await db.commit()
     yield
@@ -64,11 +82,11 @@ async def client():
 
 
 class TestTeamCRUD:
-
     @pytest.mark.asyncio
     async def test_create_team(self, client):
         resp = await client.post(
-            "/teams", json={"name": "Backend", "description": "Backend devs"},
+            "/teams",
+            json={"name": "Backend", "description": "Backend devs"},
             headers=_jwt("u1"),
         )
         assert resp.status_code == 201
@@ -80,7 +98,8 @@ class TestTeamCRUD:
     @pytest.mark.asyncio
     async def test_create_team_empty_name(self, client):
         resp = await client.post(
-            "/teams", json={"name": "  "},
+            "/teams",
+            json={"name": "  "},
             headers=_jwt("u1"),
         )
         assert resp.status_code == 400
@@ -119,7 +138,8 @@ class TestTeamCRUD:
         r = await client.post("/teams", json={"name": "Old"}, headers=_jwt("u1"))
         tid = r.json()["id"]
         resp = await client.patch(
-            f"/teams/{tid}", json={"name": "New"},
+            f"/teams/{tid}",
+            json={"name": "New"},
             headers=_jwt("u1"),
         )
         assert resp.status_code == 200
@@ -136,7 +156,8 @@ class TestTeamCRUD:
             headers=_jwt("u1"),
         )
         resp = await client.patch(
-            f"/teams/{tid}", json={"name": "Nope"},
+            f"/teams/{tid}",
+            json={"name": "Nope"},
             headers=_jwt("u2"),
         )
         assert resp.status_code == 403
@@ -154,14 +175,14 @@ class TestTeamCRUD:
         tid = r.json()["id"]
         await client.post(
             f"/teams/{tid}/members",
-            json={"user_id": "u2"}, headers=_jwt("u1"),
+            json={"user_id": "u2"},
+            headers=_jwt("u1"),
         )
         resp = await client.delete(f"/teams/{tid}", headers=_jwt("u2"))
         assert resp.status_code == 403
 
 
 class TestTeamMembers:
-
     @pytest.mark.asyncio
     async def test_add_member(self, client):
         r = await client.post("/teams", json={"name": "T"}, headers=_jwt("u1"))
@@ -179,11 +200,13 @@ class TestTeamMembers:
         r = await client.post("/teams", json={"name": "T"}, headers=_jwt("u1"))
         tid = r.json()["id"]
         await client.post(
-            f"/teams/{tid}/members", json={"user_id": "u2"},
+            f"/teams/{tid}/members",
+            json={"user_id": "u2"},
             headers=_jwt("u1"),
         )
         resp = await client.post(
-            f"/teams/{tid}/members", json={"user_id": "u2"},
+            f"/teams/{tid}/members",
+            json={"user_id": "u2"},
             headers=_jwt("u1"),
         )
         assert resp.status_code == 409
@@ -193,7 +216,8 @@ class TestTeamMembers:
         r = await client.post("/teams", json={"name": "T"}, headers=_jwt("u1"))
         tid = r.json()["id"]
         await client.post(
-            f"/teams/{tid}/members", json={"user_id": "u2"},
+            f"/teams/{tid}/members",
+            json={"user_id": "u2"},
             headers=_jwt("u1"),
         )
         resp = await client.get(f"/teams/{tid}/members", headers=_jwt("u1"))
@@ -204,11 +228,13 @@ class TestTeamMembers:
         r = await client.post("/teams", json={"name": "T"}, headers=_jwt("u1"))
         tid = r.json()["id"]
         await client.post(
-            f"/teams/{tid}/members", json={"user_id": "u2"},
+            f"/teams/{tid}/members",
+            json={"user_id": "u2"},
             headers=_jwt("u1"),
         )
         resp = await client.delete(
-            f"/teams/{tid}/members/u2", headers=_jwt("u1"),
+            f"/teams/{tid}/members/u2",
+            headers=_jwt("u1"),
         )
         assert resp.status_code == 204
 
@@ -217,13 +243,13 @@ class TestTeamMembers:
         r = await client.post("/teams", json={"name": "T"}, headers=_jwt("u1"))
         tid = r.json()["id"]
         resp = await client.delete(
-            f"/teams/{tid}/members/u2", headers=_jwt("u1"),
+            f"/teams/{tid}/members/u2",
+            headers=_jwt("u1"),
         )
         assert resp.status_code == 404
 
 
 class TestTeamRepoAccess:
-
     @pytest.mark.asyncio
     async def test_grant_repo_access(self, client):
         r = await client.post("/teams", json={"name": "T"}, headers=_jwt("u1"))
@@ -266,7 +292,8 @@ class TestTeamRepoAccess:
         tid = r.json()["id"]
         # Add u2 to team
         await client.post(
-            f"/teams/{tid}/members", json={"user_id": "u2"},
+            f"/teams/{tid}/members",
+            json={"user_id": "u2"},
             headers=_jwt("u1"),
         )
         # Grant team access to r1
@@ -281,13 +308,13 @@ class TestTeamRepoAccess:
 
 
 class TestAppAdminBypass:
-
     @pytest.mark.asyncio
     async def test_admin_can_update_any_team(self, client):
         r = await client.post("/teams", json={"name": "T"}, headers=_jwt("u1"))
         tid = r.json()["id"]
         resp = await client.patch(
-            f"/teams/{tid}", json={"name": "Admin Edit"},
+            f"/teams/{tid}",
+            json={"name": "Admin Edit"},
             headers=_jwt("admin1"),
         )
         assert resp.status_code == 200

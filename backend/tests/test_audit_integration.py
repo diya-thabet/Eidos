@@ -32,21 +32,39 @@ async def setup_db():
     await drop_tables()
     await create_tables()
     async for db in override_get_db():
-        db.add(User(
-            id="user1", github_login="user", name="User",
-            email="u@x.com", avatar_url="", github_token_enc="",
-            role=UserRole.user,
-        ))
-        db.add(User(
-            id="support1", github_login="support", name="Support",
-            email="s@x.com", avatar_url="", github_token_enc="",
-            role=UserRole.support,
-        ))
-        db.add(User(
-            id="admin1", github_login="admin", name="Admin",
-            email="a@x.com", avatar_url="", github_token_enc="",
-            role=UserRole.admin,
-        ))
+        db.add(
+            User(
+                id="user1",
+                github_login="user",
+                name="User",
+                email="u@x.com",
+                avatar_url="",
+                github_token_enc="",
+                role=UserRole.user,
+            )
+        )
+        db.add(
+            User(
+                id="support1",
+                github_login="support",
+                name="Support",
+                email="s@x.com",
+                avatar_url="",
+                github_token_enc="",
+                role=UserRole.support,
+            )
+        )
+        db.add(
+            User(
+                id="admin1",
+                github_login="admin",
+                name="Admin",
+                email="a@x.com",
+                avatar_url="",
+                github_token_enc="",
+                role=UserRole.admin,
+            )
+        )
         db.add(Repo(id="r1", name="demo", url="http://x", owner_id="user1"))
         await db.commit()
     yield
@@ -69,9 +87,9 @@ async def client():
 
 
 class TestAuditHelpers:
-
     def test_build_denied_event(self):
         from unittest.mock import MagicMock
+
         req = MagicMock()
         req.url.path = "/repos/r1"
         req.url.__str__ = lambda self: "http://test/repos/r1"
@@ -106,7 +124,8 @@ class TestDenialAuditLogging:
     async def test_scope_denial_logged(self, client):
         # Support user tries to create repo (needs write:repos)
         resp = await client.post(
-            "/repos", json={"name": "x", "url": "http://x"},
+            "/repos",
+            json={"name": "x", "url": "http://x"},
             headers=_jwt("support1"),
         )
         assert resp.status_code == 403
@@ -131,7 +150,8 @@ class TestDenialAuditLogging:
     async def test_role_denial_logged(self, client):
         # User tries admin endpoint
         resp = await client.get(
-            "/admin/users", headers=_jwt("user1"),
+            "/admin/users",
+            headers=_jwt("user1"),
         )
         assert resp.status_code == 403
 

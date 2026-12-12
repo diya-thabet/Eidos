@@ -10,7 +10,7 @@ from app.analysis.code_health import HealthConfig, HealthFinding, HealthRule, Ru
 from app.analysis.graph_builder import CodeGraph
 from app.analysis.models import SymbolKind
 
-__all__ = ['MissingDocRule']
+__all__ = ["MissingDocRule"]
 
 
 class MissingDocRule(HealthRule):
@@ -53,6 +53,3 @@ class MissingDocRule(HealthRule):
 # ==================================================================
 # NAMING rules
 # ==================================================================
-
-
-

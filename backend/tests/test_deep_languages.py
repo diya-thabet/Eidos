@@ -193,6 +193,7 @@ def pytest_sessionfinish(session, exitstatus):
 # Helper: print graph report
 # ---------------------------------------------------------------------------
 
+
 def _print_report(lang: str, graph: CodeGraph, lang_files: list) -> None:
     """Print a detailed graph analysis report."""
     symbols = list(graph.symbols.values())
@@ -203,9 +204,9 @@ def _print_report(lang: str, graph: CodeGraph, lang_files: list) -> None:
     for s in symbols:
         kinds[s.kind.value].append(s)
 
-    print(f"\n{'='*70}")
+    print(f"\n{'=' * 70}")
     print(f"  EIDOS ANALYSIS REPORT: {lang.upper()}")
-    print(f"{'='*70}")
+    print(f"{'=' * 70}")
     print(f"  Source files: {len(lang_files)} {lang} files")
     print(f"  Total symbols: {len(symbols)}")
     print(f"  Total edges: {len(edges)}")
@@ -246,16 +247,11 @@ def _print_report(lang: str, graph: CodeGraph, lang_files: list) -> None:
         caller_count: dict[str, int] = defaultdict(int)
         for c in calls:
             caller_count[c.source_fq_name] += 1
-        top_callers = sorted(
-            caller_count.items(), key=lambda x: -x[1]
-        )[:10]
+        top_callers = sorted(caller_count.items(), key=lambda x: -x[1])[:10]
         print("  TOP CALLERS (most outgoing calls):")
         for fq, count in top_callers:
             print(f"    {fq}: {count} calls")
-            targets = [
-                c.target_fq_name for c in calls
-                if c.source_fq_name == fq
-            ][:5]
+            targets = [c.target_fq_name for c in calls if c.source_fq_name == fq][:5]
             for t in targets:
                 print(f"      -> {t}")
             if count > 5:
@@ -269,7 +265,7 @@ def _print_report(lang: str, graph: CodeGraph, lang_files: list) -> None:
     print("  EDGE BREAKDOWN:")
     for etype, count in sorted(edge_types.items(), key=lambda x: -x[1]):
         print(f"    {etype}: {count}")
-    print(f"{'='*70}")
+    print(f"{'=' * 70}")
 
 
 # ===========================================================================
@@ -294,25 +290,17 @@ class TestPython:
 
     def test_classes_have_methods(self):
         d = _get_parsed("python")
-        classes = [
-            s for s in d["graph"].symbols.values()
-            if s.kind.value == "class"
-        ]
+        classes = [s for s in d["graph"].symbols.values() if s.kind.value == "class"]
         methods_with_parent = [
-            s for s in d["graph"].symbols.values()
-            if s.kind.value == "method" and s.parent_fq_name
+            s for s in d["graph"].symbols.values() if s.kind.value == "method" and s.parent_fq_name
         ]
-        print(f"\n  Python: {len(classes)} classes, "
-              f"{len(methods_with_parent)} methods with parent")
+        print(f"\n  Python: {len(classes)} classes, {len(methods_with_parent)} methods with parent")
         assert len(classes) > 0
         assert len(methods_with_parent) > 0
 
     def test_inheritance_chain(self):
         d = _get_parsed("python")
-        inherits = [
-            e for e in d["graph"].edges
-            if e.edge_type.value == "inherits"
-        ]
+        inherits = [e for e in d["graph"].edges if e.edge_type.value == "inherits"]
         print(f"\n  Python inheritance edges: {len(inherits)}")
         for e in inherits[:10]:
             print(f"    {e.source_fq_name} -> {e.target_fq_name}")
@@ -333,10 +321,7 @@ class TestCSharp:
 
     def test_interfaces_found(self):
         d = _get_parsed("csharp")
-        interfaces = [
-            s for s in d["graph"].symbols.values()
-            if s.kind.value == "interface"
-        ]
+        interfaces = [s for s in d["graph"].symbols.values() if s.kind.value == "interface"]
         print(f"\n  C# interfaces: {len(interfaces)}")
         for i in interfaces[:10]:
             print(f"    {i.fq_name}")
@@ -345,8 +330,7 @@ class TestCSharp:
     def test_generics_in_signatures(self):
         d = _get_parsed("csharp")
         generic_methods = [
-            s for s in d["graph"].symbols.values()
-            if s.signature and "<" in s.signature
+            s for s in d["graph"].symbols.values() if s.signature and "<" in s.signature
         ]
         print(f"\n  C# generic signatures: {len(generic_methods)}")
         for m in generic_methods[:5]:
@@ -368,19 +352,21 @@ class TestJava:
 
     def test_design_pattern_classes(self):
         d = _get_parsed("java")
-        classes = [
-            s.name for s in d["graph"].symbols.values()
-            if s.kind.value == "class"
-        ]
+        classes = [s.name for s in d["graph"].symbols.values() if s.kind.value == "class"]
         print(f"\n  Java classes: {len(classes)}")
         # Look for pattern-related names
         pattern_keywords = [
-            "Factory", "Builder", "Singleton", "Observer",
-            "Strategy", "Command", "Adapter", "Decorator",
+            "Factory",
+            "Builder",
+            "Singleton",
+            "Observer",
+            "Strategy",
+            "Command",
+            "Adapter",
+            "Decorator",
         ]
         found_patterns = [
-            c for c in classes
-            if any(kw.lower() in c.lower() for kw in pattern_keywords)
+            c for c in classes if any(kw.lower() in c.lower() for kw in pattern_keywords)
         ]
         print(f"  Design pattern classes: {len(found_patterns)}")
         for p in found_patterns[:15]:
@@ -388,20 +374,14 @@ class TestJava:
 
     def test_interfaces_and_abstract(self):
         d = _get_parsed("java")
-        interfaces = [
-            s for s in d["graph"].symbols.values()
-            if s.kind.value == "interface"
-        ]
+        interfaces = [s for s in d["graph"].symbols.values() if s.kind.value == "interface"]
         print(f"\n  Java interfaces: {len(interfaces)}")
         for i in interfaces[:10]:
             print(f"    {i.fq_name}")
 
     def test_inheritance_depth(self):
         d = _get_parsed("java")
-        inherits = [
-            e for e in d["graph"].edges
-            if e.edge_type.value in ("inherits", "implements")
-        ]
+        inherits = [e for e in d["graph"].edges if e.edge_type.value in ("inherits", "implements")]
         print(f"\n  Java inheritance+implements: {len(inherits)}")
         # Build parent map
         parents: dict[str, list[str]] = defaultdict(list)
@@ -428,10 +408,7 @@ class TestTypeScript:
 
     def test_functions_have_signatures(self):
         d = _get_parsed("typescript")
-        funcs = [
-            s for s in d["graph"].symbols.values()
-            if s.kind.value in ("function", "method")
-        ]
+        funcs = [s for s in d["graph"].symbols.values() if s.kind.value in ("function", "method")]
         with_sig = [f for f in funcs if f.signature]
         print(f"\n  TS functions: {len(funcs)}, with sig: {len(with_sig)}")
         for f in with_sig[:5]:
@@ -455,7 +432,8 @@ class TestTSX:
         d = _get_parsed("tsx")
         # React components are typically PascalCase functions
         components = [
-            s for s in d["graph"].symbols.values()
+            s
+            for s in d["graph"].symbols.values()
             if s.kind.value == "function" and s.name[0:1].isupper()
         ]
         print(f"\n  TSX components (PascalCase funcs): {len(components)}")
@@ -478,14 +456,8 @@ class TestGo:
 
     def test_structs_and_interfaces(self):
         d = _get_parsed("go")
-        structs = [
-            s for s in d["graph"].symbols.values()
-            if s.kind.value in ("struct", "class")
-        ]
-        interfaces = [
-            s for s in d["graph"].symbols.values()
-            if s.kind.value == "interface"
-        ]
+        structs = [s for s in d["graph"].symbols.values() if s.kind.value in ("struct", "class")]
+        interfaces = [s for s in d["graph"].symbols.values() if s.kind.value == "interface"]
         print(f"\n  Go structs: {len(structs)}, interfaces: {len(interfaces)}")
         for s in structs[:5]:
             print(f"    struct {s.fq_name}")
@@ -495,8 +467,7 @@ class TestGo:
     def test_method_receivers(self):
         d = _get_parsed("go")
         methods = [
-            s for s in d["graph"].symbols.values()
-            if s.kind.value == "method" and s.parent_fq_name
+            s for s in d["graph"].symbols.values() if s.kind.value == "method" and s.parent_fq_name
         ]
         print(f"\n  Go methods with receivers: {len(methods)}")
         for m in methods[:5]:
@@ -518,14 +489,8 @@ class TestRust:
 
     def test_traits_found(self):
         d = _get_parsed("rust")
-        traits = [
-            s for s in d["graph"].symbols.values()
-            if s.kind.value in ("interface", "trait")
-        ]
-        structs = [
-            s for s in d["graph"].symbols.values()
-            if s.kind.value in ("struct", "class")
-        ]
+        traits = [s for s in d["graph"].symbols.values() if s.kind.value in ("interface", "trait")]
+        structs = [s for s in d["graph"].symbols.values() if s.kind.value in ("struct", "class")]
         print(f"\n  Rust traits: {len(traits)}, structs: {len(structs)}")
         for t in traits[:5]:
             print(f"    trait {t.fq_name}")
@@ -536,17 +501,14 @@ class TestRust:
         d = _get_parsed("rust")
         # impl blocks show up as methods with parent_fq_name
         impl_methods = [
-            s for s in d["graph"].symbols.values()
-            if s.kind.value == "method" and s.parent_fq_name
+            s for s in d["graph"].symbols.values() if s.kind.value == "method" and s.parent_fq_name
         ]
         print(f"\n  Rust impl methods: {len(impl_methods)}")
         # Group by parent
         by_parent: dict[str, int] = defaultdict(int)
         for m in impl_methods:
             by_parent[m.parent_fq_name] += 1
-        for parent, count in sorted(
-            by_parent.items(), key=lambda x: -x[1]
-        )[:10]:
+        for parent, count in sorted(by_parent.items(), key=lambda x: -x[1])[:10]:
             print(f"    impl {parent}: {count} methods")
 
     @pytest.mark.asyncio
@@ -565,10 +527,7 @@ class TestC:
 
     def test_functions_found(self):
         d = _get_parsed("c")
-        funcs = [
-            s for s in d["graph"].symbols.values()
-            if s.kind.value in ("function", "method")
-        ]
+        funcs = [s for s in d["graph"].symbols.values() if s.kind.value in ("function", "method")]
         print(f"\n  C functions: {len(funcs)}")
         for f in funcs[:10]:
             sig = f.signature[:60] if f.signature else ""
@@ -577,19 +536,14 @@ class TestC:
 
     def test_structs_found(self):
         d = _get_parsed("c")
-        structs = [
-            s for s in d["graph"].symbols.values()
-            if s.kind.value in ("struct", "class")
-        ]
+        structs = [s for s in d["graph"].symbols.values() if s.kind.value in ("struct", "class")]
         print(f"\n  C structs: {len(structs)}")
         for s in structs[:10]:
             print(f"    {s.fq_name} [{s.file_path}:{s.start_line}-{s.end_line}]")
 
     def test_call_graph(self):
         d = _get_parsed("c")
-        calls = [
-            e for e in d["graph"].edges if e.edge_type.value == "calls"
-        ]
+        calls = [e for e in d["graph"].edges if e.edge_type.value == "calls"]
         print(f"\n  C call edges: {len(calls)}")
         for c in calls[:10]:
             print(f"    {c.source_fq_name} -> {c.target_fq_name}")
@@ -610,31 +564,23 @@ class TestCpp:
 
     def test_classes_and_templates(self):
         d = _get_parsed("cpp")
-        classes = [
-            s for s in d["graph"].symbols.values()
-            if s.kind.value == "class"
-        ]
+        classes = [s for s in d["graph"].symbols.values() if s.kind.value == "class"]
         # Template classes often have < in their name or signature
-        templates = [
-            c for c in classes
-            if c.signature and "template" in c.signature.lower()
-        ]
+        templates = [c for c in classes if c.signature and "template" in c.signature.lower()]
         print(f"\n  C++ classes: {len(classes)}, templates: {len(templates)}")
         for c in classes[:10]:
             print(f"    {c.fq_name}")
 
     def test_virtual_methods(self):
         d = _get_parsed("cpp")
-        methods = [
-            s for s in d["graph"].symbols.values()
-            if s.kind.value == "method"
-        ]
+        methods = [s for s in d["graph"].symbols.values() if s.kind.value == "method"]
         virtual = [
-            m for m in methods
+            m
+            for m in methods
             if any(
-                kw in (
-                    ",".join(m.modifiers) if isinstance(m.modifiers, list)
-                    else (m.modifiers or "")
+                kw
+                in (
+                    ",".join(m.modifiers) if isinstance(m.modifiers, list) else (m.modifiers or "")
                 ).lower()
                 for kw in ("virtual", "override")
             )
@@ -645,10 +591,7 @@ class TestCpp:
 
     def test_namespace_structure(self):
         d = _get_parsed("cpp")
-        namespaces = {
-            s.namespace for s in d["graph"].symbols.values()
-            if s.namespace
-        }
+        namespaces = {s.namespace for s in d["graph"].symbols.values() if s.namespace}
         print(f"\n  C++ namespaces: {namespaces}")
 
     @pytest.mark.asyncio
@@ -674,47 +617,59 @@ async def _run_api_pipeline(lang: str, data: dict) -> None:
 
     async for db in override_get_db():
         db.add(Repo(id=repo_id, name=info["name"], url=info["url"]))
-        db.add(RepoSnapshot(
-            id=snapshot_id, repo_id=repo_id,
-            commit_sha=data["sha"],
-            status=SnapshotStatus.completed,
-            file_count=len(data["files"]),
-        ))
+        db.add(
+            RepoSnapshot(
+                id=snapshot_id,
+                repo_id=repo_id,
+                commit_sha=data["sha"],
+                status=SnapshotStatus.completed,
+                file_count=len(data["files"]),
+            )
+        )
         for f in data["files"]:
-            db.add(File(
-                snapshot_id=snapshot_id, path=f["path"],
-                language=f["language"], hash=f["hash"],
-                size_bytes=f["size_bytes"],
-            ))
+            db.add(
+                File(
+                    snapshot_id=snapshot_id,
+                    path=f["path"],
+                    language=f["language"],
+                    hash=f["hash"],
+                    size_bytes=f["size_bytes"],
+                )
+            )
         for sym in data["graph"].symbols.values():
-            db.add(Symbol(
-                snapshot_id=snapshot_id, kind=sym.kind.value,
-                name=sym.name, fq_name=sym.fq_name,
-                file_path=sym.file_path,
-                start_line=sym.start_line, end_line=sym.end_line,
-                namespace=sym.namespace or "",
-                parent_fq_name=sym.parent_fq_name or "",
-                signature=sym.signature or "",
-                modifiers=",".join(sym.modifiers) if sym.modifiers else "",
-                return_type=sym.return_type or "",
-            ))
+            db.add(
+                Symbol(
+                    snapshot_id=snapshot_id,
+                    kind=sym.kind.value,
+                    name=sym.name,
+                    fq_name=sym.fq_name,
+                    file_path=sym.file_path,
+                    start_line=sym.start_line,
+                    end_line=sym.end_line,
+                    namespace=sym.namespace or "",
+                    parent_fq_name=sym.parent_fq_name or "",
+                    signature=sym.signature or "",
+                    modifiers=",".join(sym.modifiers) if sym.modifiers else "",
+                    return_type=sym.return_type or "",
+                )
+            )
         for edge in data["graph"].edges:
-            db.add(EdgeModel(
-                snapshot_id=snapshot_id,
-                source_fq_name=edge.source_fq_name,
-                target_fq_name=edge.target_fq_name,
-                edge_type=edge.edge_type.value,
-                file_path=edge.file_path or "",
-                line=edge.line,
-            ))
+            db.add(
+                EdgeModel(
+                    snapshot_id=snapshot_id,
+                    source_fq_name=edge.source_fq_name,
+                    target_fq_name=edge.target_fq_name,
+                    edge_type=edge.edge_type.value,
+                    file_path=edge.file_path or "",
+                    line=edge.line,
+                )
+            )
         await db.commit()
 
     # -- Run API tests --
     with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
         transport = ASGITransport(app=app)
-        async with AsyncClient(
-            transport=transport, base_url="http://test"
-        ) as c:
+        async with AsyncClient(transport=transport, base_url="http://test") as c:
             base = f"/repos/{repo_id}/snapshots/{snapshot_id}"
 
             # Symbols
@@ -734,8 +689,7 @@ async def _run_api_pipeline(lang: str, data: dict) -> None:
             r = await c.get(f"{base}/overview")
             assert r.status_code == 200
             ov = r.json()
-            print(f"  [{lang}] Overview: symbols={ov['total_symbols']}, "
-                  f"edges={ov['total_edges']}")
+            print(f"  [{lang}] Overview: symbols={ov['total_symbols']}, edges={ov['total_edges']}")
 
             # Search (use first symbol name)
             first = sym_data["items"][0]["name"][:8]
@@ -751,8 +705,7 @@ async def _run_api_pipeline(lang: str, data: dict) -> None:
             h = r.json()
             score = h.get("overall_score", 0)
             findings = h.get("findings", [])
-            print(f"  [{lang}] Health: {score}/100, "
-                  f"{len(findings)} findings")
+            print(f"  [{lang}] Health: {score}/100, {len(findings)} findings")
             # Show top findings by severity
             sevs: dict[str, int] = defaultdict(int)
             for f in findings:
@@ -761,9 +714,7 @@ async def _run_api_pipeline(lang: str, data: dict) -> None:
                 print(f"    {sev}: {cnt}")
 
             # Diagram
-            r = await c.get(
-                f"{base}/diagram", params={"diagram_type": "class"}
-            )
+            r = await c.get(f"{base}/diagram", params={"diagram_type": "class"})
             assert r.status_code == 200
             diag = r.json().get("mermaid", "")
             print(f"  [{lang}] Diagram: {len(diag)} chars")
@@ -772,8 +723,7 @@ async def _run_api_pipeline(lang: str, data: dict) -> None:
             r = await c.get(f"{base}/export")
             assert r.status_code == 200
             exp = r.json()
-            print(f"  [{lang}] Export: {len(exp['symbols'])} syms, "
-                  f"{len(exp['edges'])} edges")
+            print(f"  [{lang}] Export: {len(exp['symbols'])} syms, {len(exp['edges'])} edges")
 
             # Portable round-trip
             r = await c.get(f"{base}/portable")
@@ -785,23 +735,18 @@ async def _run_api_pipeline(lang: str, data: dict) -> None:
 
             r2 = await c.post(
                 f"/repos/{repo_id}/import",
-                files={"file": ("t.eidos", BytesIO(eidos),
-                                "application/gzip")},
+                files={"file": ("t.eidos", BytesIO(eidos), "application/gzip")},
             )
             assert r2.status_code == 201
             imp = r2.json()
             assert imp["symbols_imported"] == orig_s
             assert imp["edges_imported"] == orig_e
-            print(f"  [{lang}] Portable: {orig_s} syms, "
-                  f"{orig_e} edges (round-trip OK)")
+            print(f"  [{lang}] Portable: {orig_s} syms, {orig_e} edges (round-trip OK)")
 
             # Fulltext
-            r = await c.get(
-                f"{base}/fulltext", params={"q": first}
-            )
+            r = await c.get(f"{base}/fulltext", params={"q": first})
             assert r.status_code == 200
-            print(f"  [{lang}] Fulltext '{first}': "
-                  f"{r.json()['total']} results")
+            print(f"  [{lang}] Fulltext '{first}': {r.json()['total']} results")
 
             # Ask
             r = await c.post(

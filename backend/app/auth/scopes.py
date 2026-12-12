@@ -42,31 +42,61 @@ SCOPES: dict[str, str] = {
 ROLE_SCOPES: dict[str, set[str]] = {
     "superadmin": {"*"},
     "admin": {
-        "read:repos", "write:repos",
-        "read:snapshots", "write:snapshots", "delete:snapshots",
-        "read:analysis", "read:coverage", "write:coverage",
-        "read:gates", "write:gates",
-        "write:reviews", "write:docs", "read:export",
-        "admin:users", "admin:plans", "admin:audit",
+        "read:repos",
+        "write:repos",
+        "read:snapshots",
+        "write:snapshots",
+        "delete:snapshots",
+        "read:analysis",
+        "read:coverage",
+        "write:coverage",
+        "read:gates",
+        "write:gates",
+        "write:reviews",
+        "write:docs",
+        "read:export",
+        "admin:users",
+        "admin:plans",
+        "admin:audit",
     },
     "employee": {
-        "read:repos", "write:repos",
-        "read:snapshots", "write:snapshots", "delete:snapshots",
-        "read:analysis", "read:coverage", "write:coverage",
-        "read:gates", "write:gates",
-        "write:reviews", "write:docs", "read:export",
+        "read:repos",
+        "write:repos",
+        "read:snapshots",
+        "write:snapshots",
+        "delete:snapshots",
+        "read:analysis",
+        "read:coverage",
+        "write:coverage",
+        "read:gates",
+        "write:gates",
+        "write:reviews",
+        "write:docs",
+        "read:export",
     },
     "support": {
-        "read:repos", "read:snapshots", "read:analysis",
-        "read:coverage", "read:gates", "read:export",
+        "read:repos",
+        "read:snapshots",
+        "read:analysis",
+        "read:coverage",
+        "read:gates",
+        "read:export",
         "admin:audit",
     },
     "user": {
-        "read:repos", "write:repos",
-        "read:snapshots", "write:snapshots", "delete:snapshots",
-        "read:analysis", "read:coverage", "write:coverage",
-        "read:gates", "write:gates",
-        "write:reviews", "write:docs", "read:export",
+        "read:repos",
+        "write:repos",
+        "read:snapshots",
+        "write:snapshots",
+        "delete:snapshots",
+        "read:analysis",
+        "read:coverage",
+        "write:coverage",
+        "read:gates",
+        "write:gates",
+        "write:reviews",
+        "write:docs",
+        "read:export",
     },
 }
 
@@ -229,7 +259,8 @@ def protected(
                 )
                 if result.scalar_one_or_none() is None:
                     raise HTTPException(
-                        status_code=404, detail="Repo not found",
+                        status_code=404,
+                        detail="Repo not found",
                     )
 
     return _check
@@ -241,7 +272,11 @@ def protected(
 
 
 async def _log_denial_async(
-    db: Any, request: Request, user: Any, reason: str, scope: str | None,
+    db: Any,
+    request: Request,
+    user: Any,
+    reason: str,
+    scope: str | None,
 ) -> None:
     """Log a permission denial to the audit trail (commits immediately)."""
     try:

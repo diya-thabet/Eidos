@@ -28,17 +28,23 @@ app.dependency_overrides[get_db] = override_get_db
 
 async def _seed() -> None:
     async with test_sessionmaker() as db:
-        db.add(User(
-            id="u-apikey",
-            github_login="apikeyuser",
-            name="API Key User",
-            email="apikey@test.com",
-            role=UserRole.user,
-        ))
+        db.add(
+            User(
+                id="u-apikey",
+                github_login="apikeyuser",
+                name="API Key User",
+                email="apikey@test.com",
+                role=UserRole.user,
+            )
+        )
         db.add(Repo(id="r-apikey", name="apikey-repo", url="https://example.com/ak"))
-        db.add(RepoSnapshot(
-            id="s-apikey", repo_id="r-apikey", status=SnapshotStatus.completed,
-        ))
+        db.add(
+            RepoSnapshot(
+                id="s-apikey",
+                repo_id="r-apikey",
+                status=SnapshotStatus.completed,
+            )
+        )
         await db.commit()
 
 

@@ -36,6 +36,7 @@ app.dependency_overrides[get_db] = override_get_db
 # Helper: create a temp git repo with commits
 # -----------------------------------------------------------------------
 
+
 def _git(cwd: Path, *args: str) -> str:
     result = subprocess.run(
         ["git", *args],
@@ -55,36 +56,42 @@ def _init_repo(tmp_path: Path) -> Path:
     _git(repo, "config", "user.name", "Alice")
 
     # First commit by Alice
-    (repo / "main.py").write_text(textwrap.dedent("""\
+    (repo / "main.py").write_text(
+        textwrap.dedent("""\
         def hello():
             print("hello")
 
         def goodbye():
             print("goodbye")
-    """))
+    """)
+    )
     _git(repo, "add", ".")
     _git(repo, "commit", "-m", "initial")
 
     # Second commit by Bob (rewrites entire hello function)
     _git(repo, "config", "user.name", "Bob")
     _git(repo, "config", "user.email", "bob@test.com")
-    (repo / "main.py").write_text(textwrap.dedent("""\
+    (repo / "main.py").write_text(
+        textwrap.dedent("""\
         def hello(name="world"):
             print(f"hello {name}")
 
         def goodbye():
             print("goodbye")
-    """))
+    """)
+    )
     _git(repo, "add", ".")
     _git(repo, "commit", "-m", "update hello")
 
     # Third commit by Alice again
     _git(repo, "config", "user.name", "Alice")
     _git(repo, "config", "user.email", "alice@test.com")
-    (repo / "utils.py").write_text(textwrap.dedent("""\
+    (repo / "utils.py").write_text(
+        textwrap.dedent("""\
         def helper():
             return 42
-    """))
+    """)
+    )
     _git(repo, "add", ".")
     _git(repo, "commit", "-m", "add utils")
 
@@ -97,10 +104,10 @@ def _init_repo(tmp_path: Path) -> Path:
 
 
 class TestExtractFileBlame:
-
     def test_blame_returns_lines(self, tmp_path):
         repo = _init_repo(tmp_path)
         import git as gitmod
+
         r = gitmod.Repo(repo)
         fb = extract_file_blame(r, "main.py")
         assert fb is not None
@@ -110,6 +117,7 @@ class TestExtractFileBlame:
     def test_blame_line_has_author(self, tmp_path):
         repo = _init_repo(tmp_path)
         import git as gitmod
+
         r = gitmod.Repo(repo)
         fb = extract_file_blame(r, "main.py")
         assert fb is not None
@@ -119,6 +127,7 @@ class TestExtractFileBlame:
     def test_blame_nonexistent_file(self, tmp_path):
         repo = _init_repo(tmp_path)
         import git as gitmod
+
         r = gitmod.Repo(repo)
         fb = extract_file_blame(r, "nonexistent.py")
         assert fb is None
@@ -126,6 +135,7 @@ class TestExtractFileBlame:
     def test_blame_multiple_authors(self, tmp_path):
         repo = _init_repo(tmp_path)
         import git as gitmod
+
         r = gitmod.Repo(repo)
         fb = extract_file_blame(r, "main.py")
         assert fb is not None
@@ -135,6 +145,7 @@ class TestExtractFileBlame:
     def test_blame_utils_is_alice(self, tmp_path):
         repo = _init_repo(tmp_path)
         import git as gitmod
+
         r = gitmod.Repo(repo)
         fb = extract_file_blame(r, "utils.py")
         assert fb is not None
@@ -148,14 +159,16 @@ class TestExtractFileBlame:
 
 
 class TestBlameForRange:
-
     def test_single_author_range(self):
         dt = datetime(2025, 1, 1, tzinfo=UTC)
-        fb = FileBlame(path="test.py", lines=[
-            LineBlameLine(1, "Alice", dt, "aaa"),
-            LineBlameLine(2, "Alice", dt, "aaa"),
-            LineBlameLine(3, "Alice", dt, "aaa"),
-        ])
+        fb = FileBlame(
+            path="test.py",
+            lines=[
+                LineBlameLine(1, "Alice", dt, "aaa"),
+                LineBlameLine(2, "Alice", dt, "aaa"),
+                LineBlameLine(3, "Alice", dt, "aaa"),
+            ],
+        )
         info = blame_for_range(fb, 1, 3)
         assert info.last_author == "Alice"
         assert info.author_count == 1
@@ -164,11 +177,14 @@ class TestBlameForRange:
     def test_multi_author_range(self):
         dt1 = datetime(2025, 1, 1, tzinfo=UTC)
         dt2 = datetime(2025, 6, 1, tzinfo=UTC)
-        fb = FileBlame(path="test.py", lines=[
-            LineBlameLine(1, "Alice", dt1, "aaa"),
-            LineBlameLine(2, "Bob", dt2, "bbb"),
-            LineBlameLine(3, "Alice", dt1, "aaa"),
-        ])
+        fb = FileBlame(
+            path="test.py",
+            lines=[
+                LineBlameLine(1, "Alice", dt1, "aaa"),
+                LineBlameLine(2, "Bob", dt2, "bbb"),
+                LineBlameLine(3, "Alice", dt1, "aaa"),
+            ],
+        )
         info = blame_for_range(fb, 1, 3)
         assert info.author_count == 2
         assert info.commit_count == 2
@@ -177,12 +193,15 @@ class TestBlameForRange:
 
     def test_partial_range(self):
         dt = datetime(2025, 1, 1, tzinfo=UTC)
-        fb = FileBlame(path="test.py", lines=[
-            LineBlameLine(1, "Alice", dt, "aaa"),
-            LineBlameLine(2, "Bob", dt, "bbb"),
-            LineBlameLine(3, "Charlie", dt, "ccc"),
-            LineBlameLine(4, "Dave", dt, "ddd"),
-        ])
+        fb = FileBlame(
+            path="test.py",
+            lines=[
+                LineBlameLine(1, "Alice", dt, "aaa"),
+                LineBlameLine(2, "Bob", dt, "bbb"),
+                LineBlameLine(3, "Charlie", dt, "ccc"),
+                LineBlameLine(4, "Dave", dt, "ddd"),
+            ],
+        )
         info = blame_for_range(fb, 2, 3)
         assert info.author_count == 2
         assert set() != {"Bob", "Charlie"}
@@ -201,16 +220,12 @@ class TestBlameForRange:
 
 
 class TestExtractBlameForSnapshot:
-
     def test_extracts_for_symbols(self, tmp_path):
         repo = _init_repo(tmp_path)
         symbols = [
-            {"fq_name": "main.hello", "file_path": "main.py",
-             "start_line": 1, "end_line": 2},
-            {"fq_name": "main.goodbye", "file_path": "main.py",
-             "start_line": 4, "end_line": 5},
-            {"fq_name": "utils.helper", "file_path": "utils.py",
-             "start_line": 1, "end_line": 2},
+            {"fq_name": "main.hello", "file_path": "main.py", "start_line": 1, "end_line": 2},
+            {"fq_name": "main.goodbye", "file_path": "main.py", "start_line": 4, "end_line": 5},
+            {"fq_name": "utils.helper", "file_path": "utils.py", "start_line": 1, "end_line": 2},
         ]
         blame_map = extract_blame_for_snapshot(repo, symbols)
         assert "main.hello" in blame_map
@@ -220,8 +235,7 @@ class TestExtractBlameForSnapshot:
     def test_hello_has_bob(self, tmp_path):
         repo = _init_repo(tmp_path)
         symbols = [
-            {"fq_name": "main.hello", "file_path": "main.py",
-             "start_line": 1, "end_line": 2},
+            {"fq_name": "main.hello", "file_path": "main.py", "start_line": 1, "end_line": 2},
         ]
         blame_map = extract_blame_for_snapshot(repo, symbols)
         info = blame_map["main.hello"]
@@ -232,16 +246,14 @@ class TestExtractBlameForSnapshot:
     def test_helper_has_alice(self, tmp_path):
         repo = _init_repo(tmp_path)
         symbols = [
-            {"fq_name": "utils.helper", "file_path": "utils.py",
-             "start_line": 1, "end_line": 2},
+            {"fq_name": "utils.helper", "file_path": "utils.py", "start_line": 1, "end_line": 2},
         ]
         blame_map = extract_blame_for_snapshot(repo, symbols)
         assert blame_map["utils.helper"].last_author == "Alice"
 
     def test_not_a_git_repo(self, tmp_path):
         symbols = [
-            {"fq_name": "x", "file_path": "x.py",
-             "start_line": 1, "end_line": 1},
+            {"fq_name": "x", "file_path": "x.py", "start_line": 1, "end_line": 1},
         ]
         result = extract_blame_for_snapshot(tmp_path, symbols)
         assert result == {}
@@ -250,10 +262,8 @@ class TestExtractBlameForSnapshot:
         """Multiple symbols in same file should reuse blame data."""
         repo = _init_repo(tmp_path)
         symbols = [
-            {"fq_name": "main.hello", "file_path": "main.py",
-             "start_line": 1, "end_line": 2},
-            {"fq_name": "main.goodbye", "file_path": "main.py",
-             "start_line": 4, "end_line": 5},
+            {"fq_name": "main.hello", "file_path": "main.py", "start_line": 1, "end_line": 2},
+            {"fq_name": "main.goodbye", "file_path": "main.py", "start_line": 4, "end_line": 5},
         ]
         blame_map = extract_blame_for_snapshot(repo, symbols)
         assert len(blame_map) == 2
@@ -265,15 +275,25 @@ class TestExtractBlameForSnapshot:
 
 
 class TestBlameHealthRules:
-
-    def _sym(self, name, cc=5, churn=0, author="Alice",
-             modified="2020-01-01", author_count=1, namespace="app"):
+    def _sym(
+        self,
+        name,
+        cc=5,
+        churn=0,
+        author="Alice",
+        modified="2020-01-01",
+        author_count=1,
+        namespace="app",
+    ):
         from app.analysis.models import SymbolInfo, SymbolKind
+
         s = SymbolInfo(
-            name=name, kind=SymbolKind.METHOD,
+            name=name,
+            kind=SymbolKind.METHOD,
             fq_name=f"{namespace}.{name}",
             file_path=f"{namespace}/{name}.py",
-            start_line=1, end_line=20,
+            start_line=1,
+            end_line=20,
             namespace=namespace,
             cyclomatic_complexity=cc,
             commit_count=churn,
@@ -285,6 +305,7 @@ class TestBlameHealthRules:
 
     def _graph(self, symbols):
         from app.analysis.graph_builder import CodeGraph
+
         g = CodeGraph()
         for s in symbols:
             g.symbols[s.fq_name] = s
@@ -294,6 +315,7 @@ class TestBlameHealthRules:
     def test_gb001_hotspot_fires(self):
         from app.analysis.code_health import HealthConfig
         from app.analysis.health_rules.blame import HotspotRule
+
         g = self._graph([self._sym("func", cc=15, churn=8)])
         findings = HotspotRule().check(g, HealthConfig())
         assert len(findings) == 1
@@ -302,6 +324,7 @@ class TestBlameHealthRules:
     def test_gb001_no_fire_low_churn(self):
         from app.analysis.code_health import HealthConfig
         from app.analysis.health_rules.blame import HotspotRule
+
         g = self._graph([self._sym("func", cc=15, churn=2)])
         findings = HotspotRule().check(g, HealthConfig())
         assert len(findings) == 0
@@ -309,6 +332,7 @@ class TestBlameHealthRules:
     def test_gb001_no_fire_low_cc(self):
         from app.analysis.code_health import HealthConfig
         from app.analysis.health_rules.blame import HotspotRule
+
         g = self._graph([self._sym("func", cc=3, churn=20)])
         findings = HotspotRule().check(g, HealthConfig())
         assert len(findings) == 0
@@ -316,6 +340,7 @@ class TestBlameHealthRules:
     def test_gb002_stale_code_fires(self):
         from app.analysis.code_health import HealthConfig
         from app.analysis.health_rules.blame import StaleCodeRule
+
         g = self._graph([self._sym("old", modified="2020-01-01")])
         findings = StaleCodeRule().check(g, HealthConfig())
         assert len(findings) == 1
@@ -326,6 +351,7 @@ class TestBlameHealthRules:
 
         from app.analysis.code_health import HealthConfig
         from app.analysis.health_rules.blame import StaleCodeRule
+
         recent = (datetime.now(UTC) - timedelta(days=30)).strftime("%Y-%m-%d")
         g = self._graph([self._sym("new", modified=recent)])
         findings = StaleCodeRule().check(g, HealthConfig())
@@ -334,10 +360,8 @@ class TestBlameHealthRules:
     def test_gb003_bus_factor_fires(self):
         from app.analysis.code_health import HealthConfig
         from app.analysis.health_rules.blame import BusFactorRule
-        syms = [
-            self._sym(f"f{i}", author="OnlyBob", namespace="core")
-            for i in range(6)
-        ]
+
+        syms = [self._sym(f"f{i}", author="OnlyBob", namespace="core") for i in range(6)]
         # Give them distinct files
         for i, s in enumerate(syms):
             s.file_path = f"core/file{i % 3}.py"
@@ -349,6 +373,7 @@ class TestBlameHealthRules:
     def test_gb003_no_fire_multiple_authors(self):
         from app.analysis.code_health import HealthConfig
         from app.analysis.health_rules.blame import BusFactorRule
+
         syms = []
         for i in range(6):
             s = self._sym(
@@ -365,6 +390,7 @@ class TestBlameHealthRules:
     def test_gb004_recent_churn_fires(self):
         from app.analysis.code_health import HealthConfig
         from app.analysis.health_rules.blame import RecentChurnRule
+
         g = self._graph([self._sym("churny", churn=15)])
         findings = RecentChurnRule().check(g, HealthConfig())
         assert len(findings) == 1
@@ -373,6 +399,7 @@ class TestBlameHealthRules:
     def test_gb004_no_fire_low_churn(self):
         from app.analysis.code_health import HealthConfig
         from app.analysis.health_rules.blame import RecentChurnRule
+
         g = self._graph([self._sym("stable", churn=3)])
         findings = RecentChurnRule().check(g, HealthConfig())
         assert len(findings) == 0
@@ -384,17 +411,21 @@ class TestBlameHealthRules:
 
 
 class TestBlameAPI:
-
     @pytest_asyncio.fixture(autouse=True)
     async def setup(self):
         await drop_tables()
         await create_tables()
         async for db in override_get_db():
             db.add(Repo(id="r1", name="demo", url="https://example.com"))
-            db.add(RepoSnapshot(
-                id="s1", repo_id="r1", commit_sha="abc",
-                status=SnapshotStatus.completed, file_count=1,
-            ))
+            db.add(
+                RepoSnapshot(
+                    id="s1",
+                    repo_id="r1",
+                    commit_sha="abc",
+                    status=SnapshotStatus.completed,
+                    file_count=1,
+                )
+            )
             dt = datetime(2025, 6, 1, tzinfo=UTC)
             for name, cc, churn, author, acount in [
                 ("simple", 2, 1, "Alice", 1),
@@ -402,17 +433,24 @@ class TestBlameAPI:
                 ("complex", 20, 8, "Alice", 3),
                 ("monster", 35, 15, "Charlie", 1),
             ]:
-                db.add(Symbol(
-                    snapshot_id="s1", name=name, kind="method",
-                    fq_name=f"app.{name}", file_path="main.py",
-                    start_line=1, end_line=50, namespace="app",
-                    cyclomatic_complexity=cc,
-                    cognitive_complexity=cc,
-                    commit_count=churn,
-                    author_count=acount,
-                    last_author=author,
-                    last_modified_at=dt,
-                ))
+                db.add(
+                    Symbol(
+                        snapshot_id="s1",
+                        name=name,
+                        kind="method",
+                        fq_name=f"app.{name}",
+                        file_path="main.py",
+                        start_line=1,
+                        end_line=50,
+                        namespace="app",
+                        cyclomatic_complexity=cc,
+                        cognitive_complexity=cc,
+                        commit_count=churn,
+                        author_count=acount,
+                        last_author=author,
+                        last_modified_at=dt,
+                    )
+                )
             await db.commit()
         yield
         await drop_tables()
@@ -421,9 +459,7 @@ class TestBlameAPI:
     async def client(self):
         with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
             transport = ASGITransport(app=app)
-            async with AsyncClient(
-                transport=transport, base_url="http://test"
-            ) as ac:
+            async with AsyncClient(transport=transport, base_url="http://test") as ac:
                 yield ac
 
     @pytest.mark.asyncio
@@ -458,9 +494,7 @@ class TestBlameAPI:
 
     @pytest.mark.asyncio
     async def test_hotspots_limit(self, client):
-        resp = await client.get(
-            "/repos/r1/snapshots/s1/hotspots", params={"limit": 2}
-        )
+        resp = await client.get("/repos/r1/snapshots/s1/hotspots", params={"limit": 2})
         data = resp.json()
         assert len(data["items"]) <= 2
 
@@ -478,10 +512,15 @@ class TestBlameAPI:
     @pytest.mark.asyncio
     async def test_contributors_empty_snapshot(self, client):
         async for db in override_get_db():
-            db.add(RepoSnapshot(
-                id="s2", repo_id="r1", commit_sha="def",
-                status=SnapshotStatus.completed, file_count=0,
-            ))
+            db.add(
+                RepoSnapshot(
+                    id="s2",
+                    repo_id="r1",
+                    commit_sha="def",
+                    status=SnapshotStatus.completed,
+                    file_count=0,
+                )
+            )
             await db.commit()
         resp = await client.get("/repos/r1/snapshots/s2/contributors")
         assert resp.status_code == 200
@@ -490,10 +529,15 @@ class TestBlameAPI:
     @pytest.mark.asyncio
     async def test_hotspots_empty_snapshot(self, client):
         async for db in override_get_db():
-            db.add(RepoSnapshot(
-                id="s3", repo_id="r1", commit_sha="ghi",
-                status=SnapshotStatus.completed, file_count=0,
-            ))
+            db.add(
+                RepoSnapshot(
+                    id="s3",
+                    repo_id="r1",
+                    commit_sha="ghi",
+                    status=SnapshotStatus.completed,
+                    file_count=0,
+                )
+            )
             await db.commit()
         resp = await client.get("/repos/r1/snapshots/s3/hotspots")
         assert resp.status_code == 200
@@ -541,17 +585,30 @@ class TestBlameAPI:
 
         # Add a symbol with authors_json showing multiple contributors
         async for db in override_get_db():
-            db.add(Symbol(
-                snapshot_id="s1", name="shared_func", kind="method",
-                fq_name="app.shared_func", file_path="shared.py",
-                start_line=1, end_line=30, namespace="app",
-                cyclomatic_complexity=5, cognitive_complexity=5,
-                commit_count=5, author_count=3,
-                last_author="Charlie",  # Only last author
-                authors_json=json.dumps({
-                    "Alice": 15, "Bob": 10, "Charlie": 5,
-                }),
-            ))
+            db.add(
+                Symbol(
+                    snapshot_id="s1",
+                    name="shared_func",
+                    kind="method",
+                    fq_name="app.shared_func",
+                    file_path="shared.py",
+                    start_line=1,
+                    end_line=30,
+                    namespace="app",
+                    cyclomatic_complexity=5,
+                    cognitive_complexity=5,
+                    commit_count=5,
+                    author_count=3,
+                    last_author="Charlie",  # Only last author
+                    authors_json=json.dumps(
+                        {
+                            "Alice": 15,
+                            "Bob": 10,
+                            "Charlie": 5,
+                        }
+                    ),
+                )
+            )
             await db.commit()
 
         resp = await client.get("/repos/r1/snapshots/s1/contributors")

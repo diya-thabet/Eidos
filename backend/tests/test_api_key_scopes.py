@@ -29,7 +29,6 @@ app.dependency_overrides[get_db] = override_get_db
 
 
 class TestParseScopes:
-
     def test_star(self):
         assert parse_scopes("*") == {"*"}
 
@@ -53,7 +52,6 @@ class TestParseScopes:
 
 
 class TestHasScope:
-
     def test_star_grants_all(self):
         assert has_scope({"*"}, "read:repos") is True
         assert has_scope({"*"}, "admin:users") is True
@@ -69,7 +67,6 @@ class TestHasScope:
 
 
 class TestValidateScopes:
-
     def test_all_valid(self):
         assert validate_scopes(["read:repos", "write:repos", "*"]) == []
 
@@ -95,56 +92,73 @@ async def setup_db():
     await drop_tables()
     await create_tables()
     async for db in override_get_db():
-        db.add(User(
-            id="u1", github_login="testuser", name="Test",
-            email="test@example.com", avatar_url="", github_token_enc="",
-            role=UserRole.superadmin,
-        ))
+        db.add(
+            User(
+                id="u1",
+                github_login="testuser",
+                name="Test",
+                email="test@example.com",
+                avatar_url="",
+                github_token_enc="",
+                role=UserRole.superadmin,
+            )
+        )
         db.add(Repo(id="r1", name="demo", url="https://example.com"))
-        db.add(RepoSnapshot(
-            id="s1", repo_id="r1", commit_sha="abc",
-            status=SnapshotStatus.completed, file_count=1,
-        ))
+        db.add(
+            RepoSnapshot(
+                id="s1",
+                repo_id="r1",
+                commit_sha="abc",
+                status=SnapshotStatus.completed,
+                file_count=1,
+            )
+        )
 
         # Create a scoped API key (read-only)
         raw_key = "eidos_readonly_test_key_123456"
         key_hash = hashlib.sha256(raw_key.encode()).hexdigest()
-        db.add(ApiKey(
-            id="key_readonly",
-            user_id="u1",
-            name="Read Only",
-            key_hash=key_hash,
-            prefix="eidos_reado",
-            scopes="read:repos,read:analysis",
-            is_active=True,
-        ))
+        db.add(
+            ApiKey(
+                id="key_readonly",
+                user_id="u1",
+                name="Read Only",
+                key_hash=key_hash,
+                prefix="eidos_reado",
+                scopes="read:repos,read:analysis",
+                is_active=True,
+            )
+        )
 
         # Create a full-access key
         raw_full = "eidos_full_test_key_7890abcdef"
         key_hash_full = hashlib.sha256(raw_full.encode()).hexdigest()
-        db.add(ApiKey(
-            id="key_full",
-            user_id="u1",
-            name="Full Access",
-            key_hash=key_hash_full,
-            prefix="eidos_full_",
-            scopes="*",
-            is_active=True,
-        ))
+        db.add(
+            ApiKey(
+                id="key_full",
+                user_id="u1",
+                name="Full Access",
+                key_hash=key_hash_full,
+                prefix="eidos_full_",
+                scopes="*",
+                is_active=True,
+            )
+        )
 
         # Create an expired key
         raw_expired = "eidos_expired_test_key_expired"
         key_hash_exp = hashlib.sha256(raw_expired.encode()).hexdigest()
-        db.add(ApiKey(
-            id="key_expired",
-            user_id="u1",
-            name="Expired",
-            key_hash=key_hash_exp,
-            prefix="eidos_expir",
-            scopes="*",
-            is_active=True,
-            expires_at=datetime.now(UTC) - timedelta(days=1),
-        ))
+        db.add(
+            ApiKey(
+                id="key_expired",
+                user_id="u1",
+                name="Expired",
+                key_hash=key_hash_exp,
+                prefix="eidos_expir",
+                scopes="*",
+                is_active=True,
+                expires_at=datetime.now(UTC) - timedelta(days=1),
+            )
+        )
 
         await db.commit()
     yield
@@ -155,14 +169,11 @@ async def setup_db():
 async def client():
     with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
         transport = ASGITransport(app=app)
-        async with AsyncClient(
-            transport=transport, base_url="http://test"
-        ) as ac:
+        async with AsyncClient(transport=transport, base_url="http://test") as ac:
             yield ac
 
 
 class TestCreateKeyWithScopes:
-
     @pytest.mark.asyncio
     async def test_create_with_scopes(self, client):
         resp = await client.post(
@@ -197,7 +208,6 @@ class TestCreateKeyWithScopes:
 
 
 class TestListKeysWithScopes:
-
     @pytest.mark.asyncio
     async def test_list_shows_scopes(self, client):
         # Create a key via API (belongs to anonymous user in test mode)
@@ -225,7 +235,6 @@ class TestListKeysWithScopes:
 
 
 class TestScopesEndpoint:
-
     @pytest.mark.asyncio
     async def test_list_scopes(self, client):
         resp = await client.get("/auth/api-keys/scopes")
@@ -238,7 +247,6 @@ class TestScopesEndpoint:
 
 
 class TestScopeEnforcement:
-
     @pytest.mark.asyncio
     async def test_readonly_key_can_read(self, client):
         # Reading repos should work with read:repos scope
@@ -271,7 +279,9 @@ class TestScopeEnforcement:
         async for db in override_get_db():
             with pytest.raises(HTTPException) as exc_info:
                 await _authenticate_api_key(
-                    "eidos_expired_test_key_expired", request, db,
+                    "eidos_expired_test_key_expired",
+                    request,
+                    db,
                 )
             assert exc_info.value.status_code == 401
             assert "expired" in exc_info.value.detail.lower()
@@ -292,17 +302,19 @@ class TestScopeEnforcement:
         async for db in override_get_db():
             # Use the full key twice
             await _authenticate_api_key(
-                "eidos_full_test_key_7890abcdef", request, db,
+                "eidos_full_test_key_7890abcdef",
+                request,
+                db,
             )
             await _authenticate_api_key(
-                "eidos_full_test_key_7890abcdef", request, db,
+                "eidos_full_test_key_7890abcdef",
+                request,
+                db,
             )
             await db.commit()
 
             # Check usage
-            result = await db.execute(
-                select(ApiKey).where(ApiKey.id == "key_full")
-            )
+            result = await db.execute(select(ApiKey).where(ApiKey.id == "key_full"))
             key = result.scalar_one()
             assert key.usage_count >= 2
             assert key.last_used_at is not None
@@ -310,7 +322,6 @@ class TestScopeEnforcement:
 
 
 class TestRequireScope:
-
     @pytest.mark.asyncio
     async def test_scope_check_via_dependency(self):
         """Test the require_scope dependency directly."""

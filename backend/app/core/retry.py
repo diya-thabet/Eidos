@@ -59,7 +59,9 @@ async def retry_with_backoff(
             if attempt > 0:
                 logger.info(
                     "%s succeeded on attempt %d/%d",
-                    task_name, attempt + 1, max_retries + 1,
+                    task_name,
+                    attempt + 1,
+                    max_retries + 1,
                 )
             return result
         except retryable_exceptions as exc:
@@ -67,14 +69,20 @@ async def retry_with_backoff(
             if attempt >= max_retries:
                 logger.error(
                     "%s failed after %d attempts: %s",
-                    task_name, max_retries + 1, str(exc)[:200],
+                    task_name,
+                    max_retries + 1,
+                    str(exc)[:200],
                 )
                 raise
 
-            delay = min(base_delay * (backoff_factor ** attempt), max_delay)
+            delay = min(base_delay * (backoff_factor**attempt), max_delay)
             logger.warning(
                 "%s failed (attempt %d/%d), retrying in %.1fs: %s",
-                task_name, attempt + 1, max_retries + 1, delay, str(exc)[:100],
+                task_name,
+                attempt + 1,
+                max_retries + 1,
+                delay,
+                str(exc)[:100],
             )
             await asyncio.sleep(delay)
 

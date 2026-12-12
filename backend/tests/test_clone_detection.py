@@ -57,7 +57,6 @@ def _find_funcs(node, results=None):
 
 
 class TestStructuralFingerprint:
-
     def test_identical_structure_same_hash(self):
         """Two functions with same structure but different names/values."""
         code = textwrap.dedent("""\
@@ -129,7 +128,6 @@ class TestStructuralFingerprint:
 
 
 class TestStatementWindows:
-
     def test_enough_statements(self):
         code = textwrap.dedent("""\
             def f():
@@ -164,7 +162,6 @@ class TestStatementWindows:
 
 
 class TestSimilarity:
-
     def test_identical(self):
         assert compute_similarity(["a", "b", "c"], ["a", "b", "c"]) == 1.0
 
@@ -186,13 +183,15 @@ class TestSimilarity:
 
 
 class TestDetectClones:
-
     def _info(self, name, fp, lines=10):
         return CloneInfo(
-            fq_name=f"app.{name}", name=name,
+            fq_name=f"app.{name}",
+            name=name,
             file_path=f"{name}.py",
-            start_line=1, end_line=lines,
-            lines=lines, fingerprint=fp,
+            start_line=1,
+            end_line=lines,
+            lines=lines,
+            fingerprint=fp,
         )
 
     def test_exact_clones_grouped(self):
@@ -255,7 +254,6 @@ class TestDetectClones:
 
 
 class TestRealPythonClones:
-
     def test_detects_cloned_functions(self):
         code = textwrap.dedent("""\
             def process_users(users):
@@ -287,6 +285,7 @@ class TestRealPythonClones:
 
     def test_pipeline_enriches_fingerprint(self, tmp_path):
         from app.analysis.pipeline import analyze_snapshot_files
+
         code = textwrap.dedent("""\
             def clone_a(x):
                 if x > 0:
@@ -303,13 +302,11 @@ class TestRealPythonClones:
         """)
         (tmp_path / "main.py").write_text(code)
         records = [
-            {"path": "main.py", "language": "python",
-             "hash": "a", "size_bytes": len(code)},
+            {"path": "main.py", "language": "python", "hash": "a", "size_bytes": len(code)},
         ]
         graph = analyze_snapshot_files(tmp_path, records)
         methods = {
-            s.name: s for s in graph.symbols.values()
-            if hasattr(s, "_structural_fingerprint")
+            s.name: s for s in graph.symbols.values() if hasattr(s, "_structural_fingerprint")
         }
         if "clone_a" in methods and "clone_b" in methods:
             assert (
@@ -324,7 +321,6 @@ class TestRealPythonClones:
 
 
 class TestJavaClones:
-
     def test_java_structural_clones(self):
         code = textwrap.dedent("""\
             class Service {
@@ -371,17 +367,19 @@ def _find_java_methods(node, results):
 
 
 class TestCloneHealthRules:
-
     def _graph_with_clones(self, clone_pairs):
         from app.analysis.graph_builder import CodeGraph
         from app.analysis.models import SymbolInfo, SymbolKind
+
         g = CodeGraph()
         for name, fp in clone_pairs:
             s = SymbolInfo(
-                name=name, kind=SymbolKind.METHOD,
+                name=name,
+                kind=SymbolKind.METHOD,
                 fq_name=f"app.{name}",
                 file_path=f"{name}.py",
-                start_line=1, end_line=15,
+                start_line=1,
+                end_line=15,
             )
             s._structural_fingerprint = fp
             g.symbols[s.fq_name] = s
@@ -389,38 +387,56 @@ class TestCloneHealthRules:
 
     def test_dup001_exact_clone(self):
         from app.analysis.health_rules.clones import ExactCloneRule
-        g = self._graph_with_clones([
-            ("funcA", "same_fp"),
-            ("funcB", "same_fp"),
-            ("funcC", "different"),
-        ])
+
+        g = self._graph_with_clones(
+            [
+                ("funcA", "same_fp"),
+                ("funcB", "same_fp"),
+                ("funcC", "different"),
+            ]
+        )
         findings = ExactCloneRule().check(g, HealthConfig())
         assert len(findings) == 2  # both funcA and funcB flagged
         assert all(f.rule_id == "DUP001" for f in findings)
 
     def test_dup001_no_clones(self):
         from app.analysis.health_rules.clones import ExactCloneRule
-        g = self._graph_with_clones([
-            ("a", "fp1"), ("b", "fp2"), ("c", "fp3"),
-        ])
+
+        g = self._graph_with_clones(
+            [
+                ("a", "fp1"),
+                ("b", "fp2"),
+                ("c", "fp3"),
+            ]
+        )
         findings = ExactCloneRule().check(g, HealthConfig())
         assert len(findings) == 0
 
     def test_dup003_cluster(self):
         from app.analysis.health_rules.clones import CloneClusterRule
-        g = self._graph_with_clones([
-            ("a", "same"), ("b", "same"),
-            ("c", "same"), ("d", "same"),
-        ])
+
+        g = self._graph_with_clones(
+            [
+                ("a", "same"),
+                ("b", "same"),
+                ("c", "same"),
+                ("d", "same"),
+            ]
+        )
         findings = CloneClusterRule().check(g, HealthConfig())
         assert len(findings) == 1
         assert findings[0].rule_id == "DUP003"
 
     def test_dup003_no_cluster_with_3(self):
         from app.analysis.health_rules.clones import CloneClusterRule
-        g = self._graph_with_clones([
-            ("a", "same"), ("b", "same"), ("c", "same"),
-        ])
+
+        g = self._graph_with_clones(
+            [
+                ("a", "same"),
+                ("b", "same"),
+                ("c", "same"),
+            ]
+        )
         findings = CloneClusterRule().check(g, HealthConfig())
         assert len(findings) == 0  # exactly 3, threshold is >3
 
@@ -431,30 +447,39 @@ class TestCloneHealthRules:
 
 
 class TestClonesAPI:
-
     @pytest_asyncio.fixture(autouse=True)
     async def setup(self):
         await drop_tables()
         await create_tables()
         async for db in override_get_db():
             db.add(Repo(id="r1", name="demo", url="https://example.com"))
-            db.add(RepoSnapshot(
-                id="s1", repo_id="r1", commit_sha="abc",
-                status=SnapshotStatus.completed, file_count=1,
-            ))
+            db.add(
+                RepoSnapshot(
+                    id="s1",
+                    repo_id="r1",
+                    commit_sha="abc",
+                    status=SnapshotStatus.completed,
+                    file_count=1,
+                )
+            )
             for name, fp in [
                 ("clone_a", '{"structural_fingerprint":"abc123"}'),
                 ("clone_b", '{"structural_fingerprint":"abc123"}'),
                 ("unique", '{"structural_fingerprint":"xyz789"}'),
                 ("small", None),  # too small, no metadata
             ]:
-                db.add(Symbol(
-                    snapshot_id="s1", name=name, kind="method",
-                    fq_name=f"app.{name}", file_path="main.py",
-                    start_line=1,
-                    end_line=20 if name != "small" else 3,
-                    metadata_json=fp,
-                ))
+                db.add(
+                    Symbol(
+                        snapshot_id="s1",
+                        name=name,
+                        kind="method",
+                        fq_name=f"app.{name}",
+                        file_path="main.py",
+                        start_line=1,
+                        end_line=20 if name != "small" else 3,
+                        metadata_json=fp,
+                    )
+                )
             await db.commit()
         yield
         await drop_tables()
@@ -463,9 +488,7 @@ class TestClonesAPI:
     async def client(self):
         with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
             transport = ASGITransport(app=app)
-            async with AsyncClient(
-                transport=transport, base_url="http://test"
-            ) as ac:
+            async with AsyncClient(transport=transport, base_url="http://test") as ac:
                 yield ac
 
     @pytest.mark.asyncio
@@ -508,10 +531,15 @@ class TestClonesAPI:
     @pytest.mark.asyncio
     async def test_empty_snapshot(self, client):
         async for db in override_get_db():
-            db.add(RepoSnapshot(
-                id="s2", repo_id="r1", commit_sha="def",
-                status=SnapshotStatus.completed, file_count=0,
-            ))
+            db.add(
+                RepoSnapshot(
+                    id="s2",
+                    repo_id="r1",
+                    commit_sha="def",
+                    status=SnapshotStatus.completed,
+                    file_count=0,
+                )
+            )
             await db.commit()
         resp = await client.get("/repos/r1/snapshots/s2/clones")
         assert resp.status_code == 200
@@ -526,18 +554,16 @@ class TestClonesAPI:
 
 
 class TestCloneEdgeCases:
-
     def test_single_function_no_clones(self):
-        report = detect_clones([
-            CloneInfo("a", "f", "a.py", 1, 10, 10, "fp1"),
-        ])
+        report = detect_clones(
+            [
+                CloneInfo("a", "f", "a.py", 1, 10, 10, "fp1"),
+            ]
+        )
         assert report.exact_clone_groups == []
 
     def test_all_identical(self):
-        funcs = [
-            CloneInfo(f"f{i}", f"f{i}", "f.py", 1, 10, 10, "same")
-            for i in range(10)
-        ]
+        funcs = [CloneInfo(f"f{i}", f"f{i}", "f.py", 1, 10, 10, "same") for i in range(10)]
         report = detect_clones(funcs)
         assert len(report.exact_clone_groups) == 1
         assert report.total_exact_clones == 10

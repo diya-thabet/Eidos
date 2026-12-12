@@ -54,12 +54,8 @@ async def compute_changed_files(
         return current_files, None
 
     # Get previous file hashes
-    prev_files_result = await db.execute(
-        select(File).where(File.snapshot_id == prev_snapshot.id)
-    )
-    prev_hashes: dict[str, str] = {
-        f.path: f.hash for f in prev_files_result.scalars().all()
-    }
+    prev_files_result = await db.execute(select(File).where(File.snapshot_id == prev_snapshot.id))
+    prev_hashes: dict[str, str] = {f.path: f.hash for f in prev_files_result.scalars().all()}
 
     # Determine changed files
     changed: list[dict[str, Any]] = []
@@ -97,50 +93,52 @@ async def copy_unchanged_symbols(
         Tuple of (symbols_copied, edges_copied).
     """
     # Copy symbols from unchanged files
-    prev_symbols = await db.execute(
-        select(Symbol).where(Symbol.snapshot_id == prev_snapshot_id)
-    )
+    prev_symbols = await db.execute(select(Symbol).where(Symbol.snapshot_id == prev_snapshot_id))
     symbols_copied = 0
     for sym in prev_symbols.scalars().all():
         if sym.file_path in changed_file_paths:
             continue
-        db.add(Symbol(
-            snapshot_id=new_snapshot_id,
-            name=sym.name,
-            kind=sym.kind,
-            fq_name=sym.fq_name,
-            file_path=sym.file_path,
-            start_line=sym.start_line,
-            end_line=sym.end_line,
-            namespace=sym.namespace,
-            parent_fq_name=sym.parent_fq_name,
-            signature=sym.signature,
-            modifiers=sym.modifiers,
-            return_type=sym.return_type,
-        ))
+        db.add(
+            Symbol(
+                snapshot_id=new_snapshot_id,
+                name=sym.name,
+                kind=sym.kind,
+                fq_name=sym.fq_name,
+                file_path=sym.file_path,
+                start_line=sym.start_line,
+                end_line=sym.end_line,
+                namespace=sym.namespace,
+                parent_fq_name=sym.parent_fq_name,
+                signature=sym.signature,
+                modifiers=sym.modifiers,
+                return_type=sym.return_type,
+            )
+        )
         symbols_copied += 1
 
     # Copy edges from unchanged files
-    prev_edges = await db.execute(
-        select(Edge).where(Edge.snapshot_id == prev_snapshot_id)
-    )
+    prev_edges = await db.execute(select(Edge).where(Edge.snapshot_id == prev_snapshot_id))
     edges_copied = 0
     for edge in prev_edges.scalars().all():
         if edge.file_path in changed_file_paths:
             continue
-        db.add(Edge(
-            snapshot_id=new_snapshot_id,
-            source_fq_name=edge.source_fq_name,
-            target_fq_name=edge.target_fq_name,
-            edge_type=edge.edge_type,
-            file_path=edge.file_path,
-            line=edge.line,
-        ))
+        db.add(
+            Edge(
+                snapshot_id=new_snapshot_id,
+                source_fq_name=edge.source_fq_name,
+                target_fq_name=edge.target_fq_name,
+                edge_type=edge.edge_type,
+                file_path=edge.file_path,
+                line=edge.line,
+            )
+        )
         edges_copied += 1
 
     await db.flush()
     logger.info(
         "Copied %d symbols and %d edges from previous snapshot %s",
-        symbols_copied, edges_copied, prev_snapshot_id,
+        symbols_copied,
+        edges_copied,
+        prev_snapshot_id,
     )
     return symbols_copied, edges_copied

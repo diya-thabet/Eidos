@@ -40,15 +40,17 @@ def _build_clone_data(graph: CodeGraph) -> list[CloneInfo]:
         fp = getattr(sym, "_structural_fingerprint", "")
         if not fp:
             continue
-        functions.append(CloneInfo(
-            fq_name=sym.fq_name,
-            name=sym.name,
-            file_path=sym.file_path,
-            start_line=sym.start_line,
-            end_line=sym.end_line,
-            lines=lines,
-            fingerprint=fp,
-        ))
+        functions.append(
+            CloneInfo(
+                fq_name=sym.fq_name,
+                name=sym.name,
+                file_path=sym.file_path,
+                start_line=sym.start_line,
+                end_line=sym.end_line,
+                lines=lines,
+                fingerprint=fp,
+            )
+        )
     return functions
 
 
@@ -78,7 +80,8 @@ class ExactCloneRule(HealthRule):
                         line=m.start_line,
                         message=(
                             f"Exact clone of: {', '.join(others[:3])}"
-                            if others else "Exact clone detected"
+                            if others
+                            else "Exact clone detected"
                         ),
                         suggestion="Extract shared logic into a common function",
                     )
@@ -122,13 +125,9 @@ class CloneClusterRule(HealthRule):
                         symbol_fq_name=first.fq_name,
                         file_path=first.file_path,
                         line=first.start_line,
-                        message=(
-                            f"{len(grp.members)} functions share "
-                            f"identical structure"
-                        ),
+                        message=(f"{len(grp.members)} functions share identical structure"),
                         suggestion=(
-                            "Refactor: extract a shared function "
-                            "or use a template pattern"
+                            "Refactor: extract a shared function or use a template pattern"
                         ),
                     )
                 )

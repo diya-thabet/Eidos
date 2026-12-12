@@ -44,7 +44,9 @@ def parse_unified_diff(diff_text: str) -> list[FileDiff]:
         header_match = _DIFF_HEADER.match(raw_line)
         if header_match:
             current_file, current_hunk = _finalize_file(
-                files, current_file, current_hunk,
+                files,
+                current_file,
+                current_hunk,
             )
             current_file = FileDiff(
                 path=header_match.group(2),
@@ -76,7 +78,10 @@ def parse_unified_diff(diff_text: str) -> list[FileDiff]:
         if current_hunk is None:
             continue
         old_line, new_line = _parse_content_line(
-            raw_line, current_hunk, old_line, new_line,
+            raw_line,
+            current_hunk,
+            old_line,
+            new_line,
         )
 
     # Finalize last file
@@ -126,11 +131,7 @@ def _handle_metadata(raw_line: str, current_file: FileDiff) -> bool:
 
 def _is_skip_line(raw_line: str) -> bool:
     """Check if line should be skipped (index, ---, +++)."""
-    return (
-        raw_line.startswith("index ")
-        or raw_line.startswith("---")
-        or raw_line.startswith("+++")
-    )
+    return raw_line.startswith("index ") or raw_line.startswith("---") or raw_line.startswith("+++")
 
 
 def _parse_hunk_header(match: re.Match) -> tuple[DiffHunk, int, int]:  # type: ignore[type-arg]
@@ -140,33 +141,49 @@ def _parse_hunk_header(match: re.Match) -> tuple[DiffHunk, int, int]:  # type: i
     new_start = int(match.group(3))
     new_count = int(match.group(4) or "1")
     hunk = DiffHunk(
-        old_start=old_start, old_count=old_count,
-        new_start=new_start, new_count=new_count,
+        old_start=old_start,
+        old_count=old_count,
+        new_start=new_start,
+        new_count=new_count,
     )
     return hunk, old_start, new_start
 
 
 def _parse_content_line(
-    raw_line: str, hunk: DiffHunk, old_line: int, new_line: int,
+    raw_line: str,
+    hunk: DiffHunk,
+    old_line: int,
+    new_line: int,
 ) -> tuple[int, int]:
     """Parse a +/-/space content line and return updated line numbers."""
     if raw_line.startswith("+"):
-        hunk.lines.append(DiffLine(
-            number=new_line, old_number=0,
-            content=raw_line[1:], is_added=True,
-        ))
+        hunk.lines.append(
+            DiffLine(
+                number=new_line,
+                old_number=0,
+                content=raw_line[1:],
+                is_added=True,
+            )
+        )
         new_line += 1
     elif raw_line.startswith("-"):
-        hunk.lines.append(DiffLine(
-            number=0, old_number=old_line,
-            content=raw_line[1:], is_removed=True,
-        ))
+        hunk.lines.append(
+            DiffLine(
+                number=0,
+                old_number=old_line,
+                content=raw_line[1:],
+                is_removed=True,
+            )
+        )
         old_line += 1
     elif raw_line.startswith(" "):
-        hunk.lines.append(DiffLine(
-            number=new_line, old_number=old_line,
-            content=raw_line[1:],
-        ))
+        hunk.lines.append(
+            DiffLine(
+                number=new_line,
+                old_number=old_line,
+                content=raw_line[1:],
+            )
+        )
         old_line += 1
         new_line += 1
     return old_line, new_line

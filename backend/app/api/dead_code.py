@@ -81,30 +81,39 @@ async def get_dead_code(
         entry_point_count=report.entry_point_count,
         unreachable_functions=[
             DeadSymbolOut(
-                fq_name=s.fq_name, name=s.name, kind=s.kind,
+                fq_name=s.fq_name,
+                name=s.name,
+                kind=s.kind,
                 file_path=s.file_path,
-                start_line=s.start_line, end_line=s.end_line,
+                start_line=s.start_line,
+                end_line=s.end_line,
             )
             for s in report.unreachable_functions
         ],
         unreachable_classes=[
             DeadSymbolOut(
-                fq_name=s.fq_name, name=s.name, kind=s.kind,
+                fq_name=s.fq_name,
+                name=s.name,
+                kind=s.kind,
                 file_path=s.file_path,
-                start_line=s.start_line, end_line=s.end_line,
+                start_line=s.start_line,
+                end_line=s.end_line,
             )
             for s in report.unreachable_classes
         ],
         unreachable_modules=[
             DeadModuleOut(
-                module=m.module, file_count=m.file_count,
-                symbol_count=m.symbol_count, files=m.files,
+                module=m.module,
+                file_count=m.file_count,
+                symbol_count=m.symbol_count,
+                files=m.files,
             )
             for m in report.unreachable_modules
         ],
         dead_imports=[
             DeadImportOut(
-                source_file=i.source_file, target=i.target,
+                source_file=i.source_file,
+                target=i.target,
                 line=i.line,
             )
             for i in report.dead_imports
@@ -113,23 +122,18 @@ async def get_dead_code(
 
 
 async def _build_graph_from_db(
-    db: AsyncSession, snapshot_id: str,
+    db: AsyncSession,
+    snapshot_id: str,
 ) -> CodeGraph:
     """Reconstruct a CodeGraph from persisted symbols and edges."""
-    sym_result = await db.execute(
-        select(Symbol).where(Symbol.snapshot_id == snapshot_id)
-    )
-    edge_result = await db.execute(
-        select(Edge).where(Edge.snapshot_id == snapshot_id)
-    )
+    sym_result = await db.execute(select(Symbol).where(Symbol.snapshot_id == snapshot_id))
+    edge_result = await db.execute(select(Edge).where(Edge.snapshot_id == snapshot_id))
 
     graph = CodeGraph()
     for s in sym_result.scalars():
         mods = s.modifiers.split(",") if s.modifiers else []
         kind_val = (
-            SymbolKind(s.kind)
-            if s.kind in SymbolKind.__members__.values()
-            else SymbolKind.METHOD
+            SymbolKind(s.kind) if s.kind in SymbolKind.__members__.values() else SymbolKind.METHOD
         )
         si = SymbolInfo(
             name=s.name,
@@ -151,13 +155,15 @@ async def _build_graph_from_db(
             et = EdgeType(e.edge_type)
         except ValueError:
             et = EdgeType.USES
-        graph.edges.append(EdgeInfo(
-            source_fq_name=e.source_fq_name,
-            target_fq_name=e.target_fq_name,
-            edge_type=et,
-            file_path=e.file_path or "",
-            line=e.line or 0,
-        ))
+        graph.edges.append(
+            EdgeInfo(
+                source_fq_name=e.source_fq_name,
+                target_fq_name=e.target_fq_name,
+                edge_type=et,
+                file_path=e.file_path or "",
+                line=e.line or 0,
+            )
+        )
 
     graph.finalize()
     return graph

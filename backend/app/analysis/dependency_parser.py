@@ -53,9 +53,7 @@ def _is_pinned(version: str) -> bool:
 # Python: requirements.txt
 # -----------------------------------------------------------------------
 
-_REQ_LINE = re.compile(
-    r"^([A-Za-z0-9_][A-Za-z0-9._-]*)\s*(?:\[.*?\])?\s*(.*?)$"
-)
+_REQ_LINE = re.compile(r"^([A-Za-z0-9_][A-Za-z0-9._-]*)\s*(?:\[.*?\])?\s*(.*?)$")
 
 
 def parse_requirements_txt(content: str, file_path: str) -> list[DependencyInfo]:
@@ -72,13 +70,15 @@ def parse_requirements_txt(content: str, file_path: str) -> list[DependencyInfo]
             version = raw_ver.lstrip("=!<>~") or "*"
             # Pinned = exactly "==X.Y.Z" (no range)
             pinned = raw_ver.startswith("==") and "," not in raw_ver
-            deps.append(DependencyInfo(
-                name=name,
-                version=version,
-                ecosystem="pypi",
-                file_path=file_path,
-                is_pinned=pinned,
-            ))
+            deps.append(
+                DependencyInfo(
+                    name=name,
+                    version=version,
+                    ecosystem="pypi",
+                    file_path=file_path,
+                    is_pinned=pinned,
+                )
+            )
     return deps
 
 
@@ -86,9 +86,7 @@ def parse_requirements_txt(content: str, file_path: str) -> list[DependencyInfo]
 # Python: pyproject.toml
 # -----------------------------------------------------------------------
 
-_PEP508 = re.compile(
-    r"^([A-Za-z0-9_][A-Za-z0-9._-]*)\s*(?:\[.*?\])?\s*(.*?)$"
-)
+_PEP508 = re.compile(r"^([A-Za-z0-9_][A-Za-z0-9._-]*)\s*(?:\[.*?\])?\s*(.*?)$")
 
 
 def parse_pyproject_toml(content: str, file_path: str) -> list[DependencyInfo]:
@@ -107,9 +105,7 @@ def parse_pyproject_toml(content: str, file_path: str) -> list[DependencyInfo]:
             deps.append(d)
 
     # [project.optional-dependencies]
-    for group, specs in data.get("project", {}).get(
-        "optional-dependencies", {}
-    ).items():
+    for group, specs in data.get("project", {}).get("optional-dependencies", {}).items():
         for spec in specs:
             d = _parse_pep508(spec, file_path, is_dev=True)
             if d:
@@ -118,9 +114,7 @@ def parse_pyproject_toml(content: str, file_path: str) -> list[DependencyInfo]:
     return deps
 
 
-def _parse_pep508(
-    spec: str, file_path: str, is_dev: bool
-) -> DependencyInfo | None:
+def _parse_pep508(spec: str, file_path: str, is_dev: bool) -> DependencyInfo | None:
     m = _PEP508.match(spec.strip())
     if not m:
         return None
@@ -175,22 +169,26 @@ def parse_package_json(content: str, file_path: str) -> list[DependencyInfo]:
         return deps
 
     for name, version in data.get("dependencies", {}).items():
-        deps.append(DependencyInfo(
-            name=name,
-            version=version,
-            ecosystem="npm",
-            file_path=file_path,
-            is_pinned=_is_pinned(version),
-        ))
+        deps.append(
+            DependencyInfo(
+                name=name,
+                version=version,
+                ecosystem="npm",
+                file_path=file_path,
+                is_pinned=_is_pinned(version),
+            )
+        )
     for name, version in data.get("devDependencies", {}).items():
-        deps.append(DependencyInfo(
-            name=name,
-            version=version,
-            ecosystem="npm",
-            file_path=file_path,
-            is_dev=True,
-            is_pinned=_is_pinned(version),
-        ))
+        deps.append(
+            DependencyInfo(
+                name=name,
+                version=version,
+                ecosystem="npm",
+                file_path=file_path,
+                is_dev=True,
+                is_pinned=_is_pinned(version),
+            )
+        )
     return deps
 
 
@@ -240,14 +238,16 @@ def parse_pom_xml(content: str, file_path: str) -> list[DependencyInfo]:
         if not aid:
             continue
         name = f"{gid}:{aid}" if gid else aid
-        deps.append(DependencyInfo(
-            name=name,
-            version=ver or "*",
-            ecosystem="maven",
-            file_path=file_path,
-            is_dev=scope in ("test", "provided"),
-            is_pinned=_is_pinned(ver or ""),
-        ))
+        deps.append(
+            DependencyInfo(
+                name=name,
+                version=ver or "*",
+                ecosystem="maven",
+                file_path=file_path,
+                is_dev=scope in ("test", "provided"),
+                is_pinned=_is_pinned(ver or ""),
+            )
+        )
 
     # Fallback: try without namespace
     if not deps:
@@ -259,14 +259,16 @@ def parse_pom_xml(content: str, file_path: str) -> list[DependencyInfo]:
             if not aid:
                 continue
             name = f"{gid}:{aid}" if gid else aid
-            deps.append(DependencyInfo(
-                name=name,
-                version=ver or "*",
-                ecosystem="maven",
-                file_path=file_path,
-                is_dev=scope in ("test", "provided"),
-                is_pinned=_is_pinned(ver or ""),
-            ))
+            deps.append(
+                DependencyInfo(
+                    name=name,
+                    version=ver or "*",
+                    ecosystem="maven",
+                    file_path=file_path,
+                    is_dev=scope in ("test", "provided"),
+                    is_pinned=_is_pinned(ver or ""),
+                )
+            )
     return deps
 
 
@@ -294,14 +296,16 @@ def parse_build_gradle(content: str, file_path: str) -> list[DependencyInfo]:
         line_start = content.rfind("\n", 0, m.start()) + 1
         line = content[line_start : m.end()]
         is_dev = bool(_GRADLE_TEST.search(line))
-        deps.append(DependencyInfo(
-            name=name,
-            version=ver,
-            ecosystem="maven",
-            file_path=file_path,
-            is_dev=is_dev,
-            is_pinned=_is_pinned(ver),
-        ))
+        deps.append(
+            DependencyInfo(
+                name=name,
+                version=ver,
+                ecosystem="maven",
+                file_path=file_path,
+                is_dev=is_dev,
+                is_pinned=_is_pinned(ver),
+            )
+        )
     return deps
 
 
@@ -320,13 +324,15 @@ def parse_go_mod(content: str, file_path: str) -> list[DependencyInfo]:
         # Skip indirect marker
         if name in ("require", "go", "module", "toolchain"):
             continue
-        deps.append(DependencyInfo(
-            name=name,
-            version=version,
-            ecosystem="go",
-            file_path=file_path,
-            is_pinned=True,  # Go modules are always pinned
-        ))
+        deps.append(
+            DependencyInfo(
+                name=name,
+                version=version,
+                ecosystem="go",
+                file_path=file_path,
+                is_pinned=True,  # Go modules are always pinned
+            )
+        )
     return deps
 
 
@@ -355,14 +361,16 @@ def parse_cargo_toml(content: str, file_path: str) -> list[DependencyInfo]:
                 version = val.get("version", "*")
             else:
                 version = "*"
-            deps.append(DependencyInfo(
-                name=name,
-                version=str(version),
-                ecosystem="crates",
-                file_path=file_path,
-                is_dev=is_dev,
-                is_pinned=_is_pinned(str(version)),
-            ))
+            deps.append(
+                DependencyInfo(
+                    name=name,
+                    version=str(version),
+                    ecosystem="crates",
+                    file_path=file_path,
+                    is_dev=is_dev,
+                    is_pinned=_is_pinned(str(version)),
+                )
+            )
     return deps
 
 
@@ -381,20 +389,18 @@ def parse_csproj(content: str, file_path: str) -> list[DependencyInfo]:
 
     for ref in root.iter("PackageReference"):
         name = ref.get("Include", "") or ref.get("include", "")
-        version = (
-            ref.get("Version", "")
-            or ref.get("version", "")
-            or ref.findtext("Version", "*")
-        )
+        version = ref.get("Version", "") or ref.get("version", "") or ref.findtext("Version", "*")
         if not name:
             continue
-        deps.append(DependencyInfo(
-            name=name,
-            version=version or "*",
-            ecosystem="nuget",
-            file_path=file_path,
-            is_pinned=_is_pinned(version or ""),
-        ))
+        deps.append(
+            DependencyInfo(
+                name=name,
+                version=version or "*",
+                ecosystem="nuget",
+                file_path=file_path,
+                is_pinned=_is_pinned(version or ""),
+            )
+        )
     return deps
 
 
@@ -421,13 +427,15 @@ def parse_vcpkg_json(content: str, file_path: str) -> list[DependencyInfo]:
         else:
             continue
         if name:
-            deps.append(DependencyInfo(
-                name=name,
-                version=str(version),
-                ecosystem="vcpkg",
-                file_path=file_path,
-                is_pinned=_is_pinned(str(version)),
-            ))
+            deps.append(
+                DependencyInfo(
+                    name=name,
+                    version=str(version),
+                    ecosystem="vcpkg",
+                    file_path=file_path,
+                    is_pinned=_is_pinned(str(version)),
+                )
+            )
     return deps
 
 
@@ -435,9 +443,7 @@ def parse_vcpkg_json(content: str, file_path: str) -> list[DependencyInfo]:
 # C/C++: CMakeLists.txt (best-effort regex)
 # -----------------------------------------------------------------------
 
-_CMAKE_PKG = re.compile(
-    r"find_package\s*\(\s*(\w+)(?:\s+([\d.]+))?\s*", re.IGNORECASE
-)
+_CMAKE_PKG = re.compile(r"find_package\s*\(\s*(\w+)(?:\s+([\d.]+))?\s*", re.IGNORECASE)
 
 
 def parse_cmakelists(content: str, file_path: str) -> list[DependencyInfo]:
@@ -446,13 +452,15 @@ def parse_cmakelists(content: str, file_path: str) -> list[DependencyInfo]:
     for m in _CMAKE_PKG.finditer(content):
         name = m.group(1)
         version = m.group(2) or "*"
-        deps.append(DependencyInfo(
-            name=name,
-            version=version,
-            ecosystem="cmake",
-            file_path=file_path,
-            is_pinned=_is_pinned(version),
-        ))
+        deps.append(
+            DependencyInfo(
+                name=name,
+                version=version,
+                ecosystem="cmake",
+                file_path=file_path,
+                is_pinned=_is_pinned(version),
+            )
+        )
     return deps
 
 
@@ -490,9 +498,7 @@ def is_manifest_file(filename: str) -> bool:
     return False
 
 
-def parse_manifest(
-    content: str, file_path: str
-) -> list[DependencyInfo]:
+def parse_manifest(content: str, file_path: str) -> list[DependencyInfo]:
     """Parse a manifest file and return its dependencies."""
     base = Path(file_path).name
 
@@ -514,8 +520,17 @@ def scan_dependencies(repo_dir: Path) -> list[DependencyInfo]:
     """Scan a repo directory for all manifest files and parse them."""
     all_deps: list[DependencyInfo] = []
     skip_dirs = {
-        ".git", "node_modules", "__pycache__", ".venv", "venv",
-        "vendor", "target", "bin", "obj", "dist", "build",
+        ".git",
+        "node_modules",
+        "__pycache__",
+        ".venv",
+        "venv",
+        "vendor",
+        "target",
+        "bin",
+        "obj",
+        "dist",
+        "build",
     }
 
     for path in repo_dir.rglob("*"):

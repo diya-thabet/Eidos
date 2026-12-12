@@ -10,7 +10,7 @@ from app.analysis.code_health import HealthConfig, HealthFinding, HealthRule, Ru
 from app.analysis.graph_builder import CodeGraph
 from app.analysis.models import SymbolKind
 
-__all__ = ['ShortNameRule', 'BooleanNameRule', 'InconsistentNamingRule', 'PrefixedNameRule']
+__all__ = ["ShortNameRule", "BooleanNameRule", "InconsistentNamingRule", "PrefixedNameRule"]
 
 
 class ShortNameRule(HealthRule):
@@ -41,7 +41,6 @@ class ShortNameRule(HealthRule):
                     )
                 )
         return findings
-
 
 
 class BooleanNameRule(HealthRule):
@@ -83,7 +82,6 @@ class BooleanNameRule(HealthRule):
 # ==================================================================
 
 
-
 class InconsistentNamingRule(HealthRule):
     rule_id = "NM003"
     rule_name = "inconsistent_naming"
@@ -123,7 +121,6 @@ class InconsistentNamingRule(HealthRule):
                     )
                 )
         return findings
-
 
 
 class PrefixedNameRule(HealthRule):
@@ -177,6 +174,3 @@ class PrefixedNameRule(HealthRule):
 # ==================================================================
 # ADDITIONAL SECURITY rules
 # ==================================================================
-
-
-

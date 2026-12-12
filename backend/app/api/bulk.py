@@ -67,7 +67,8 @@ async def bulk_delete_snapshots(
     """Delete multiple snapshots at once. Maximum 100 per request."""
     if len(body.snapshot_ids) > 100:
         raise HTTPException(
-            status_code=400, detail="Maximum 100 snapshots per request",
+            status_code=400,
+            detail="Maximum 100 snapshots per request",
         )
 
     repo = await db.get(Repo, repo_id)
@@ -107,7 +108,8 @@ async def bulk_tag_snapshots(
     """Add the same tag to multiple snapshots. Skips duplicates."""
     if len(body.snapshot_ids) > 100:
         raise HTTPException(
-            status_code=400, detail="Maximum 100 snapshots per request",
+            status_code=400,
+            detail="Maximum 100 snapshots per request",
         )
 
     tag = body.tag.strip().lower()
@@ -191,7 +193,8 @@ async def delete_older_than(
 
     await db.commit()
     return OlderThanResult(
-        deleted_count=deleted_count, remaining_count=remaining_count,
+        deleted_count=deleted_count,
+        remaining_count=remaining_count,
     )
 
 
@@ -213,7 +216,8 @@ async def bulk_delete_repos(
     """Delete multiple repos. Maximum 50 per request."""
     if len(body.repo_ids) > 50:
         raise HTTPException(
-            status_code=400, detail="Maximum 50 repos per request",
+            status_code=400,
+            detail="Maximum 50 repos per request",
         )
 
     deleted = 0

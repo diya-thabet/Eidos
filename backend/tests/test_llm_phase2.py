@@ -40,14 +40,22 @@ async def client():
             yield ac
 
 
-async def _create_provider(client, name="Fanar", base_url="https://api.fanar.qa/v1",
-                           api_key="test-key", model="Fanar-C-2-27B"):
-    resp = await client.post("/admin/llm-providers", json={
-        "name": name,
-        "base_url": base_url,
-        "api_key": api_key,
-        "default_model": model,
-    })
+async def _create_provider(
+    client,
+    name="Fanar",
+    base_url="https://api.fanar.qa/v1",
+    api_key="test-key",
+    model="Fanar-C-2-27B",
+):
+    resp = await client.post(
+        "/admin/llm-providers",
+        json={
+            "name": name,
+            "base_url": base_url,
+            "api_key": api_key,
+            "default_model": model,
+        },
+    )
     assert resp.status_code == 201
     return resp.json()["id"]
 
@@ -68,22 +76,17 @@ class TestListAllModels:
 
     @pytest.mark.asyncio
     async def test_aggregates_models_from_multiple_providers(self, client):
-        await _create_provider(client, name="Fanar",
-                                      base_url="https://api.fanar.qa/v1")
-        await _create_provider(client, name="OpenAI",
-                                      base_url="https://api.openai.com/v1",
-                                      model="gpt-4o-mini")
+        await _create_provider(client, name="Fanar", base_url="https://api.fanar.qa/v1")
+        await _create_provider(
+            client, name="OpenAI", base_url="https://api.openai.com/v1", model="gpt-4o-mini"
+        )
 
         mock_fanar_resp = AsyncMock()
-        mock_fanar_resp.json = lambda: {
-            "data": [{"id": "Fanar-C-2-27B"}, {"id": "Fanar-Sadiq"}]
-        }
+        mock_fanar_resp.json = lambda: {"data": [{"id": "Fanar-C-2-27B"}, {"id": "Fanar-Sadiq"}]}
         mock_fanar_resp.raise_for_status = lambda: None
 
         mock_openai_resp = AsyncMock()
-        mock_openai_resp.json = lambda: {
-            "data": [{"id": "gpt-4o-mini"}, {"id": "gpt-4o"}]
-        }
+        mock_openai_resp.json = lambda: {"data": [{"id": "gpt-4o-mini"}, {"id": "gpt-4o"}]}
         mock_openai_resp.raise_for_status = lambda: None
 
         call_count = [0]
@@ -114,10 +117,8 @@ class TestListAllModels:
 
     @pytest.mark.asyncio
     async def test_handles_provider_failure_gracefully(self, client):
-        await _create_provider(client, name="Good",
-                               base_url="https://good.com/v1")
-        await _create_provider(client, name="Bad",
-                               base_url="https://bad.com/v1")
+        await _create_provider(client, name="Good", base_url="https://good.com/v1")
+        await _create_provider(client, name="Bad", base_url="https://bad.com/v1")
 
         async def _mock_get(*args, **kwargs):
             url = str(args[0] if args else "")
@@ -267,9 +268,12 @@ class TestDirectChat:
             mock_llm.chat.return_value = "Hello! I can help with code."
             mock_create.return_value = mock_llm
 
-            resp = await client.post("/admin/llm-providers/chat", json={
-                "message": "Hello",
-            })
+            resp = await client.post(
+                "/admin/llm-providers/chat",
+                json={
+                    "message": "Hello",
+                },
+            )
 
         assert resp.status_code == 200
         data = resp.json()
@@ -279,19 +283,22 @@ class TestDirectChat:
 
     @pytest.mark.asyncio
     async def test_chat_with_specific_provider(self, client):
-        pid = await _create_provider(client, name="Ollama",
-                                     base_url="http://localhost:11434/v1",
-                                     model="llama3")
+        pid = await _create_provider(
+            client, name="Ollama", base_url="http://localhost:11434/v1", model="llama3"
+        )
 
         with patch("app.api.llm_providers.create_llm_client") as mock_create:
             mock_llm = AsyncMock()
             mock_llm.chat.return_value = "Ollama response"
             mock_create.return_value = mock_llm
 
-            resp = await client.post("/admin/llm-providers/chat", json={
-                "message": "Hi",
-                "provider_id": pid,
-            })
+            resp = await client.post(
+                "/admin/llm-providers/chat",
+                json={
+                    "message": "Hi",
+                    "provider_id": pid,
+                },
+            )
 
         assert resp.status_code == 200
         data = resp.json()
@@ -307,10 +314,13 @@ class TestDirectChat:
             mock_llm.chat.return_value = "Sadiq response"
             mock_create.return_value = mock_llm
 
-            resp = await client.post("/admin/llm-providers/chat", json={
-                "message": "Explain this code",
-                "model": "Fanar-Sadiq",
-            })
+            resp = await client.post(
+                "/admin/llm-providers/chat",
+                json={
+                    "message": "Explain this code",
+                    "model": "Fanar-Sadiq",
+                },
+            )
 
         assert resp.status_code == 200
         # Verify create was called with the overridden model
@@ -328,10 +338,13 @@ class TestDirectChat:
             mock_llm.chat.return_value = "Code review result"
             mock_create.return_value = mock_llm
 
-            resp = await client.post("/admin/llm-providers/chat", json={
-                "message": "Review this diff",
-                "system_prompt": "You are a code reviewer. Be concise.",
-            })
+            resp = await client.post(
+                "/admin/llm-providers/chat",
+                json={
+                    "message": "Review this diff",
+                    "system_prompt": "You are a code reviewer. Be concise.",
+                },
+            )
 
         assert resp.status_code == 200
         # Verify system prompt was passed
@@ -345,9 +358,12 @@ class TestDirectChat:
         with patch("app.api.llm_providers.settings") as ms:
             ms.llm_base_url = ""
 
-            resp = await client.post("/admin/llm-providers/chat", json={
-                "message": "Hello",
-            })
+            resp = await client.post(
+                "/admin/llm-providers/chat",
+                json={
+                    "message": "Hello",
+                },
+            )
 
         assert resp.status_code == 400
         assert "No LLM provider configured" in resp.json()["detail"]
@@ -362,9 +378,12 @@ class TestDirectChat:
             mock_llm.chat.side_effect = Exception("LLM timeout")
             mock_create.return_value = mock_llm
 
-            resp = await client.post("/admin/llm-providers/chat", json={
-                "message": "Hello",
-            })
+            resp = await client.post(
+                "/admin/llm-providers/chat",
+                json={
+                    "message": "Hello",
+                },
+            )
 
         assert resp.status_code == 200
         data = resp.json()
@@ -373,13 +392,16 @@ class TestDirectChat:
 
     @pytest.mark.asyncio
     async def test_chat_respects_provider_rate_limit(self, client):
-        resp = await client.post("/admin/llm-providers", json={
-            "name": "RateLimited",
-            "base_url": "https://api.fanar.qa/v1",
-            "api_key": "test-key",
-            "default_model": "Fanar-C-2-27B",
-            "rate_limit_rpm": 1,
-        })
+        resp = await client.post(
+            "/admin/llm-providers",
+            json={
+                "name": "RateLimited",
+                "base_url": "https://api.fanar.qa/v1",
+                "api_key": "test-key",
+                "default_model": "Fanar-C-2-27B",
+                "rate_limit_rpm": 1,
+            },
+        )
         pid = resp.json()["id"]
         await client.post(f"/admin/llm-providers/{pid}/set-default")
 

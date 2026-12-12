@@ -162,7 +162,6 @@ class HealthRule:
         }
 
 
-
 # Import all rules from category modules
 from app.analysis.health_rules.best_practices import (  # noqa: E402
     DeepNamespaceRule,

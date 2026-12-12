@@ -91,15 +91,17 @@ async def list_dependencies(
             e["dev"] += 1
         else:
             e["prod"] += 1
-        items.append(DependencyOut(
-            id=d.id,
-            name=d.name,
-            version=d.version,
-            ecosystem=d.ecosystem,
-            file_path=d.file_path,
-            is_dev=d.is_dev,
-            is_pinned=d.is_pinned,
-        ))
+        items.append(
+            DependencyOut(
+                id=d.id,
+                name=d.name,
+                version=d.version,
+                ecosystem=d.ecosystem,
+                file_path=d.file_path,
+                is_dev=d.is_dev,
+                is_pinned=d.is_pinned,
+            )
+        )
 
     ecosystems = [
         EcosystemSummary(

@@ -217,9 +217,7 @@ async def _process_push(
         normalized = normalized[:-4]
 
     # Find matching repo (try both with and without .git)
-    result = await db.execute(
-        select(Repo).where(Repo.default_branch == branch)
-    )
+    result = await db.execute(select(Repo).where(Repo.default_branch == branch))
     repos = result.scalars().all()
     matched_repo = None
     for r in repos:
@@ -250,9 +248,7 @@ async def _process_push(
     )
 
 
-async def _trigger_ingestion(
-    db: AsyncSession, repo: Repo, commit_sha: str | None
-) -> str:
+async def _trigger_ingestion(db: AsyncSession, repo: Repo, commit_sha: str | None) -> str:
     """Create a snapshot and trigger background ingestion with retry."""
     from app.core.retry import retry_with_backoff
     from app.core.tasks import run_ingestion
@@ -284,7 +280,5 @@ async def _trigger_ingestion(
 
 def _verify_github_signature(body: bytes, secret: str, signature_header: str) -> bool:
     """Verify GitHub HMAC-SHA256 webhook signature."""
-    expected = "sha256=" + hmac.new(
-        secret.encode(), body, hashlib.sha256
-    ).hexdigest()
+    expected = "sha256=" + hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
     return hmac.compare_digest(expected, signature_header)

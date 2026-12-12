@@ -31,18 +31,33 @@ async def setup_db():
     await create_tables()
     async for db in override_get_db():
         db.add(Repo(id="r1", name="demo", url="https://example.com"))
-        db.add(RepoSnapshot(
-            id="s1", repo_id="r1", commit_sha="aaa",
-            status=SnapshotStatus.completed, file_count=5,
-        ))
-        db.add(RepoSnapshot(
-            id="s2", repo_id="r1", commit_sha="bbb",
-            status=SnapshotStatus.completed, file_count=8,
-        ))
-        db.add(RepoSnapshot(
-            id="s3", repo_id="r1", commit_sha="ccc",
-            status=SnapshotStatus.completed, file_count=3,
-        ))
+        db.add(
+            RepoSnapshot(
+                id="s1",
+                repo_id="r1",
+                commit_sha="aaa",
+                status=SnapshotStatus.completed,
+                file_count=5,
+            )
+        )
+        db.add(
+            RepoSnapshot(
+                id="s2",
+                repo_id="r1",
+                commit_sha="bbb",
+                status=SnapshotStatus.completed,
+                file_count=8,
+            )
+        )
+        db.add(
+            RepoSnapshot(
+                id="s3",
+                repo_id="r1",
+                commit_sha="ccc",
+                status=SnapshotStatus.completed,
+                file_count=3,
+            )
+        )
         await db.commit()
     yield
     await drop_tables()
@@ -52,18 +67,16 @@ async def setup_db():
 async def client():
     with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
         transport = ASGITransport(app=app)
-        async with AsyncClient(
-            transport=transport, base_url="http://test"
-        ) as ac:
+        async with AsyncClient(transport=transport, base_url="http://test") as ac:
             yield ac
 
 
 class TestAddTag:
-
     @pytest.mark.asyncio
     async def test_add_tag(self, client):
         resp = await client.post(
-            "/repos/r1/snapshots/s1/tags", json={"tag": "prod"},
+            "/repos/r1/snapshots/s1/tags",
+            json={"tag": "prod"},
         )
         assert resp.status_code == 201
         data = resp.json()
@@ -73,14 +86,16 @@ class TestAddTag:
     @pytest.mark.asyncio
     async def test_tag_normalized_lowercase(self, client):
         resp = await client.post(
-            "/repos/r1/snapshots/s1/tags", json={"tag": "RELEASE"},
+            "/repos/r1/snapshots/s1/tags",
+            json={"tag": "RELEASE"},
         )
         assert resp.json()["tag"] == "release"
 
     @pytest.mark.asyncio
     async def test_tag_trimmed(self, client):
         resp = await client.post(
-            "/repos/r1/snapshots/s1/tags", json={"tag": "  v1.0  "},
+            "/repos/r1/snapshots/s1/tags",
+            json={"tag": "  v1.0  "},
         )
         assert resp.json()["tag"] == "v1.0"
 
@@ -88,27 +103,29 @@ class TestAddTag:
     async def test_duplicate_tag_409(self, client):
         await client.post("/repos/r1/snapshots/s1/tags", json={"tag": "prod"})
         resp = await client.post(
-            "/repos/r1/snapshots/s1/tags", json={"tag": "prod"},
+            "/repos/r1/snapshots/s1/tags",
+            json={"tag": "prod"},
         )
         assert resp.status_code == 409
 
     @pytest.mark.asyncio
     async def test_empty_tag_400(self, client):
         resp = await client.post(
-            "/repos/r1/snapshots/s1/tags", json={"tag": ""},
+            "/repos/r1/snapshots/s1/tags",
+            json={"tag": ""},
         )
         assert resp.status_code == 400
 
     @pytest.mark.asyncio
     async def test_404_unknown_snapshot(self, client):
         resp = await client.post(
-            "/repos/r1/snapshots/bad/tags", json={"tag": "x"},
+            "/repos/r1/snapshots/bad/tags",
+            json={"tag": "x"},
         )
         assert resp.status_code == 404
 
 
 class TestRemoveTag:
-
     @pytest.mark.asyncio
     async def test_remove(self, client):
         await client.post("/repos/r1/snapshots/s1/tags", json={"tag": "temp"})
@@ -122,7 +139,6 @@ class TestRemoveTag:
 
 
 class TestListTags:
-
     @pytest.mark.asyncio
     async def test_list_empty(self, client):
         resp = await client.get("/repos/r1/snapshots/s1/tags")
@@ -147,7 +163,6 @@ class TestListTags:
 
 
 class TestFindByTag:
-
     @pytest.mark.asyncio
     async def test_find_by_tag(self, client):
         await client.post("/repos/r1/snapshots/s1/tags", json={"tag": "prod"})
@@ -176,7 +191,6 @@ class TestFindByTag:
 
 
 class TestTagStats:
-
     @pytest.mark.asyncio
     async def test_stats_empty(self, client):
         resp = await client.get("/repos/tags/stats")

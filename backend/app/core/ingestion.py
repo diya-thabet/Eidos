@@ -131,18 +131,19 @@ def clone_repo(
     logger.info("Cloning %s (branch=%s) -> %s", url, branch, dest)
     try:
         repo = git.Repo.clone_from(
-            clone_url, str(dest), branch=branch,
+            clone_url,
+            str(dest),
+            branch=branch,
         )
     except git.exc.GitCommandError as e:
         # If the branch was not found, retry without specifying a branch
         # (uses the remote's default branch)
         if "not found in upstream" in str(e) or "Could not find remote branch" in str(e):
-            logger.warning(
-                "Branch '%s' not found, falling back to default branch", branch
-            )
+            logger.warning("Branch '%s' not found, falling back to default branch", branch)
             _force_remove_tree(dest)
             repo = git.Repo.clone_from(
-                clone_url, str(dest),
+                clone_url,
+                str(dest),
             )
         else:
             raise

@@ -52,7 +52,6 @@ class LongMethodRule(HealthRule):
         return findings
 
 
-
 class LongClassRule(HealthRule):
     rule_id = "CC002"
     rule_name = "long_class"
@@ -83,7 +82,6 @@ class LongClassRule(HealthRule):
         return findings
 
 
-
 class TooManyParametersRule(HealthRule):
     rule_id = "CC003"
     rule_name = "too_many_parameters"
@@ -112,7 +110,6 @@ class TooManyParametersRule(HealthRule):
                     )
                 )
         return findings
-
 
 
 class EmptyMethodRule(HealthRule):
@@ -150,7 +147,6 @@ class EmptyMethodRule(HealthRule):
 # ==================================================================
 
 
-
 class ConstructorOverInjectionRule(HealthRule):
     rule_id = "CC005"
     rule_name = "constructor_over_injection"
@@ -179,7 +175,6 @@ class ConstructorOverInjectionRule(HealthRule):
                     )
                 )
         return findings
-
 
 
 class VoidAbuseRule(HealthRule):
@@ -222,7 +217,6 @@ class VoidAbuseRule(HealthRule):
         return findings
 
 
-
 class StaticAbuseRule(HealthRule):
     rule_id = "CC007"
     rule_name = "static_abuse"
@@ -260,7 +254,6 @@ class StaticAbuseRule(HealthRule):
                     )
                 )
         return findings
-
 
 
 class MutablePublicStateRule(HealthRule):
@@ -302,6 +295,3 @@ class MutablePublicStateRule(HealthRule):
 # ==================================================================
 # ADDITIONAL NAMING rules
 # ==================================================================
-
-
-

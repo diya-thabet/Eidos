@@ -27,24 +27,68 @@ def generate_csv_zip(
     buf = io.BytesIO()
 
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
-        zf.writestr("symbols.csv", _dicts_to_csv(symbols, [
-            "fq_name", "name", "kind", "file_path",
-            "start_line", "end_line", "namespace",
-            "cyclomatic_complexity", "cognitive_complexity",
-            "last_author", "author_count", "commit_count",
-        ]))
-        zf.writestr("edges.csv", _dicts_to_csv(edges, [
-            "source_fq_name", "target_fq_name", "edge_type",
-            "file_path", "line",
-        ]))
-        zf.writestr("health_findings.csv", _dicts_to_csv(health_findings, [
-            "rule_id", "rule_name", "category", "severity",
-            "symbol_fq_name", "file_path", "line", "message",
-        ]))
+        zf.writestr(
+            "symbols.csv",
+            _dicts_to_csv(
+                symbols,
+                [
+                    "fq_name",
+                    "name",
+                    "kind",
+                    "file_path",
+                    "start_line",
+                    "end_line",
+                    "namespace",
+                    "cyclomatic_complexity",
+                    "cognitive_complexity",
+                    "last_author",
+                    "author_count",
+                    "commit_count",
+                ],
+            ),
+        )
+        zf.writestr(
+            "edges.csv",
+            _dicts_to_csv(
+                edges,
+                [
+                    "source_fq_name",
+                    "target_fq_name",
+                    "edge_type",
+                    "file_path",
+                    "line",
+                ],
+            ),
+        )
+        zf.writestr(
+            "health_findings.csv",
+            _dicts_to_csv(
+                health_findings,
+                [
+                    "rule_id",
+                    "rule_name",
+                    "category",
+                    "severity",
+                    "symbol_fq_name",
+                    "file_path",
+                    "line",
+                    "message",
+                ],
+            ),
+        )
         if dependencies:
-            zf.writestr("dependencies.csv", _dicts_to_csv(dependencies, [
-                "name", "version", "ecosystem", "manifest_file",
-            ]))
+            zf.writestr(
+                "dependencies.csv",
+                _dicts_to_csv(
+                    dependencies,
+                    [
+                        "name",
+                        "version",
+                        "ecosystem",
+                        "manifest_file",
+                    ],
+                ),
+            )
 
     return buf.getvalue()
 
@@ -53,7 +97,9 @@ def _dicts_to_csv(rows: list[dict[str, Any]], columns: list[str]) -> str:
     """Convert list of dicts to CSV string with given columns."""
     output = io.StringIO()
     writer = csv.DictWriter(
-        output, fieldnames=columns, extrasaction="ignore",
+        output,
+        fieldnames=columns,
+        extrasaction="ignore",
     )
     writer.writeheader()
     for row in rows:
@@ -91,16 +137,19 @@ def generate_sarif(
 
     if rules_meta:
         for rm in rules_meta:
-            sarif_rules.append({
-                "id": rm["rule_id"],
-                "name": rm.get("rule_name", ""),
-                "shortDescription": {"text": rm.get("description", "")},
-                "defaultConfiguration": {
-                    "level": _SEVERITY_MAP.get(
-                        rm.get("severity", "warning"), "warning",
-                    ),
-                },
-            })
+            sarif_rules.append(
+                {
+                    "id": rm["rule_id"],
+                    "name": rm.get("rule_name", ""),
+                    "shortDescription": {"text": rm.get("description", "")},
+                    "defaultConfiguration": {
+                        "level": _SEVERITY_MAP.get(
+                            rm.get("severity", "warning"),
+                            "warning",
+                        ),
+                    },
+                }
+            )
             rule_ids_seen.add(rm["rule_id"])
 
     # Build results array
@@ -110,17 +159,20 @@ def generate_sarif(
 
         # Auto-add rule if not in meta
         if rule_id not in rule_ids_seen:
-            sarif_rules.append({
-                "id": rule_id,
-                "name": f.get("rule_name", ""),
-                "shortDescription": {"text": f.get("message", "")},
-            })
+            sarif_rules.append(
+                {
+                    "id": rule_id,
+                    "name": f.get("rule_name", ""),
+                    "shortDescription": {"text": f.get("message", "")},
+                }
+            )
             rule_ids_seen.add(rule_id)
 
         result: dict[str, Any] = {
             "ruleId": rule_id,
             "level": _SEVERITY_MAP.get(
-                f.get("severity", "warning"), "warning",
+                f.get("severity", "warning"),
+                "warning",
             ),
             "message": {"text": f.get("message", "")},
         }
@@ -128,28 +180,32 @@ def generate_sarif(
         file_path = f.get("file_path", "")
         line = f.get("line", 0)
         if file_path:
-            result["locations"] = [{
-                "physicalLocation": {
-                    "artifactLocation": {"uri": file_path},
-                    "region": {"startLine": max(line, 1)},
-                },
-            }]
+            result["locations"] = [
+                {
+                    "physicalLocation": {
+                        "artifactLocation": {"uri": file_path},
+                        "region": {"startLine": max(line, 1)},
+                    },
+                }
+            ]
 
         results.append(result)
 
     return {
         "$schema": _SARIF_SCHEMA,
         "version": "2.1.0",
-        "runs": [{
-            "tool": {
-                "driver": {
-                    "name": tool_name,
-                    "version": tool_version,
-                    "rules": sarif_rules,
+        "runs": [
+            {
+                "tool": {
+                    "driver": {
+                        "name": tool_name,
+                        "version": tool_version,
+                        "rules": sarif_rules,
+                    },
                 },
-            },
-            "results": results,
-        }],
+                "results": results,
+            }
+        ],
     }
 
 
@@ -217,9 +273,7 @@ def generate_markdown_report(
             msg = f.get("message", "")[:80]
             lines.append(f"| {rule} | {sev} | `{fp}` | {ln} | {msg} |")
         if len(health_findings) > 30:
-            lines.append(
-                f"\n*...and {len(health_findings) - 30} more findings*\n"
-            )
+            lines.append(f"\n*...and {len(health_findings) - 30} more findings*\n")
         lines.append("")
 
     # Top complex functions

@@ -151,9 +151,7 @@ async def list_snapshot_tags(
         raise HTTPException(status_code=404, detail="Snapshot not found")
 
     result = await db.execute(
-        select(SnapshotTag)
-        .where(SnapshotTag.snapshot_id == snapshot_id)
-        .order_by(SnapshotTag.tag)
+        select(SnapshotTag).where(SnapshotTag.snapshot_id == snapshot_id).order_by(SnapshotTag.tag)
     )
     return [
         TagOut(
@@ -200,15 +198,17 @@ async def find_snapshots_by_tag(
             select(SnapshotTag.tag).where(SnapshotTag.snapshot_id == s.id)
         )
         tags = [row[0] for row in tags_result.all()]
-        out.append(SnapshotWithTagsOut(
-            id=s.id,
-            repo_id=s.repo_id,
-            commit_sha=s.commit_sha or "",
-            status=s.status.value if hasattr(s.status, "value") else str(s.status),
-            file_count=s.file_count or 0,
-            created_at=s.created_at.isoformat(),
-            tags=tags,
-        ))
+        out.append(
+            SnapshotWithTagsOut(
+                id=s.id,
+                repo_id=s.repo_id,
+                commit_sha=s.commit_sha or "",
+                status=s.status.value if hasattr(s.status, "value") else str(s.status),
+                file_count=s.file_count or 0,
+                created_at=s.created_at.isoformat(),
+                tags=tags,
+            )
+        )
     return out
 
 

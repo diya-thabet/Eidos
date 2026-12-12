@@ -29,7 +29,6 @@ app.dependency_overrides[get_db] = override_get_db
 
 
 class TestDetectCallCycles:
-
     def test_no_cycles(self):
         callees = {"a": ["b"], "b": ["c"], "c": []}
         report = detect_call_cycles(callees)
@@ -58,8 +57,11 @@ class TestDetectCallCycles:
 
     def test_multiple_cycles(self):
         callees = {
-            "a": ["b"], "b": ["a"],  # cycle 1
-            "x": ["y"], "y": ["z"], "z": ["x"],  # cycle 2
+            "a": ["b"],
+            "b": ["a"],  # cycle 1
+            "x": ["y"],
+            "y": ["z"],
+            "z": ["x"],  # cycle 2
         }
         report = detect_call_cycles(callees)
         assert report.total_cycles == 2
@@ -74,8 +76,11 @@ class TestDetectCallCycles:
 
     def test_large_cycle(self):
         callees = {
-            "f1": ["f2"], "f2": ["f3"], "f3": ["f4"],
-            "f4": ["f5"], "f5": ["f1"],
+            "f1": ["f2"],
+            "f2": ["f3"],
+            "f3": ["f4"],
+            "f4": ["f5"],
+            "f5": ["f1"],
         }
         report = detect_call_cycles(callees)
         assert report.total_cycles == 1
@@ -97,8 +102,12 @@ class TestDetectCallCycles:
 
     def test_sorted_by_size_desc(self):
         callees = {
-            "a": ["b"], "b": ["a"],  # size 2
-            "x": ["y"], "y": ["z"], "z": ["w"], "w": ["x"],  # size 4
+            "a": ["b"],
+            "b": ["a"],  # size 2
+            "x": ["y"],
+            "y": ["z"],
+            "z": ["w"],
+            "w": ["x"],  # size 4
         }
         report = detect_call_cycles(callees)
         assert report.cycles[0].size >= report.cycles[1].size
@@ -132,44 +141,83 @@ async def setup_db():
     await create_tables()
     async for db in override_get_db():
         db.add(Repo(id="r1", name="demo", url="https://example.com"))
-        db.add(RepoSnapshot(
-            id="s1", repo_id="r1", commit_sha="abc",
-            status=SnapshotStatus.completed, file_count=3,
-        ))
+        db.add(
+            RepoSnapshot(
+                id="s1",
+                repo_id="r1",
+                commit_sha="abc",
+                status=SnapshotStatus.completed,
+                file_count=3,
+            )
+        )
         # Symbols
-        db.add(Symbol(
-            snapshot_id="s1", name="func_a", kind="method",
-            fq_name="mod.func_a", file_path="main.py",
-            start_line=1, end_line=10,
-        ))
-        db.add(Symbol(
-            snapshot_id="s1", name="func_b", kind="method",
-            fq_name="mod.func_b", file_path="helper.py",
-            start_line=1, end_line=10,
-        ))
-        db.add(Symbol(
-            snapshot_id="s1", name="func_c", kind="method",
-            fq_name="mod.func_c", file_path="util.py",
-            start_line=1, end_line=10,
-        ))
+        db.add(
+            Symbol(
+                snapshot_id="s1",
+                name="func_a",
+                kind="method",
+                fq_name="mod.func_a",
+                file_path="main.py",
+                start_line=1,
+                end_line=10,
+            )
+        )
+        db.add(
+            Symbol(
+                snapshot_id="s1",
+                name="func_b",
+                kind="method",
+                fq_name="mod.func_b",
+                file_path="helper.py",
+                start_line=1,
+                end_line=10,
+            )
+        )
+        db.add(
+            Symbol(
+                snapshot_id="s1",
+                name="func_c",
+                kind="method",
+                fq_name="mod.func_c",
+                file_path="util.py",
+                start_line=1,
+                end_line=10,
+            )
+        )
         # Edges forming a cycle: a -> b -> c -> a
-        db.add(Edge(
-            snapshot_id="s1", edge_type="calls",
-            source_fq_name="mod.func_a", target_fq_name="mod.func_b",
-        ))
-        db.add(Edge(
-            snapshot_id="s1", edge_type="calls",
-            source_fq_name="mod.func_b", target_fq_name="mod.func_c",
-        ))
-        db.add(Edge(
-            snapshot_id="s1", edge_type="calls",
-            source_fq_name="mod.func_c", target_fq_name="mod.func_a",
-        ))
+        db.add(
+            Edge(
+                snapshot_id="s1",
+                edge_type="calls",
+                source_fq_name="mod.func_a",
+                target_fq_name="mod.func_b",
+            )
+        )
+        db.add(
+            Edge(
+                snapshot_id="s1",
+                edge_type="calls",
+                source_fq_name="mod.func_b",
+                target_fq_name="mod.func_c",
+            )
+        )
+        db.add(
+            Edge(
+                snapshot_id="s1",
+                edge_type="calls",
+                source_fq_name="mod.func_c",
+                target_fq_name="mod.func_a",
+            )
+        )
         # Direct recursion
-        db.add(Edge(
-            snapshot_id="s1", edge_type="calls",
-            source_fq_name="mod.func_a", target_fq_name="mod.func_a",
-        ))
+        db.add(
+            Edge(
+                snapshot_id="s1",
+                edge_type="calls",
+                source_fq_name="mod.func_a",
+                target_fq_name="mod.func_a",
+            )
+        )
         await db.commit()
     yield
     await drop_tables()
@@ -179,14 +227,11 @@ async def setup_db():
 async def client():
     with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
         transport = ASGITransport(app=app)
-        async with AsyncClient(
-            transport=transport, base_url="http://test"
-        ) as ac:
+        async with AsyncClient(transport=transport, base_url="http://test") as ac:
             yield ac
 
 
 class TestCallCyclesEndpoint:
-
     @pytest.mark.asyncio
     async def test_detect_cycles(self, client):
         resp = await client.get("/repos/r1/snapshots/s1/call-cycles")
@@ -244,8 +289,12 @@ class TestCallCyclesEndpoint:
         resp = await client.get("/repos/r1/snapshots/s1/call-cycles")
         data = resp.json()
         for field in [
-            "snapshot_id", "total_cycles", "direct_recursion_count",
-            "mutual_recursion_count", "largest_cycle_size",
-            "cycles", "direct_recursions",
+            "snapshot_id",
+            "total_cycles",
+            "direct_recursion_count",
+            "mutual_recursion_count",
+            "largest_cycle_size",
+            "cycles",
+            "direct_recursions",
         ]:
             assert field in data

@@ -19,7 +19,10 @@ from app.storage.models import HealthFindingPersisted
 
 
 def compute_fingerprint(
-    rule_id: str, symbol_fq_name: str, file_path: str, line: int,
+    rule_id: str,
+    symbol_fq_name: str,
+    file_path: str,
+    line: int,
 ) -> str:
     """Compute a stable fingerprint for a finding.
 
@@ -56,16 +59,18 @@ async def persist_findings(
             f.get("file_path", ""),
             f.get("line", 0),
         )
-        db.add(HealthFindingPersisted(
-            snapshot_id=snapshot_id,
-            symbol_fq_name=f.get("symbol_fq_name", ""),
-            rule_id=f.get("rule_id", ""),
-            severity=f.get("severity", "warning"),
-            message=f.get("message", ""),
-            file_path=f.get("file_path", ""),
-            line=f.get("line", 0),
-            fingerprint=fp,
-        ))
+        db.add(
+            HealthFindingPersisted(
+                snapshot_id=snapshot_id,
+                symbol_fq_name=f.get("symbol_fq_name", ""),
+                rule_id=f.get("rule_id", ""),
+                severity=f.get("severity", "warning"),
+                message=f.get("message", ""),
+                file_path=f.get("file_path", ""),
+                line=f.get("line", 0),
+                fingerprint=fp,
+            )
+        )
         count += 1
     await db.flush()
     return count
@@ -144,16 +149,18 @@ async def copy_unchanged_findings(
     copied = 0
     for f in prev_findings:
         if f.file_path not in changed_files:
-            db.add(HealthFindingPersisted(
-                snapshot_id=new_snapshot_id,
-                symbol_fq_name=f.symbol_fq_name,
-                rule_id=f.rule_id,
-                severity=f.severity,
-                message=f.message,
-                file_path=f.file_path,
-                line=f.line,
-                fingerprint=f.fingerprint,
-            ))
+            db.add(
+                HealthFindingPersisted(
+                    snapshot_id=new_snapshot_id,
+                    symbol_fq_name=f.symbol_fq_name,
+                    rule_id=f.rule_id,
+                    severity=f.severity,
+                    message=f.message,
+                    file_path=f.file_path,
+                    line=f.line,
+                    fingerprint=f.fingerprint,
+                )
+            )
             copied += 1
 
     await db.flush()

@@ -81,7 +81,7 @@ async def list_branches(body: BranchListRequest) -> Any:
                     ref = parts[1]
                     # refs/heads/main -> main
                     if ref.startswith("refs/heads/"):
-                        branches.append(ref[len("refs/heads/"):])
+                        branches.append(ref[len("refs/heads/") :])
             return sorted(branches)
         except Exception:
             return []
@@ -90,8 +90,12 @@ async def list_branches(body: BranchListRequest) -> Any:
     return {"branches": branches}
 
 
-@router.post("", response_model=RepoOut, status_code=201,
-             dependencies=[Depends(require_scope("write:repos"))])
+@router.post(
+    "",
+    response_model=RepoOut,
+    status_code=201,
+    dependencies=[Depends(require_scope("write:repos"))],
+)
 async def create_repo(
     body: RepoCreate,
     db: AsyncSession = Depends(get_db),
@@ -119,8 +123,12 @@ async def create_repo(
     )
 
 
-@router.post("/{repo_id}/ingest", response_model=IngestOut, status_code=202,
-             dependencies=[Depends(require_scope("write:snapshots"))])
+@router.post(
+    "/{repo_id}/ingest",
+    response_model=IngestOut,
+    status_code=202,
+    dependencies=[Depends(require_scope("write:snapshots"))],
+)
 async def ingest_repo(
     repo_id: str,
     background: BackgroundTasks,
@@ -149,8 +157,11 @@ async def _run_ingestion_wrapper(snapshot_id: str) -> None:
     await run_ingestion(snapshot_id)
 
 
-@router.get("/{repo_id}/status", response_model=RepoStatus,
-            dependencies=[Depends(require_scope("read:repos"))])
+@router.get(
+    "/{repo_id}/status",
+    response_model=RepoStatus,
+    dependencies=[Depends(require_scope("read:repos"))],
+)
 async def repo_status(repo_id: str, db: AsyncSession = Depends(get_db)) -> Any:
     repo = await db.get(Repo, repo_id)
     if repo is None:
@@ -183,8 +194,11 @@ async def repo_status(repo_id: str, db: AsyncSession = Depends(get_db)) -> Any:
     )
 
 
-@router.get("/{repo_id}/snapshots/{snapshot_id}", response_model=SnapshotDetail,
-            dependencies=[Depends(require_scope("read:snapshots"))])
+@router.get(
+    "/{repo_id}/snapshots/{snapshot_id}",
+    response_model=SnapshotDetail,
+    dependencies=[Depends(require_scope("read:snapshots"))],
+)
 async def snapshot_detail(
     repo_id: str, snapshot_id: str, db: AsyncSession = Depends(get_db)
 ) -> Any:
@@ -219,8 +233,7 @@ async def snapshot_detail(
     )
 
 
-@router.delete("/{repo_id}", status_code=204,
-               dependencies=[Depends(require_scope("write:repos"))])
+@router.delete("/{repo_id}", status_code=204, dependencies=[Depends(require_scope("write:repos"))])
 async def delete_repo(
     repo_id: str,
     db: AsyncSession = Depends(get_db),
@@ -234,8 +247,9 @@ async def delete_repo(
     await db.commit()
 
 
-@router.patch("/{repo_id}", response_model=RepoOut,
-              dependencies=[Depends(require_scope("write:repos"))])
+@router.patch(
+    "/{repo_id}", response_model=RepoOut, dependencies=[Depends(require_scope("write:repos"))]
+)
 async def update_repo(
     repo_id: str,
     body: RepoUpdate,
@@ -269,8 +283,7 @@ async def update_repo(
 # ---------------------------------------------------------------------------
 
 
-@router.get("", response_model=list[RepoOut],
-            dependencies=[Depends(require_scope("read:repos"))])
+@router.get("", response_model=list[RepoOut], dependencies=[Depends(require_scope("read:repos"))])
 async def list_repos(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
@@ -287,9 +300,7 @@ async def list_repos(
             url=r.url,
             default_branch=r.default_branch,
             created_at=r.created_at.isoformat(),
-            last_indexed_at=(
-                r.last_indexed_at.isoformat() if r.last_indexed_at else None
-            ),
+            last_indexed_at=(r.last_indexed_at.isoformat() if r.last_indexed_at else None),
         )
         for r in repos
     ]
@@ -344,8 +355,11 @@ async def list_snapshots(
 # ---------------------------------------------------------------------------
 
 
-@router.delete("/{repo_id}/snapshots/{snapshot_id}", status_code=204,
-               dependencies=[Depends(require_scope("delete:snapshots"))])
+@router.delete(
+    "/{repo_id}/snapshots/{snapshot_id}",
+    status_code=204,
+    dependencies=[Depends(require_scope("delete:snapshots"))],
+)
 async def delete_snapshot(
     repo_id: str,
     snapshot_id: str,
@@ -390,8 +404,10 @@ async def list_files(
     return [
         FileOut(
             id=f.id,
-            path=f.path, language=f.language or "",
-            size_bytes=f.size_bytes, hash=f.hash,
+            path=f.path,
+            language=f.language or "",
+            size_bytes=f.size_bytes,
+            hash=f.hash,
         )
         for f in files
     ]
@@ -437,13 +453,20 @@ async def get_callers(
             )
         )
         for s in sym_result.scalars().all():
-            callers.append(CallerOut(
-                fq_name=s.fq_name, name=s.name, kind=s.kind,
-                file_path=s.file_path, start_line=s.start_line,
-            ))
+            callers.append(
+                CallerOut(
+                    fq_name=s.fq_name,
+                    name=s.name,
+                    kind=s.kind,
+                    file_path=s.file_path,
+                    start_line=s.start_line,
+                )
+            )
 
     return CallersResponse(
-        target_fq_name=fq_name, callers=callers, total=len(callers),
+        target_fq_name=fq_name,
+        callers=callers,
+        total=len(callers),
     )
 
 
@@ -524,9 +547,11 @@ async def get_symbol_notes(
     notes = result.scalars().all()
     return [
         SymbolNoteOut(
-            id=n.id, snapshot_id=n.snapshot_id,
+            id=n.id,
+            snapshot_id=n.snapshot_id,
             symbol_fq_name=n.symbol_fq_name,
-            note=n.note, author=n.author,
+            note=n.note,
+            author=n.author,
             created_at=n.created_at.isoformat(),
             updated_at=n.updated_at.isoformat(),
         )

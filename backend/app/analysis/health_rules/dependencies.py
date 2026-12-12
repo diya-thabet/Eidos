@@ -50,9 +50,7 @@ class UnpinnedDependencyRule(HealthRule):
                         symbol_fq_name=f"{dep.ecosystem}:{dep.name}",
                         file_path=dep.file_path,
                         line=0,
-                        message=(
-                            f"Dependency '{dep.name}' has no version pin"
-                        ),
+                        message=(f"Dependency '{dep.name}' has no version pin"),
                         suggestion="Pin to a specific version for reproducibility",
                     )
                 )
@@ -81,9 +79,7 @@ class WideVersionRangeRule(HealthRule):
                         symbol_fq_name=f"{dep.ecosystem}:{dep.name}",
                         file_path=dep.file_path,
                         line=0,
-                        message=(
-                            f"'{dep.name}' version '{v}' has no upper bound"
-                        ),
+                        message=(f"'{dep.name}' version '{v}' has no upper bound"),
                         suggestion="Add an upper version bound (e.g. >=2.0,<3.0)",
                     )
                 )
@@ -135,9 +131,7 @@ class UnusedDependencyRule(HealthRule):
                         symbol_fq_name=f"{dep.ecosystem}:{dep.name}",
                         file_path=dep.file_path,
                         line=0,
-                        message=(
-                            f"'{dep.name}' is declared but never imported"
-                        ),
+                        message=(f"'{dep.name}' is declared but never imported"),
                         suggestion="Remove if unused, or verify it's a runtime-only dep",
                     )
                 )
@@ -173,8 +167,7 @@ class DuplicateDependencyRule(HealthRule):
                         file_path=group[0].file_path,
                         line=0,
                         message=(
-                            f"'{name}' declared in {len(files)} files: "
-                            f"{', '.join(sorted(files))}"
+                            f"'{name}' declared in {len(files)} files: {', '.join(sorted(files))}"
                         ),
                         suggestion="Consolidate into a single manifest file",
                     )
@@ -192,10 +185,7 @@ class DevInProductionRule(HealthRule):
     def check(self, graph: CodeGraph, config: HealthConfig) -> list[HealthFinding]:
         findings: list[HealthFinding] = []
         deps = getattr(graph, "dependencies", [])
-        dev_deps = {
-            d.name.lower().replace("-", "_"): d
-            for d in deps if d.is_dev
-        }
+        dev_deps = {d.name.lower().replace("-", "_"): d for d in deps if d.is_dev}
         if not dev_deps:
             return findings
 

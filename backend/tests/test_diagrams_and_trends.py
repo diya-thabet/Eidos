@@ -44,40 +44,81 @@ async def _seed() -> None:
         await db.flush()
 
         # Classes
-        db.add(Symbol(
-            snapshot_id="s-diag", kind="class", name="OrderService",
-            fq_name="App.OrderService", file_path="Order.cs",
-            start_line=1, end_line=50, namespace="App", modifiers="public",
-        ))
-        db.add(Symbol(
-            snapshot_id="s-diag", kind="interface", name="IOrderService",
-            fq_name="App.IOrderService", file_path="Order.cs",
-            start_line=1, end_line=10, namespace="App", modifiers="public",
-        ))
-        db.add(Symbol(
-            snapshot_id="s-diag", kind="class", name="UserRepo",
-            fq_name="Data.UserRepo", file_path="User.cs",
-            start_line=1, end_line=30, namespace="Data", modifiers="public",
-        ))
+        db.add(
+            Symbol(
+                snapshot_id="s-diag",
+                kind="class",
+                name="OrderService",
+                fq_name="App.OrderService",
+                file_path="Order.cs",
+                start_line=1,
+                end_line=50,
+                namespace="App",
+                modifiers="public",
+            )
+        )
+        db.add(
+            Symbol(
+                snapshot_id="s-diag",
+                kind="interface",
+                name="IOrderService",
+                fq_name="App.IOrderService",
+                file_path="Order.cs",
+                start_line=1,
+                end_line=10,
+                namespace="App",
+                modifiers="public",
+            )
+        )
+        db.add(
+            Symbol(
+                snapshot_id="s-diag",
+                kind="class",
+                name="UserRepo",
+                fq_name="Data.UserRepo",
+                file_path="User.cs",
+                start_line=1,
+                end_line=30,
+                namespace="Data",
+                modifiers="public",
+            )
+        )
         # Methods
-        db.add(Symbol(
-            snapshot_id="s-diag", kind="method", name="PlaceOrder",
-            fq_name="App.OrderService.PlaceOrder", file_path="Order.cs",
-            start_line=10, end_line=20, namespace="App",
-            parent_fq_name="App.OrderService", modifiers="public",
-            signature="PlaceOrder(Order o)", return_type="void",
-        ))
+        db.add(
+            Symbol(
+                snapshot_id="s-diag",
+                kind="method",
+                name="PlaceOrder",
+                fq_name="App.OrderService.PlaceOrder",
+                file_path="Order.cs",
+                start_line=10,
+                end_line=20,
+                namespace="App",
+                parent_fq_name="App.OrderService",
+                modifiers="public",
+                signature="PlaceOrder(Order o)",
+                return_type="void",
+            )
+        )
         await db.flush()
 
         # Edges
-        db.add(Edge(
-            snapshot_id="s-diag", source_fq_name="App.OrderService",
-            target_fq_name="App.IOrderService", edge_type="implements",
-        ))
-        db.add(Edge(
-            snapshot_id="s-diag", source_fq_name="App.OrderService.PlaceOrder",
-            target_fq_name="Data.UserRepo", edge_type="calls",
-        ))
+        db.add(
+            Edge(
+                snapshot_id="s-diag",
+                source_fq_name="App.OrderService",
+                target_fq_name="App.IOrderService",
+                edge_type="implements",
+            )
+        )
+        db.add(
+            Edge(
+                snapshot_id="s-diag",
+                source_fq_name="App.OrderService.PlaceOrder",
+                target_fq_name="Data.UserRepo",
+                edge_type="calls",
+            )
+        )
 
         # Second snapshot with evaluation for trend testing
         snap2 = RepoSnapshot(
@@ -88,26 +129,66 @@ async def _seed() -> None:
 
         # Evaluations
         checks_good = [
-            {"name": "c1", "passed": True, "score": 0.9, "category": "docs",
-             "severity": "low", "message": "ok", "details": {}},
-            {"name": "c2", "passed": True, "score": 0.8, "category": "quality",
-             "severity": "low", "message": "ok", "details": {}},
+            {
+                "name": "c1",
+                "passed": True,
+                "score": 0.9,
+                "category": "docs",
+                "severity": "low",
+                "message": "ok",
+                "details": {},
+            },
+            {
+                "name": "c2",
+                "passed": True,
+                "score": 0.8,
+                "category": "quality",
+                "severity": "low",
+                "message": "ok",
+                "details": {},
+            },
         ]
         checks_bad = [
-            {"name": "c1", "passed": False, "score": 0.3, "category": "docs",
-             "severity": "high", "message": "fail", "details": {}},
-            {"name": "c2", "passed": True, "score": 0.5, "category": "quality",
-             "severity": "medium", "message": "ok", "details": {}},
+            {
+                "name": "c1",
+                "passed": False,
+                "score": 0.3,
+                "category": "docs",
+                "severity": "high",
+                "message": "fail",
+                "details": {},
+            },
+            {
+                "name": "c2",
+                "passed": True,
+                "score": 0.5,
+                "category": "quality",
+                "severity": "medium",
+                "message": "ok",
+                "details": {},
+            },
         ]
 
-        db.add(Evaluation(
-            snapshot_id="s-diag", scope="snapshot", overall_score=0.5,
-            overall_severity="medium", checks_json=json.dumps(checks_bad), summary="mediocre",
-        ))
-        db.add(Evaluation(
-            snapshot_id="s-diag2", scope="snapshot", overall_score=0.85,
-            overall_severity="low", checks_json=json.dumps(checks_good), summary="great",
-        ))
+        db.add(
+            Evaluation(
+                snapshot_id="s-diag",
+                scope="snapshot",
+                overall_score=0.5,
+                overall_severity="medium",
+                checks_json=json.dumps(checks_bad),
+                summary="mediocre",
+            )
+        )
+        db.add(
+            Evaluation(
+                snapshot_id="s-diag2",
+                scope="snapshot",
+                overall_score=0.85,
+                overall_severity="low",
+                checks_json=json.dumps(checks_good),
+                summary="great",
+            )
+        )
 
         await db.commit()
 
@@ -231,9 +312,7 @@ class TestModuleDiagram:
 
     @pytest.mark.asyncio
     async def test_unknown_diagram_type(self, client: AsyncClient):
-        resp = await client.get(
-            "/repos/r-diag/snapshots/s-diag/diagram?diagram_type=unknown"
-        )
+        resp = await client.get("/repos/r-diag/snapshots/s-diag/diagram?diagram_type=unknown")
         assert resp.status_code == 200
         assert resp.json()["node_count"] == 0
 

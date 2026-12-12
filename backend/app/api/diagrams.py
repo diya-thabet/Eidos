@@ -43,8 +43,7 @@ async def generate_diagram(
     diagram_type: str = Query(
         "class",
         description=(
-            "Diagram type: 'class' (class/interface hierarchy)"
-            " or 'module' (namespace dependencies)"
+            "Diagram type: 'class' (class/interface hierarchy) or 'module' (namespace dependencies)"
         ),
     ),
     max_nodes: int = Query(80, ge=1, le=500, description="Maximum number of nodes to include"),
@@ -187,11 +186,15 @@ async def _module_diagram(
 ) -> DiagramResponse:
     """Generate a Mermaid flowchart showing namespace dependencies."""
     # Get all unique namespaces
-    sym_stmt = select(Symbol.namespace).where(
-        Symbol.snapshot_id == snapshot_id,
-        Symbol.namespace.isnot(None),
-        Symbol.namespace != "",
-    ).distinct()
+    sym_stmt = (
+        select(Symbol.namespace)
+        .where(
+            Symbol.snapshot_id == snapshot_id,
+            Symbol.namespace.isnot(None),
+            Symbol.namespace != "",
+        )
+        .distinct()
+    )
     ns_result = await db.execute(sym_stmt)
     namespaces = [row[0] for row in ns_result.all()]
 

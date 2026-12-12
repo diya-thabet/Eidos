@@ -49,13 +49,16 @@ async def client():
 class TestCreateProvider:
     @pytest.mark.asyncio
     async def test_create_provider(self, client):
-        resp = await client.post("/admin/llm-providers", json={
-            "name": "Fanar",
-            "base_url": "https://api.fanar.qa/v1",
-            "api_key": "test-key-123",
-            "default_model": "Fanar-C-2-27B",
-            "rate_limit_rpm": 50,
-        })
+        resp = await client.post(
+            "/admin/llm-providers",
+            json={
+                "name": "Fanar",
+                "base_url": "https://api.fanar.qa/v1",
+                "api_key": "test-key-123",
+                "default_model": "Fanar-C-2-27B",
+                "rate_limit_rpm": 50,
+            },
+        )
         assert resp.status_code == 201
         data = resp.json()
         assert data["name"] == "Fanar"
@@ -69,10 +72,13 @@ class TestCreateProvider:
 
     @pytest.mark.asyncio
     async def test_create_provider_minimal(self, client):
-        resp = await client.post("/admin/llm-providers", json={
-            "name": "Ollama",
-            "base_url": "http://localhost:11434/v1",
-        })
+        resp = await client.post(
+            "/admin/llm-providers",
+            json={
+                "name": "Ollama",
+                "base_url": "http://localhost:11434/v1",
+            },
+        )
         assert resp.status_code == 201
         data = resp.json()
         assert data["name"] == "Ollama"
@@ -81,28 +87,37 @@ class TestCreateProvider:
 
     @pytest.mark.asyncio
     async def test_create_provider_empty_name(self, client):
-        resp = await client.post("/admin/llm-providers", json={
-            "name": "",
-            "base_url": "http://localhost:11434/v1",
-        })
+        resp = await client.post(
+            "/admin/llm-providers",
+            json={
+                "name": "",
+                "base_url": "http://localhost:11434/v1",
+            },
+        )
         assert resp.status_code == 400
         assert "name" in resp.json()["detail"].lower()
 
     @pytest.mark.asyncio
     async def test_create_provider_empty_url(self, client):
-        resp = await client.post("/admin/llm-providers", json={
-            "name": "Test",
-            "base_url": "",
-        })
+        resp = await client.post(
+            "/admin/llm-providers",
+            json={
+                "name": "Test",
+                "base_url": "",
+            },
+        )
         assert resp.status_code == 400
         assert "url" in resp.json()["detail"].lower()
 
     @pytest.mark.asyncio
     async def test_create_trims_url(self, client):
-        resp = await client.post("/admin/llm-providers", json={
-            "name": "Fanar",
-            "base_url": "  https://api.fanar.qa/v1/  ",
-        })
+        resp = await client.post(
+            "/admin/llm-providers",
+            json={
+                "name": "Fanar",
+                "base_url": "  https://api.fanar.qa/v1/  ",
+            },
+        )
         assert resp.status_code == 201
         assert resp.json()["base_url"] == "https://api.fanar.qa/v1"
 
@@ -121,14 +136,20 @@ class TestListProviders:
 
     @pytest.mark.asyncio
     async def test_list_after_create(self, client):
-        await client.post("/admin/llm-providers", json={
-            "name": "Provider A",
-            "base_url": "http://a.com/v1",
-        })
-        await client.post("/admin/llm-providers", json={
-            "name": "Provider B",
-            "base_url": "http://b.com/v1",
-        })
+        await client.post(
+            "/admin/llm-providers",
+            json={
+                "name": "Provider A",
+                "base_url": "http://a.com/v1",
+            },
+        )
+        await client.post(
+            "/admin/llm-providers",
+            json={
+                "name": "Provider B",
+                "base_url": "http://b.com/v1",
+            },
+        )
         resp = await client.get("/admin/llm-providers")
         assert resp.status_code == 200
         data = resp.json()
@@ -146,11 +167,14 @@ class TestListProviders:
 class TestGetProvider:
     @pytest.mark.asyncio
     async def test_get_provider(self, client):
-        create_resp = await client.post("/admin/llm-providers", json={
-            "name": "Fanar",
-            "base_url": "https://api.fanar.qa/v1",
-            "default_model": "Fanar-Sadiq",
-        })
+        create_resp = await client.post(
+            "/admin/llm-providers",
+            json={
+                "name": "Fanar",
+                "base_url": "https://api.fanar.qa/v1",
+                "default_model": "Fanar-Sadiq",
+            },
+        )
         pid = create_resp.json()["id"]
 
         resp = await client.get(f"/admin/llm-providers/{pid}")
@@ -172,66 +196,93 @@ class TestGetProvider:
 class TestUpdateProvider:
     @pytest.mark.asyncio
     async def test_update_name(self, client):
-        create_resp = await client.post("/admin/llm-providers", json={
-            "name": "Old Name",
-            "base_url": "http://x.com/v1",
-        })
+        create_resp = await client.post(
+            "/admin/llm-providers",
+            json={
+                "name": "Old Name",
+                "base_url": "http://x.com/v1",
+            },
+        )
         pid = create_resp.json()["id"]
 
-        resp = await client.patch(f"/admin/llm-providers/{pid}", json={
-            "name": "New Name",
-        })
+        resp = await client.patch(
+            f"/admin/llm-providers/{pid}",
+            json={
+                "name": "New Name",
+            },
+        )
         assert resp.status_code == 200
         assert resp.json()["name"] == "New Name"
 
     @pytest.mark.asyncio
     async def test_update_api_key(self, client):
-        create_resp = await client.post("/admin/llm-providers", json={
-            "name": "Provider",
-            "base_url": "http://x.com/v1",
-        })
+        create_resp = await client.post(
+            "/admin/llm-providers",
+            json={
+                "name": "Provider",
+                "base_url": "http://x.com/v1",
+            },
+        )
         pid = create_resp.json()["id"]
         assert create_resp.json()["has_api_key"] is False
 
-        resp = await client.patch(f"/admin/llm-providers/{pid}", json={
-            "api_key": "new-secret-key",
-        })
+        resp = await client.patch(
+            f"/admin/llm-providers/{pid}",
+            json={
+                "api_key": "new-secret-key",
+            },
+        )
         assert resp.status_code == 200
         assert resp.json()["has_api_key"] is True
 
     @pytest.mark.asyncio
     async def test_update_model(self, client):
-        create_resp = await client.post("/admin/llm-providers", json={
-            "name": "Fanar",
-            "base_url": "https://api.fanar.qa/v1",
-            "default_model": "Fanar-C-2-27B",
-        })
+        create_resp = await client.post(
+            "/admin/llm-providers",
+            json={
+                "name": "Fanar",
+                "base_url": "https://api.fanar.qa/v1",
+                "default_model": "Fanar-C-2-27B",
+            },
+        )
         pid = create_resp.json()["id"]
 
-        resp = await client.patch(f"/admin/llm-providers/{pid}", json={
-            "default_model": "Fanar-Sadiq",
-        })
+        resp = await client.patch(
+            f"/admin/llm-providers/{pid}",
+            json={
+                "default_model": "Fanar-Sadiq",
+            },
+        )
         assert resp.status_code == 200
         assert resp.json()["default_model"] == "Fanar-Sadiq"
 
     @pytest.mark.asyncio
     async def test_update_404(self, client):
-        resp = await client.patch("/admin/llm-providers/nonexistent", json={
-            "name": "X",
-        })
+        resp = await client.patch(
+            "/admin/llm-providers/nonexistent",
+            json={
+                "name": "X",
+            },
+        )
         assert resp.status_code == 404
 
     @pytest.mark.asyncio
     async def test_update_deactivate(self, client):
-        create_resp = await client.post("/admin/llm-providers", json={
-            "name": "Fanar",
-            "base_url": "https://api.fanar.qa/v1",
-        })
+        create_resp = await client.post(
+            "/admin/llm-providers",
+            json={
+                "name": "Fanar",
+                "base_url": "https://api.fanar.qa/v1",
+            },
+        )
         pid = create_resp.json()["id"]
 
-        resp = await client.patch(f"/admin/llm-providers/{pid}", json={
-            "is_active": False,
-        })
+        resp = await client.patch(
+            f"/admin/llm-providers/{pid}",
+            json={
+                "is_active": False,
+            },
+        )
         assert resp.status_code == 200
         assert resp.json()["is_active"] is False
 
@@ -244,10 +295,13 @@ class TestUpdateProvider:
 class TestDeleteProvider:
     @pytest.mark.asyncio
     async def test_delete_provider(self, client):
-        create_resp = await client.post("/admin/llm-providers", json={
-            "name": "ToDelete",
-            "base_url": "http://x.com/v1",
-        })
+        create_resp = await client.post(
+            "/admin/llm-providers",
+            json={
+                "name": "ToDelete",
+                "base_url": "http://x.com/v1",
+            },
+        )
         pid = create_resp.json()["id"]
 
         resp = await client.delete(f"/admin/llm-providers/{pid}")
@@ -270,10 +324,13 @@ class TestDeleteProvider:
 class TestSetDefault:
     @pytest.mark.asyncio
     async def test_set_default(self, client):
-        create_resp = await client.post("/admin/llm-providers", json={
-            "name": "Fanar",
-            "base_url": "https://api.fanar.qa/v1",
-        })
+        create_resp = await client.post(
+            "/admin/llm-providers",
+            json={
+                "name": "Fanar",
+                "base_url": "https://api.fanar.qa/v1",
+            },
+        )
         pid = create_resp.json()["id"]
 
         resp = await client.post(f"/admin/llm-providers/{pid}/set-default")
@@ -282,14 +339,20 @@ class TestSetDefault:
 
     @pytest.mark.asyncio
     async def test_set_default_replaces_previous(self, client):
-        r1 = await client.post("/admin/llm-providers", json={
-            "name": "Provider A",
-            "base_url": "http://a.com/v1",
-        })
-        r2 = await client.post("/admin/llm-providers", json={
-            "name": "Provider B",
-            "base_url": "http://b.com/v1",
-        })
+        r1 = await client.post(
+            "/admin/llm-providers",
+            json={
+                "name": "Provider A",
+                "base_url": "http://a.com/v1",
+            },
+        )
+        r2 = await client.post(
+            "/admin/llm-providers",
+            json={
+                "name": "Provider B",
+                "base_url": "http://b.com/v1",
+            },
+        )
         pid_a = r1.json()["id"]
         pid_b = r2.json()["id"]
 
@@ -303,11 +366,14 @@ class TestSetDefault:
 
     @pytest.mark.asyncio
     async def test_set_default_inactive_rejected(self, client):
-        create_resp = await client.post("/admin/llm-providers", json={
-            "name": "Inactive",
-            "base_url": "http://x.com/v1",
-            "is_active": False,
-        })
+        create_resp = await client.post(
+            "/admin/llm-providers",
+            json={
+                "name": "Inactive",
+                "base_url": "http://x.com/v1",
+                "is_active": False,
+            },
+        )
         pid = create_resp.json()["id"]
 
         resp = await client.post(f"/admin/llm-providers/{pid}/set-default")
@@ -327,18 +393,19 @@ class TestSetDefault:
 class TestProviderConnectivity:
     @pytest.mark.asyncio
     async def test_test_provider_success(self, client):
-        create_resp = await client.post("/admin/llm-providers", json={
-            "name": "Fanar",
-            "base_url": "https://api.fanar.qa/v1",
-            "api_key": "test-key",
-        })
+        create_resp = await client.post(
+            "/admin/llm-providers",
+            json={
+                "name": "Fanar",
+                "base_url": "https://api.fanar.qa/v1",
+                "api_key": "test-key",
+            },
+        )
         pid = create_resp.json()["id"]
 
         mock_resp = AsyncMock()
         mock_resp.status_code = 200
-        mock_resp.json = lambda: {
-            "data": [{"id": "Fanar-C-2-27B"}, {"id": "Fanar-Sadiq"}]
-        }
+        mock_resp.json = lambda: {"data": [{"id": "Fanar-C-2-27B"}, {"id": "Fanar-Sadiq"}]}
         mock_resp.raise_for_status = lambda: None
 
         async def _mock_get(*args, **kwargs):
@@ -381,10 +448,13 @@ class TestLLMStatus:
 
     @pytest.mark.asyncio
     async def test_status_with_default_provider(self, client):
-        create_resp = await client.post("/admin/llm-providers", json={
-            "name": "Fanar",
-            "base_url": "https://api.fanar.qa/v1",
-        })
+        create_resp = await client.post(
+            "/admin/llm-providers",
+            json={
+                "name": "Fanar",
+                "base_url": "https://api.fanar.qa/v1",
+            },
+        )
         pid = create_resp.json()["id"]
         await client.post(f"/admin/llm-providers/{pid}/set-default")
 
@@ -462,9 +532,7 @@ class TestGetLLMConfigFromProvider:
             session.add(provider)
             await session.commit()
 
-            config = await get_llm_config_from_provider(
-                session, model_override="Fanar-Sadiq"
-            )
+            config = await get_llm_config_from_provider(session, model_override="Fanar-Sadiq")
             assert config is not None
             assert config.model == "Fanar-Sadiq"
 
@@ -539,11 +607,14 @@ class TestGetLLMConfigFromProvider:
 class TestAPIKeyEncryption:
     @pytest.mark.asyncio
     async def test_key_is_encrypted_in_db(self, client):
-        resp = await client.post("/admin/llm-providers", json={
-            "name": "Secret Provider",
-            "base_url": "http://x.com/v1",
-            "api_key": "my-super-secret-key",
-        })
+        resp = await client.post(
+            "/admin/llm-providers",
+            json={
+                "name": "Secret Provider",
+                "base_url": "http://x.com/v1",
+                "api_key": "my-super-secret-key",
+            },
+        )
         pid = resp.json()["id"]
 
         # Read directly from DB

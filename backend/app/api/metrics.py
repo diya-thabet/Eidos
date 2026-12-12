@@ -44,10 +44,10 @@ class MetricsMiddleware(BaseHTTPMiddleware):
 
         # Normalize path (remove IDs for grouping)
         normalized = _normalize_path(path)
-        key = f'{method}|{normalized}|{status}'
+        key = f"{method}|{normalized}|{status}"
 
         _request_counts[key] += 1
-        samples = _request_durations[f'{method}|{normalized}']
+        samples = _request_durations[f"{method}|{normalized}"]
         samples.append(duration)
         if len(samples) > _MAX_DURATION_SAMPLES:
             samples.pop(0)
@@ -89,8 +89,7 @@ async def metrics() -> Response:
     for key, count in sorted(_request_counts.items()):
         method, path, status = key.split("|")
         lines.append(
-            f'eidos_requests_total{{method="{method}",path="{path}",'
-            f'status="{status}"}} {count}'
+            f'eidos_requests_total{{method="{method}",path="{path}",status="{status}"}} {count}'
         )
 
     # Request duration (simplified histogram as summary)
@@ -114,12 +113,10 @@ async def metrics() -> Response:
             f'quantile="0.99"}} {p99:.6f}'
         )
         lines.append(
-            f'eidos_request_duration_seconds_count{{method="{method}",'
-            f'path="{path}"}} {count}'
+            f'eidos_request_duration_seconds_count{{method="{method}",path="{path}"}} {count}'
         )
         lines.append(
-            f'eidos_request_duration_seconds_sum{{method="{method}",'
-            f'path="{path}"}} {total:.6f}'
+            f'eidos_request_duration_seconds_sum{{method="{method}",path="{path}"}} {total:.6f}'
         )
 
     # Ingestion counter

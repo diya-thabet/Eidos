@@ -5,6 +5,7 @@ Comprehensive E2E integration test for the full Eidos backend.
 Uses the shared in-memory SQLite test engine from conftest.py
 and exercises every major API endpoint group.
 """
+
 from __future__ import annotations
 
 import json
@@ -47,67 +48,263 @@ async def seeded_client():
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
         # Create repo
-        resp = await client.post("/repos", json={
-            "name": "TestRepo",
-            "url": "https://github.com/example/test.git",
-            "default_branch": "main",
-        })
+        resp = await client.post(
+            "/repos",
+            json={
+                "name": "TestRepo",
+                "url": "https://github.com/example/test.git",
+                "default_branch": "main",
+            },
+        )
         assert resp.status_code == 201, resp.text
         repo = resp.json()
         repo_id = repo["id"]
 
         # Create a snapshot directly (skip ingestion to avoid git clone)
         async with test_sessionmaker() as db:
-            snap = RepoSnapshot(id="e2e-snap-001", repo_id=repo_id, status=SnapshotStatus.completed, file_count=4)
+            snap = RepoSnapshot(
+                id="e2e-snap-001", repo_id=repo_id, status=SnapshotStatus.completed, file_count=4
+            )
             db.add(snap)
             await db.flush()
             snapshot_id = snap.id
 
-            db.add_all([
-                File(snapshot_id=snapshot_id, path="app/main.py", language="python", size_bytes=2000, hash="h1"),
-                File(snapshot_id=snapshot_id, path="app/models.py", language="python", size_bytes=1500, hash="h2"),
-                File(snapshot_id=snapshot_id, path="app/service.py", language="python", size_bytes=3000, hash="h3"),
-                File(snapshot_id=snapshot_id, path="tests/test_main.py", language="python", size_bytes=800, hash="h4"),
-            ])
+            db.add_all(
+                [
+                    File(
+                        snapshot_id=snapshot_id,
+                        path="app/main.py",
+                        language="python",
+                        size_bytes=2000,
+                        hash="h1",
+                    ),
+                    File(
+                        snapshot_id=snapshot_id,
+                        path="app/models.py",
+                        language="python",
+                        size_bytes=1500,
+                        hash="h2",
+                    ),
+                    File(
+                        snapshot_id=snapshot_id,
+                        path="app/service.py",
+                        language="python",
+                        size_bytes=3000,
+                        hash="h3",
+                    ),
+                    File(
+                        snapshot_id=snapshot_id,
+                        path="tests/test_main.py",
+                        language="python",
+                        size_bytes=800,
+                        hash="h4",
+                    ),
+                ]
+            )
 
             symbols_data = [
-                ("app.main.App", "App", "class", "app.main", "app/main.py", 1, 30, "class App", "public"),
-                ("app.main.App.run", "run", "method", "app.main", "app/main.py", 5, 15, "async def run(self)", "public"),
-                ("app.main.App._init_db", "_init_db", "method", "app.main", "app/main.py", 17, 25, "def _init_db(self)", "private"),
-                ("app.main.create_app", "create_app", "function", "app.main", "app/main.py", 27, 30, "def create_app() -> App", "public"),
-                ("app.models.User", "User", "class", "app.models", "app/models.py", 1, 20, "class User(Base)", "public"),
-                ("app.models.User.validate", "validate", "method", "app.models", "app/models.py", 10, 18, "def validate(self) -> bool", "public"),
-                ("app.models.Role", "Role", "class", "app.models", "app/models.py", 22, 30, "class Role(enum.Enum)", "public"),
-                ("app.service.UserService", "UserService", "class", "app.service", "app/service.py", 1, 50, "class UserService", "public"),
-                ("app.service.UserService.get_user", "get_user", "method", "app.service", "app/service.py", 10, 20, "async def get_user(self, user_id: int) -> User", "public"),
-                ("app.service.UserService.create_user", "create_user", "method", "app.service", "app/service.py", 22, 35, "async def create_user(self, data: dict) -> User", "public"),
-                ("app.service.UserService._validate", "_validate", "method", "app.service", "app/service.py", 37, 45, "def _validate(self, data: dict) -> bool", "private"),
-                ("tests.test_main.test_create_app", "test_create_app", "function", "tests.test_main", "tests/test_main.py", 1, 5, "def test_create_app()", "public"),
-                ("tests.test_main.test_run", "test_run", "function", "tests.test_main", "tests/test_main.py", 7, 12, "async def test_run()", "public"),
+                (
+                    "app.main.App",
+                    "App",
+                    "class",
+                    "app.main",
+                    "app/main.py",
+                    1,
+                    30,
+                    "class App",
+                    "public",
+                ),
+                (
+                    "app.main.App.run",
+                    "run",
+                    "method",
+                    "app.main",
+                    "app/main.py",
+                    5,
+                    15,
+                    "async def run(self)",
+                    "public",
+                ),
+                (
+                    "app.main.App._init_db",
+                    "_init_db",
+                    "method",
+                    "app.main",
+                    "app/main.py",
+                    17,
+                    25,
+                    "def _init_db(self)",
+                    "private",
+                ),
+                (
+                    "app.main.create_app",
+                    "create_app",
+                    "function",
+                    "app.main",
+                    "app/main.py",
+                    27,
+                    30,
+                    "def create_app() -> App",
+                    "public",
+                ),
+                (
+                    "app.models.User",
+                    "User",
+                    "class",
+                    "app.models",
+                    "app/models.py",
+                    1,
+                    20,
+                    "class User(Base)",
+                    "public",
+                ),
+                (
+                    "app.models.User.validate",
+                    "validate",
+                    "method",
+                    "app.models",
+                    "app/models.py",
+                    10,
+                    18,
+                    "def validate(self) -> bool",
+                    "public",
+                ),
+                (
+                    "app.models.Role",
+                    "Role",
+                    "class",
+                    "app.models",
+                    "app/models.py",
+                    22,
+                    30,
+                    "class Role(enum.Enum)",
+                    "public",
+                ),
+                (
+                    "app.service.UserService",
+                    "UserService",
+                    "class",
+                    "app.service",
+                    "app/service.py",
+                    1,
+                    50,
+                    "class UserService",
+                    "public",
+                ),
+                (
+                    "app.service.UserService.get_user",
+                    "get_user",
+                    "method",
+                    "app.service",
+                    "app/service.py",
+                    10,
+                    20,
+                    "async def get_user(self, user_id: int) -> User",
+                    "public",
+                ),
+                (
+                    "app.service.UserService.create_user",
+                    "create_user",
+                    "method",
+                    "app.service",
+                    "app/service.py",
+                    22,
+                    35,
+                    "async def create_user(self, data: dict) -> User",
+                    "public",
+                ),
+                (
+                    "app.service.UserService._validate",
+                    "_validate",
+                    "method",
+                    "app.service",
+                    "app/service.py",
+                    37,
+                    45,
+                    "def _validate(self, data: dict) -> bool",
+                    "private",
+                ),
+                (
+                    "tests.test_main.test_create_app",
+                    "test_create_app",
+                    "function",
+                    "tests.test_main",
+                    "tests/test_main.py",
+                    1,
+                    5,
+                    "def test_create_app()",
+                    "public",
+                ),
+                (
+                    "tests.test_main.test_run",
+                    "test_run",
+                    "function",
+                    "tests.test_main",
+                    "tests/test_main.py",
+                    7,
+                    12,
+                    "async def test_run()",
+                    "public",
+                ),
             ]
             for fq, n, k, ns, fp, sl, el, sig, mod in symbols_data:
-                db.add(Symbol(snapshot_id=snapshot_id, fq_name=fq, name=n, kind=k,
-                              namespace=ns, file_path=fp, start_line=sl, end_line=el,
-                              signature=sig, modifiers=mod))
+                db.add(
+                    Symbol(
+                        snapshot_id=snapshot_id,
+                        fq_name=fq,
+                        name=n,
+                        kind=k,
+                        namespace=ns,
+                        file_path=fp,
+                        start_line=sl,
+                        end_line=el,
+                        signature=sig,
+                        modifiers=mod,
+                    )
+                )
 
             edges_data = [
                 ("app.main.App.run", "app.service.UserService.get_user", "calls"),
                 ("app.main.App.run", "app.service.UserService.create_user", "calls"),
-                ("app.service.UserService.create_user", "app.service.UserService._validate", "calls"),
+                (
+                    "app.service.UserService.create_user",
+                    "app.service.UserService._validate",
+                    "calls",
+                ),
                 ("app.service.UserService._validate", "app.models.User.validate", "calls"),
                 ("app.models.User", "app.models.Role", "calls"),
                 ("tests.test_main.test_create_app", "app.main.create_app", "calls"),
                 ("tests.test_main.test_run", "app.main.App.run", "calls"),
             ]
             for s, t, et in edges_data:
-                db.add(Edge(snapshot_id=snapshot_id, source_fq_name=s, target_fq_name=t, edge_type=et))
+                db.add(
+                    Edge(snapshot_id=snapshot_id, source_fq_name=s, target_fq_name=t, edge_type=et)
+                )
 
-            db.add(Summary(snapshot_id=snapshot_id, scope_type="module", scope_id="app.main",
-                           summary_json=json.dumps({"description": "Main application entry point."})))
-            db.add(Summary(snapshot_id=snapshot_id, scope_type="module", scope_id="app.models",
-                           summary_json=json.dumps({"description": "Data models."})))
-            db.add(Summary(snapshot_id=snapshot_id, scope_type="module", scope_id="app.service",
-                           summary_json=json.dumps({"description": "Business logic layer."})))
+            db.add(
+                Summary(
+                    snapshot_id=snapshot_id,
+                    scope_type="module",
+                    scope_id="app.main",
+                    summary_json=json.dumps({"description": "Main application entry point."}),
+                )
+            )
+            db.add(
+                Summary(
+                    snapshot_id=snapshot_id,
+                    scope_type="module",
+                    scope_id="app.models",
+                    summary_json=json.dumps({"description": "Data models."}),
+                )
+            )
+            db.add(
+                Summary(
+                    snapshot_id=snapshot_id,
+                    scope_type="module",
+                    scope_id="app.service",
+                    summary_json=json.dumps({"description": "Business logic layer."}),
+                )
+            )
 
             await db.commit()
 
@@ -124,7 +321,6 @@ async def seeded_client():
 
 
 class TestHealthAndInfo:
-
     @pytest.mark.asyncio
     async def test_health(self, seeded_client):
         client, _, _ = seeded_client
@@ -159,7 +355,6 @@ class TestHealthAndInfo:
 
 
 class TestRepos:
-
     @pytest.mark.asyncio
     async def test_list_repos(self, seeded_client):
         client, _, _ = seeded_client
@@ -185,7 +380,6 @@ class TestRepos:
 
 
 class TestSnapshots:
-
     @pytest.mark.asyncio
     async def test_get_snapshot(self, seeded_client):
         client, repo_id, snap_id = seeded_client
@@ -211,7 +405,6 @@ class TestSnapshots:
 
 
 class TestFiles:
-
     @pytest.mark.asyncio
     async def test_list_files(self, seeded_client):
         client, repo_id, snap_id = seeded_client
@@ -229,7 +422,6 @@ class TestFiles:
 
 
 class TestSymbols:
-
     @pytest.mark.asyncio
     async def test_list_symbols(self, seeded_client):
         client, repo_id, snap_id = seeded_client
@@ -250,7 +442,9 @@ class TestSymbols:
     @pytest.mark.asyncio
     async def test_get_callers(self, seeded_client):
         client, repo_id, snap_id = seeded_client
-        resp = await client.get(f"/repos/{repo_id}/snapshots/{snap_id}/symbols/app.main.create_app/callers")
+        resp = await client.get(
+            f"/repos/{repo_id}/snapshots/{snap_id}/symbols/app.main.create_app/callers"
+        )
         assert resp.status_code == 200
 
     @pytest.mark.asyncio
@@ -272,7 +466,6 @@ class TestSymbols:
 
 
 class TestEdges:
-
     @pytest.mark.asyncio
     async def test_list_edges(self, seeded_client):
         client, repo_id, snap_id = seeded_client
@@ -288,7 +481,6 @@ class TestEdges:
 
 
 class TestGraph:
-
     @pytest.mark.asyncio
     async def test_get_graph(self, seeded_client):
         client, repo_id, snap_id = seeded_client
@@ -302,7 +494,6 @@ class TestGraph:
 
 
 class TestSummaries:
-
     @pytest.mark.asyncio
     async def test_list_summaries(self, seeded_client):
         client, repo_id, snap_id = seeded_client
@@ -324,11 +515,12 @@ class TestSummaries:
 
 
 class TestSearch:
-
     @pytest.mark.asyncio
     async def test_search_symbols(self, seeded_client):
         client, repo_id, snap_id = seeded_client
-        resp = await client.get(f"/repos/{repo_id}/snapshots/{snap_id}/search", params={"q": "User"})
+        resp = await client.get(
+            f"/repos/{repo_id}/snapshots/{snap_id}/search", params={"q": "User"}
+        )
         assert resp.status_code == 200
         results = resp.json()
         assert len(results) >= 1
@@ -336,7 +528,9 @@ class TestSearch:
     @pytest.mark.asyncio
     async def test_fulltext_search(self, seeded_client):
         client, repo_id, snap_id = seeded_client
-        resp = await client.get(f"/repos/{repo_id}/snapshots/{snap_id}/fulltext", params={"q": "service"})
+        resp = await client.get(
+            f"/repos/{repo_id}/snapshots/{snap_id}/fulltext", params={"q": "service"}
+        )
         assert resp.status_code == 200
 
 
@@ -346,7 +540,6 @@ class TestSearch:
 
 
 class TestDocGen:
-
     @pytest.mark.asyncio
     async def test_generate_all_docs(self, seeded_client):
         client, repo_id, snap_id = seeded_client
@@ -376,7 +569,9 @@ class TestDocGen:
     @pytest.mark.asyncio
     async def test_export_markdown(self, seeded_client):
         client, repo_id, snap_id = seeded_client
-        resp = await client.get(f"/repos/{repo_id}/snapshots/{snap_id}/docs/export", params={"format": "markdown"})
+        resp = await client.get(
+            f"/repos/{repo_id}/snapshots/{snap_id}/docs/export", params={"format": "markdown"}
+        )
         assert resp.status_code == 200
         assert resp.json()["format"] == "markdown"
         assert resp.json()["total"] >= 1
@@ -384,34 +579,44 @@ class TestDocGen:
     @pytest.mark.asyncio
     async def test_export_html(self, seeded_client):
         client, repo_id, snap_id = seeded_client
-        resp = await client.get(f"/repos/{repo_id}/snapshots/{snap_id}/docs/export", params={"format": "html"})
+        resp = await client.get(
+            f"/repos/{repo_id}/snapshots/{snap_id}/docs/export", params={"format": "html"}
+        )
         assert resp.status_code == 200
         assert resp.json()["format"] == "html"
 
     @pytest.mark.asyncio
     async def test_export_docusaurus(self, seeded_client):
         client, repo_id, snap_id = seeded_client
-        resp = await client.get(f"/repos/{repo_id}/snapshots/{snap_id}/docs/export", params={"format": "docusaurus"})
+        resp = await client.get(
+            f"/repos/{repo_id}/snapshots/{snap_id}/docs/export", params={"format": "docusaurus"}
+        )
         assert resp.status_code == 200
         assert "sidebars.js" in resp.json().get("files", {})
 
     @pytest.mark.asyncio
     async def test_export_github_wiki(self, seeded_client):
         client, repo_id, snap_id = seeded_client
-        resp = await client.get(f"/repos/{repo_id}/snapshots/{snap_id}/docs/export", params={"format": "github_wiki"})
+        resp = await client.get(
+            f"/repos/{repo_id}/snapshots/{snap_id}/docs/export", params={"format": "github_wiki"}
+        )
         assert resp.status_code == 200
         assert "_Sidebar.md" in resp.json().get("files", {})
 
     @pytest.mark.asyncio
     async def test_export_confluence(self, seeded_client):
         client, repo_id, snap_id = seeded_client
-        resp = await client.get(f"/repos/{repo_id}/snapshots/{snap_id}/docs/export", params={"format": "confluence"})
+        resp = await client.get(
+            f"/repos/{repo_id}/snapshots/{snap_id}/docs/export", params={"format": "confluence"}
+        )
         assert resp.status_code == 200
 
     @pytest.mark.asyncio
     async def test_export_invalid_format(self, seeded_client):
         client, repo_id, snap_id = seeded_client
-        resp = await client.get(f"/repos/{repo_id}/snapshots/{snap_id}/docs/export", params={"format": "invalid"})
+        resp = await client.get(
+            f"/repos/{repo_id}/snapshots/{snap_id}/docs/export", params={"format": "invalid"}
+        )
         assert resp.status_code == 400
 
 
@@ -421,7 +626,6 @@ class TestDocGen:
 
 
 class TestDiagram:
-
     @pytest.mark.asyncio
     async def test_get_diagram(self, seeded_client):
         client, repo_id, snap_id = seeded_client
@@ -435,7 +639,6 @@ class TestDiagram:
 
 
 class TestAnalysis:
-
     @pytest.mark.asyncio
     async def test_complexity(self, seeded_client):
         client, repo_id, snap_id = seeded_client
@@ -503,7 +706,6 @@ class TestAnalysis:
 
 
 class TestExports:
-
     @pytest.mark.asyncio
     async def test_export_json(self, seeded_client):
         client, repo_id, snap_id = seeded_client
@@ -541,7 +743,6 @@ class TestExports:
 
 
 class TestPortable:
-
     @pytest.mark.asyncio
     async def test_export_portable(self, seeded_client):
         client, repo_id, snap_id = seeded_client
@@ -555,11 +756,12 @@ class TestPortable:
 
 
 class TestTags:
-
     @pytest.mark.asyncio
     async def test_add_tag(self, seeded_client):
         client, repo_id, snap_id = seeded_client
-        resp = await client.post(f"/repos/{repo_id}/snapshots/{snap_id}/tags", json={"tag": "v1.0.0"})
+        resp = await client.post(
+            f"/repos/{repo_id}/snapshots/{snap_id}/tags", json={"tag": "v1.0.0"}
+        )
         assert resp.status_code in (200, 201)
 
     @pytest.mark.asyncio
@@ -581,7 +783,6 @@ class TestTags:
 
 
 class TestQualityGates:
-
     @pytest.mark.asyncio
     async def test_list_gates(self, seeded_client):
         client, repo_id, _ = seeded_client
@@ -591,10 +792,13 @@ class TestQualityGates:
     @pytest.mark.asyncio
     async def test_create_gate(self, seeded_client):
         client, repo_id, _ = seeded_client
-        resp = await client.post(f"/repos/{repo_id}/quality-gates", json={
-            "name": "test-gate",
-            "rules": [{"metric": "symbol_count", "operator": ">=", "threshold": 1}],
-        })
+        resp = await client.post(
+            f"/repos/{repo_id}/quality-gates",
+            json={
+                "name": "test-gate",
+                "rules": [{"metric": "symbol_count", "operator": ">=", "threshold": 1}],
+            },
+        )
         assert resp.status_code in (200, 201)
 
 
@@ -604,7 +808,6 @@ class TestQualityGates:
 
 
 class TestDiff:
-
     @pytest.mark.asyncio
     async def test_diff_same_snapshot(self, seeded_client):
         client, repo_id, snap_id = seeded_client
@@ -618,7 +821,6 @@ class TestDiff:
 
 
 class TestErrorHandling:
-
     @pytest.mark.asyncio
     async def test_nonexistent_repo(self, seeded_client):
         client, _, _ = seeded_client
@@ -634,5 +836,7 @@ class TestErrorHandling:
     @pytest.mark.asyncio
     async def test_invalid_doc_type(self, seeded_client):
         client, repo_id, snap_id = seeded_client
-        resp = await client.post(f"/repos/{repo_id}/snapshots/{snap_id}/docs", json={"doc_type": "nonexistent"})
+        resp = await client.post(
+            f"/repos/{repo_id}/snapshots/{snap_id}/docs", json={"doc_type": "nonexistent"}
+        )
         assert resp.status_code == 400

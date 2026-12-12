@@ -125,19 +125,17 @@ async def query_audit_log(
     total = total_result.scalar() or 0
 
     # Fetch
-    stmt = (
-        select(AuditEvent)
-        .order_by(AuditEvent.timestamp.desc())
-        .offset(offset)
-        .limit(limit)
-    )
+    stmt = select(AuditEvent).order_by(AuditEvent.timestamp.desc()).offset(offset).limit(limit)
     if conditions:
         stmt = stmt.where(and_(*conditions))
     result = await db.execute(stmt)
     events = [_event_to_out(e) for e in result.scalars().all()]
 
     return AuditLogResponse(
-        total=total, offset=offset, limit=limit, events=events,
+        total=total,
+        offset=offset,
+        limit=limit,
+        events=events,
     )
 
 
@@ -167,11 +165,7 @@ async def export_audit_log(
     if resource_type:
         conditions.append(AuditEvent.resource_type == resource_type)
 
-    stmt = (
-        select(AuditEvent)
-        .order_by(AuditEvent.timestamp.desc())
-        .limit(limit)
-    )
+    stmt = select(AuditEvent).order_by(AuditEvent.timestamp.desc()).limit(limit)
     if conditions:
         stmt = stmt.where(and_(*conditions))
     result = await db.execute(stmt)
@@ -179,17 +173,39 @@ async def export_audit_log(
 
     output = io.StringIO()
     writer = csv.writer(output)
-    writer.writerow([
-        "id", "timestamp", "user_id", "user_email", "action",
-        "resource_type", "resource_id", "method", "path",
-        "status_code", "ip_address", "success",
-    ])
+    writer.writerow(
+        [
+            "id",
+            "timestamp",
+            "user_id",
+            "user_email",
+            "action",
+            "resource_type",
+            "resource_id",
+            "method",
+            "path",
+            "status_code",
+            "ip_address",
+            "success",
+        ]
+    )
     for e in events:
-        writer.writerow([
-            e.id, e.timestamp.isoformat(), e.user_id or "",
-            e.user_email, e.action, e.resource_type, e.resource_id,
-            e.method, e.path, e.status_code, e.ip_address, e.success,
-        ])
+        writer.writerow(
+            [
+                e.id,
+                e.timestamp.isoformat(),
+                e.user_id or "",
+                e.user_email,
+                e.action,
+                e.resource_type,
+                e.resource_id,
+                e.method,
+                e.path,
+                e.status_code,
+                e.ip_address,
+                e.success,
+            ]
+        )
 
     return Response(
         content=output.getvalue(),
@@ -215,9 +231,7 @@ async def audit_stats(
     total_result = await db.execute(select(func.count(AuditEvent.id)))
     total = total_result.scalar() or 0
 
-    users_result = await db.execute(
-        select(func.count(func.distinct(AuditEvent.user_id)))
-    )
+    users_result = await db.execute(select(func.count(func.distinct(AuditEvent.user_id))))
     unique_users = users_result.scalar() or 0
 
     failures_result = await db.execute(
@@ -259,6 +273,7 @@ async def purge_audit_log(
     """Delete audit events older than N days."""
     from datetime import datetime as dt
     from datetime import timedelta
+
     cutoff = dt.now(tz=None) - timedelta(days=older_than_days)
 
     # Count first
@@ -271,9 +286,8 @@ async def purge_audit_log(
 
     if count > 0:
         from sqlalchemy import delete
-        await db.execute(
-            delete(AuditEvent).where(AuditEvent.timestamp < cutoff)
-        )
+
+        await db.execute(delete(AuditEvent).where(AuditEvent.timestamp < cutoff))
         await db.commit()
 
     return {"purged": count, "older_than_days": older_than_days}

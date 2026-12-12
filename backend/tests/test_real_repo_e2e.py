@@ -117,6 +117,7 @@ def cloned_repo():
     finally:
         # Best-effort cleanup (Windows may hold .git locks)
         import shutil
+
         shutil.rmtree(tmpdir, ignore_errors=True)
 
 
@@ -237,10 +238,14 @@ class TestPhase3_RegisterAndIngest:
     @pytest.mark.asyncio
     async def test_register_repo(self, client: AsyncClient):
         """POST /repos/ - Register the Neon-Defenders repo."""
-        resp = await client.post("/repos", json={
-            "name": REPO_NAME,
-            "url": REPO_URL,
-        }, follow_redirects=True)
+        resp = await client.post(
+            "/repos",
+            json={
+                "name": REPO_NAME,
+                "url": REPO_URL,
+            },
+            follow_redirects=True,
+        )
         assert resp.status_code == 201, f"Register failed: {resp.text}"
         data = resp.json()
         assert data["name"] == REPO_NAME
@@ -258,7 +263,8 @@ class TestPhase3_RegisterAndIngest:
     async def test_repo_status(self, client: AsyncClient):
         """GET /repos/{id}/status - Check the repo status."""
         create = await client.post(
-            "/repos", json={"name": REPO_NAME, "url": REPO_URL},
+            "/repos",
+            json={"name": REPO_NAME, "url": REPO_URL},
             follow_redirects=True,
         )
         repo_id = create.json()["id"]
@@ -292,23 +298,27 @@ async def _seed_real_snapshot(
         db.add(Repo(id=repo_id, name=REPO_NAME, url=REPO_URL))
 
         # Create snapshot
-        db.add(RepoSnapshot(
-            id=snapshot_id,
-            repo_id=repo_id,
-            commit_sha=cloned_repo["sha"],
-            status=SnapshotStatus.completed,
-            file_count=len(scanned_files),
-        ))
+        db.add(
+            RepoSnapshot(
+                id=snapshot_id,
+                repo_id=repo_id,
+                commit_sha=cloned_repo["sha"],
+                status=SnapshotStatus.completed,
+                file_count=len(scanned_files),
+            )
+        )
 
         # Add real files
         for f in scanned_files:
-            db.add(File(
-                snapshot_id=snapshot_id,
-                path=f["path"],
-                language=f["language"],
-                hash=f["hash"],
-                size_bytes=f["size_bytes"],
-            ))
+            db.add(
+                File(
+                    snapshot_id=snapshot_id,
+                    path=f["path"],
+                    language=f["language"],
+                    hash=f["hash"],
+                    size_bytes=f["size_bytes"],
+                )
+            )
 
         # Add real symbols
         await db.flush()
@@ -317,30 +327,35 @@ async def _seed_real_snapshot(
     async with test_sessionmaker() as db:
         from app.storage.models import Edge as EdgeModel
         from app.storage.models import Symbol as SymModel
+
         for sym in code_graph.symbols.values():
-            db.add(SymModel(
-                snapshot_id=snapshot_id,
-                kind=sym.kind.value,
-                name=sym.name,
-                fq_name=sym.fq_name,
-                file_path=sym.file_path,
-                start_line=sym.start_line,
-                end_line=sym.end_line,
-                namespace=sym.namespace or "",
-                parent_fq_name=sym.parent_fq_name or "",
-                signature=sym.signature or "",
-                modifiers=",".join(sym.modifiers) if sym.modifiers else "",
-                return_type=sym.return_type or "",
-            ))
+            db.add(
+                SymModel(
+                    snapshot_id=snapshot_id,
+                    kind=sym.kind.value,
+                    name=sym.name,
+                    fq_name=sym.fq_name,
+                    file_path=sym.file_path,
+                    start_line=sym.start_line,
+                    end_line=sym.end_line,
+                    namespace=sym.namespace or "",
+                    parent_fq_name=sym.parent_fq_name or "",
+                    signature=sym.signature or "",
+                    modifiers=",".join(sym.modifiers) if sym.modifiers else "",
+                    return_type=sym.return_type or "",
+                )
+            )
         for edge in code_graph.edges:
-            db.add(EdgeModel(
-                snapshot_id=snapshot_id,
-                source_fq_name=edge.source_fq_name,
-                target_fq_name=edge.target_fq_name,
-                edge_type=edge.edge_type.value,
-                file_path=edge.file_path or "",
-                line=edge.line,
-            ))
+            db.add(
+                EdgeModel(
+                    snapshot_id=snapshot_id,
+                    source_fq_name=edge.source_fq_name,
+                    target_fq_name=edge.target_fq_name,
+                    edge_type=edge.edge_type.value,
+                    file_path=edge.file_path or "",
+                    line=edge.line,
+                )
+            )
         await db.commit()
 
     return repo_id, snapshot_id
@@ -364,46 +379,59 @@ class TestPhase4_AnalysisAPI:
         # Use the same session factory that the API uses
         async for db in override_get_db():
             db.add(Repo(id=repo_id, name=REPO_NAME, url=REPO_URL))
-            db.add(RepoSnapshot(
-                id=snapshot_id, repo_id=repo_id,
-                commit_sha=cloned_repo["sha"],
-                status=SnapshotStatus.completed,
-                file_count=len(scanned_files),
-            ))
+            db.add(
+                RepoSnapshot(
+                    id=snapshot_id,
+                    repo_id=repo_id,
+                    commit_sha=cloned_repo["sha"],
+                    status=SnapshotStatus.completed,
+                    file_count=len(scanned_files),
+                )
+            )
             for f in scanned_files:
-                db.add(File(
-                    snapshot_id=snapshot_id, path=f["path"],
-                    language=f["language"], hash=f["hash"],
-                    size_bytes=f["size_bytes"],
-                ))
+                db.add(
+                    File(
+                        snapshot_id=snapshot_id,
+                        path=f["path"],
+                        language=f["language"],
+                        hash=f["hash"],
+                        size_bytes=f["size_bytes"],
+                    )
+                )
             for sym in code_graph.symbols.values():
-                db.add(Symbol(
-                    snapshot_id=snapshot_id, kind=sym.kind.value,
-                    name=sym.name, fq_name=sym.fq_name,
-                    file_path=sym.file_path, start_line=sym.start_line,
-                    end_line=sym.end_line, namespace=sym.namespace or "",
-                    parent_fq_name=sym.parent_fq_name or "",
-                    signature=sym.signature or "",
-                    modifiers=",".join(sym.modifiers) if sym.modifiers else "",
-                    return_type=sym.return_type or "",
-                ))
+                db.add(
+                    Symbol(
+                        snapshot_id=snapshot_id,
+                        kind=sym.kind.value,
+                        name=sym.name,
+                        fq_name=sym.fq_name,
+                        file_path=sym.file_path,
+                        start_line=sym.start_line,
+                        end_line=sym.end_line,
+                        namespace=sym.namespace or "",
+                        parent_fq_name=sym.parent_fq_name or "",
+                        signature=sym.signature or "",
+                        modifiers=",".join(sym.modifiers) if sym.modifiers else "",
+                        return_type=sym.return_type or "",
+                    )
+                )
             for edge in code_graph.edges:
-                db.add(EdgeModel(
-                    snapshot_id=snapshot_id,
-                    source_fq_name=edge.source_fq_name,
-                    target_fq_name=edge.target_fq_name,
-                    edge_type=edge.edge_type.value,
-                    file_path=edge.file_path or "",
-                    line=edge.line,
-                ))
+                db.add(
+                    EdgeModel(
+                        snapshot_id=snapshot_id,
+                        source_fq_name=edge.source_fq_name,
+                        target_fq_name=edge.target_fq_name,
+                        edge_type=edge.edge_type.value,
+                        file_path=edge.file_path or "",
+                        line=edge.line,
+                    )
+                )
             await db.commit()
 
     @pytest.mark.asyncio
     async def test_symbols_endpoint(self, client: AsyncClient):
         """GET /symbols - Should return real Java classes and methods."""
-        resp = await client.get(
-            f"/repos/{self.repo_id}/snapshots/{self.snapshot_id}/symbols"
-        )
+        resp = await client.get(f"/repos/{self.repo_id}/snapshots/{self.snapshot_id}/symbols")
         assert resp.status_code == 200
         data = resp.json()
         items = data["items"]
@@ -416,9 +444,7 @@ class TestPhase4_AnalysisAPI:
     @pytest.mark.asyncio
     async def test_edges_endpoint(self, client: AsyncClient):
         """GET /edges - Should return real relationships."""
-        resp = await client.get(
-            f"/repos/{self.repo_id}/snapshots/{self.snapshot_id}/edges"
-        )
+        resp = await client.get(f"/repos/{self.repo_id}/snapshots/{self.snapshot_id}/edges")
         assert resp.status_code == 200
         data = resp.json()
         items = data["items"]
@@ -430,9 +456,7 @@ class TestPhase4_AnalysisAPI:
     @pytest.mark.asyncio
     async def test_overview(self, client: AsyncClient):
         """GET /overview - High-level stats about the codebase."""
-        resp = await client.get(
-            f"/repos/{self.repo_id}/snapshots/{self.snapshot_id}/overview"
-        )
+        resp = await client.get(f"/repos/{self.repo_id}/snapshots/{self.snapshot_id}/overview")
         assert resp.status_code == 200
         data = resp.json()
         print(f"\n  Overview: {json.dumps(data, indent=2)}")
@@ -442,9 +466,7 @@ class TestPhase4_AnalysisAPI:
     @pytest.mark.asyncio
     async def test_code_health(self, client: AsyncClient):
         """POST /health - Run 40 rules against the real Java code."""
-        resp = await client.post(
-            f"/repos/{self.repo_id}/snapshots/{self.snapshot_id}/health"
-        )
+        resp = await client.post(f"/repos/{self.repo_id}/snapshots/{self.snapshot_id}/health")
         assert resp.status_code == 200
         data = resp.json()
         score = data.get("overall_score", 0)
@@ -484,9 +506,7 @@ class TestPhase4_AnalysisAPI:
     @pytest.mark.asyncio
     async def test_generate_docs(self, client: AsyncClient):
         """POST /docs/generate - Generate documentation from real code."""
-        resp = await client.post(
-            f"/repos/{self.repo_id}/snapshots/{self.snapshot_id}/docs"
-        )
+        resp = await client.post(f"/repos/{self.repo_id}/snapshots/{self.snapshot_id}/docs")
         assert resp.status_code in (200, 201), f"Doc gen failed: {resp.text}"
         data = resp.json()
         print(f"\n  Docs generated: {data.get('total_docs', len(data.get('docs', [])))} documents")
@@ -532,9 +552,7 @@ class TestPhase4_AnalysisAPI:
     @pytest.mark.asyncio
     async def test_evaluate(self, client: AsyncClient):
         """POST /evaluate - Run quality evaluation."""
-        resp = await client.post(
-            f"/repos/{self.repo_id}/snapshots/{self.snapshot_id}/evaluate"
-        )
+        resp = await client.post(f"/repos/{self.repo_id}/snapshots/{self.snapshot_id}/evaluate")
         assert resp.status_code in (200, 201), f"Evaluate failed: {resp.text}"
         data = resp.json()
         print(f"\n  Evaluation: {json.dumps(data, indent=2)[:200]}...")
@@ -567,9 +585,7 @@ class TestPhase4_AnalysisAPI:
     @pytest.mark.asyncio
     async def test_export_json(self, client: AsyncClient):
         """GET /export - Export all analysis data as JSON."""
-        resp = await client.get(
-            f"/repos/{self.repo_id}/snapshots/{self.snapshot_id}/export"
-        )
+        resp = await client.get(f"/repos/{self.repo_id}/snapshots/{self.snapshot_id}/export")
         assert resp.status_code == 200
         data = resp.json()
         print(f"\n  Export: {data.get('metadata', {})}")
@@ -585,9 +601,7 @@ class TestPhase4_AnalysisAPI:
         This tests the full round-trip: export -> import -> verify data.
         """
         # Export
-        resp = await client.get(
-            f"/repos/{self.repo_id}/snapshots/{self.snapshot_id}/portable"
-        )
+        resp = await client.get(f"/repos/{self.repo_id}/snapshots/{self.snapshot_id}/portable")
         assert resp.status_code == 200
         assert resp.headers["content-type"] == "application/gzip"
         eidos_bytes = resp.content
@@ -602,6 +616,7 @@ class TestPhase4_AnalysisAPI:
 
         # Import back
         from io import BytesIO
+
         resp2 = await client.post(
             f"/repos/{self.repo_id}/import",
             files={"file": ("neon.eidos", BytesIO(eidos_bytes), "application/gzip")},
@@ -639,20 +654,14 @@ class TestPhase5_AnalysisQuality:
 
     def test_finds_game_related_classes(self, code_graph):
         """The parser should find game-related class names."""
-        class_names = [
-            s.name for s in code_graph.symbols.values()
-            if s.kind.value == "class"
-        ]
+        class_names = [s.name for s in code_graph.symbols.values() if s.kind.value == "class"]
         print(f"\n  All classes found: {class_names}")
         # A Java game should have at least 1 class
         assert len(class_names) >= 1, "Should find at least one class"
 
     def test_methods_have_signatures(self, code_graph):
         """Methods should have parsed signatures."""
-        methods = [
-            s for s in code_graph.symbols.values()
-            if s.kind.value == "method"
-        ]
+        methods = [s for s in code_graph.symbols.values() if s.kind.value == "method"]
         with_sig = [m for m in methods if m.signature]
         print(f"\n  Methods: {len(methods)}, with signature: {len(with_sig)}")
         if methods:

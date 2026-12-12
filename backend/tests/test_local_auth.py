@@ -64,11 +64,10 @@ async def client():
 @pytest.mark.asyncio
 async def test_signup_success(client):
     """Test successful user registration."""
-    resp = await client.post("/auth/signup", json={
-        "email": "alice@example.com",
-        "password": "secret123",
-        "name": "Alice"
-    })
+    resp = await client.post(
+        "/auth/signup",
+        json={"email": "alice@example.com", "password": "secret123", "name": "Alice"},
+    )
     assert resp.status_code == 200
     data = resp.json()
     assert "access_token" in data
@@ -93,10 +92,9 @@ async def test_signup_duplicate_email(client):
 @pytest.mark.asyncio
 async def test_signup_short_password(client):
     """Test that short passwords are rejected."""
-    resp = await client.post("/auth/signup", json={
-        "email": "short@example.com",
-        "password": "12345"
-    })
+    resp = await client.post(
+        "/auth/signup", json={"email": "short@example.com", "password": "12345"}
+    )
     assert resp.status_code == 422
     assert "at least 6" in resp.json()["detail"]
 
@@ -117,17 +115,14 @@ async def test_signup_missing_fields(client):
 async def test_login_success(client):
     """Test successful login after signup."""
     # First signup
-    await client.post("/auth/signup", json={
-        "email": "carol@example.com",
-        "password": "mypass99",
-        "name": "Carol"
-    })
+    await client.post(
+        "/auth/signup", json={"email": "carol@example.com", "password": "mypass99", "name": "Carol"}
+    )
 
     # Then login
-    resp = await client.post("/auth/login", json={
-        "email": "carol@example.com",
-        "password": "mypass99"
-    })
+    resp = await client.post(
+        "/auth/login", json={"email": "carol@example.com", "password": "mypass99"}
+    )
     assert resp.status_code == 200
     data = resp.json()
     assert "access_token" in data
@@ -138,15 +133,11 @@ async def test_login_success(client):
 @pytest.mark.asyncio
 async def test_login_wrong_password(client):
     """Test login with wrong password."""
-    await client.post("/auth/signup", json={
-        "email": "dave@example.com",
-        "password": "correct123"
-    })
+    await client.post("/auth/signup", json={"email": "dave@example.com", "password": "correct123"})
 
-    resp = await client.post("/auth/login", json={
-        "email": "dave@example.com",
-        "password": "wrong999"
-    })
+    resp = await client.post(
+        "/auth/login", json={"email": "dave@example.com", "password": "wrong999"}
+    )
     assert resp.status_code == 401
     assert "Invalid" in resp.json()["detail"]
 
@@ -154,10 +145,9 @@ async def test_login_wrong_password(client):
 @pytest.mark.asyncio
 async def test_login_nonexistent_user(client):
     """Test login with non-existent email."""
-    resp = await client.post("/auth/login", json={
-        "email": "nobody@example.com",
-        "password": "anything"
-    })
+    resp = await client.post(
+        "/auth/login", json={"email": "nobody@example.com", "password": "anything"}
+    )
     assert resp.status_code == 401
 
 
@@ -170,11 +160,9 @@ async def test_login_nonexistent_user(client):
 async def test_me_with_token(client):
     """Test /auth/me returns user info when authenticated."""
     # Signup
-    resp = await client.post("/auth/signup", json={
-        "email": "eve@example.com",
-        "password": "secure456",
-        "name": "Eve"
-    })
+    resp = await client.post(
+        "/auth/signup", json={"email": "eve@example.com", "password": "secure456", "name": "Eve"}
+    )
     token = resp.json()["access_token"]
 
     # Get /me
@@ -197,15 +185,11 @@ async def test_me_without_token(client):
 @pytest.mark.asyncio
 async def test_case_insensitive_email(client):
     """Test that email matching is case-insensitive."""
-    await client.post("/auth/signup", json={
-        "email": "Frank@Example.COM",
-        "password": "pass1234"
-    })
+    await client.post("/auth/signup", json={"email": "Frank@Example.COM", "password": "pass1234"})
 
-    resp = await client.post("/auth/login", json={
-        "email": "frank@example.com",
-        "password": "pass1234"
-    })
+    resp = await client.post(
+        "/auth/login", json={"email": "frank@example.com", "password": "pass1234"}
+    )
     assert resp.status_code == 200
 
 

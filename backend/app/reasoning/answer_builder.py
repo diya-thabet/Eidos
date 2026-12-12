@@ -71,9 +71,7 @@ def _build_human_explanation(question: Question, context: RetrievalContext) -> s
     symbols = context.symbols
     fq_names = [str(s.get("fq_name", "")) for s in symbols]
     names = [str(s.get("name", "")) for s in symbols]
-    namespaces = sorted(
-        {str(s.get("namespace", "")) for s in symbols if s.get("namespace")}
-    )
+    namespaces = sorted({str(s.get("namespace", "")) for s in symbols if s.get("namespace")})
     package_text = " ".join(fq_names + namespaces).lower()
 
     intro = _infer_project_intro(package_text, names, context)
@@ -241,8 +239,7 @@ def _build_deterministic_answer(question: Question, context: RetrievalContext) -
         )
         if namespaces:
             parts.append(
-                "**Main modules/namespaces**: "
-                + ", ".join(f"`{n}`" for n in namespaces[:10])
+                "**Main modules/namespaces**: " + ", ".join(f"`{n}`" for n in namespaces[:10])
             )
 
     # Include symbol information

@@ -114,7 +114,6 @@ SAMPLE_COVERAGE = {
 
 
 class TestCoverageParser:
-
     def test_parses_totals(self):
         result = parse_coverage_json(SAMPLE_COVERAGE)
         assert result.overall_percent == 75.0
@@ -163,7 +162,9 @@ class TestCoverageParser:
     def test_empty_files_dict(self):
         data = {
             "totals": {
-                "covered_lines": 0, "num_statements": 0, "percent_covered": 0.0,
+                "covered_lines": 0,
+                "num_statements": 0,
+                "percent_covered": 0.0,
             },
             "files": {},
         }
@@ -191,7 +192,8 @@ class TestCoverageParser:
     def test_percent_rounded(self):
         data = {
             "totals": {
-                "covered_lines": 1, "num_statements": 3,
+                "covered_lines": 1,
+                "num_statements": 3,
                 "percent_covered": 33.333333,
                 "missing_lines": 2,
             },
@@ -202,7 +204,6 @@ class TestCoverageParser:
 
 
 class TestCoverageGrade:
-
     def test_a_grade(self):
         assert coverage_grade(95.0) == "A"
         assert coverage_grade(90.0) == "A"
@@ -235,14 +236,24 @@ async def setup_db():
     await create_tables()
     async for db in override_get_db():
         db.add(Repo(id="r1", name="demo", url="https://example.com"))
-        db.add(RepoSnapshot(
-            id="s1", repo_id="r1", commit_sha="abc",
-            status=SnapshotStatus.completed, file_count=3,
-        ))
-        db.add(RepoSnapshot(
-            id="s2", repo_id="r1", commit_sha="def",
-            status=SnapshotStatus.completed, file_count=3,
-        ))
+        db.add(
+            RepoSnapshot(
+                id="s1",
+                repo_id="r1",
+                commit_sha="abc",
+                status=SnapshotStatus.completed,
+                file_count=3,
+            )
+        )
+        db.add(
+            RepoSnapshot(
+                id="s2",
+                repo_id="r1",
+                commit_sha="def",
+                status=SnapshotStatus.completed,
+                file_count=3,
+            )
+        )
         await db.commit()
     yield
     await drop_tables()
@@ -252,9 +263,7 @@ async def setup_db():
 async def client():
     with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
         transport = ASGITransport(app=app)
-        async with AsyncClient(
-            transport=transport, base_url="http://test"
-        ) as ac:
+        async with AsyncClient(transport=transport, base_url="http://test") as ac:
             yield ac
 
 
@@ -264,7 +273,6 @@ async def client():
 
 
 class TestUploadCoverage:
-
     @pytest.mark.asyncio
     async def test_upload_success(self, client):
         resp = await client.post(
@@ -285,22 +293,29 @@ class TestUploadCoverage:
         )
         data = resp.json()
         for field in [
-            "snapshot_id", "overall_percent", "branch_percent",
-            "grade", "covered_lines", "missing_lines",
-            "file_count", "uploaded_at",
+            "snapshot_id",
+            "overall_percent",
+            "branch_percent",
+            "grade",
+            "covered_lines",
+            "missing_lines",
+            "file_count",
+            "uploaded_at",
         ]:
             assert field in data
 
     @pytest.mark.asyncio
     async def test_upload_replaces_existing(self, client):
         await client.post(
-            "/repos/r1/snapshots/s1/coverage", json=SAMPLE_COVERAGE,
+            "/repos/r1/snapshots/s1/coverage",
+            json=SAMPLE_COVERAGE,
         )
         # Upload modified version
         modified = dict(SAMPLE_COVERAGE)
         modified["totals"] = {**SAMPLE_COVERAGE["totals"], "percent_covered": 90.0}
         resp = await client.post(
-            "/repos/r1/snapshots/s1/coverage", json=modified,
+            "/repos/r1/snapshots/s1/coverage",
+            json=modified,
         )
         assert resp.status_code == 201
         assert resp.json()["overall_percent"] == 90.0
@@ -332,7 +347,6 @@ class TestUploadCoverage:
 
 
 class TestGetCoverage:
-
     @pytest.mark.asyncio
     async def test_get_returns_404_when_no_report(self, client):
         resp = await client.get("/repos/r1/snapshots/s1/coverage")
@@ -341,7 +355,8 @@ class TestGetCoverage:
     @pytest.mark.asyncio
     async def test_get_returns_uploaded_data(self, client):
         await client.post(
-            "/repos/r1/snapshots/s1/coverage", json=SAMPLE_COVERAGE,
+            "/repos/r1/snapshots/s1/coverage",
+            json=SAMPLE_COVERAGE,
         )
         resp = await client.get("/repos/r1/snapshots/s1/coverage")
         assert resp.status_code == 200
@@ -353,7 +368,8 @@ class TestGetCoverage:
     @pytest.mark.asyncio
     async def test_get_files_sorted_by_lowest(self, client):
         await client.post(
-            "/repos/r1/snapshots/s1/coverage", json=SAMPLE_COVERAGE,
+            "/repos/r1/snapshots/s1/coverage",
+            json=SAMPLE_COVERAGE,
         )
         resp = await client.get("/repos/r1/snapshots/s1/coverage")
         files = resp.json()["files"]
@@ -363,7 +379,8 @@ class TestGetCoverage:
     @pytest.mark.asyncio
     async def test_get_without_files(self, client):
         await client.post(
-            "/repos/r1/snapshots/s1/coverage", json=SAMPLE_COVERAGE,
+            "/repos/r1/snapshots/s1/coverage",
+            json=SAMPLE_COVERAGE,
         )
         resp = await client.get(
             "/repos/r1/snapshots/s1/coverage?include_files=false",
@@ -375,7 +392,8 @@ class TestGetCoverage:
     @pytest.mark.asyncio
     async def test_get_filter_by_min_percent(self, client):
         await client.post(
-            "/repos/r1/snapshots/s1/coverage", json=SAMPLE_COVERAGE,
+            "/repos/r1/snapshots/s1/coverage",
+            json=SAMPLE_COVERAGE,
         )
         resp = await client.get(
             "/repos/r1/snapshots/s1/coverage?min_percent=50",
@@ -388,7 +406,8 @@ class TestGetCoverage:
     @pytest.mark.asyncio
     async def test_get_grade_in_response(self, client):
         await client.post(
-            "/repos/r1/snapshots/s1/coverage", json=SAMPLE_COVERAGE,
+            "/repos/r1/snapshots/s1/coverage",
+            json=SAMPLE_COVERAGE,
         )
         resp = await client.get("/repos/r1/snapshots/s1/coverage")
         assert resp.json()["grade"] == "C"  # 75% = C
@@ -400,11 +419,11 @@ class TestGetCoverage:
 
 
 class TestDeleteCoverage:
-
     @pytest.mark.asyncio
     async def test_delete_success(self, client):
         await client.post(
-            "/repos/r1/snapshots/s1/coverage", json=SAMPLE_COVERAGE,
+            "/repos/r1/snapshots/s1/coverage",
+            json=SAMPLE_COVERAGE,
         )
         resp = await client.delete("/repos/r1/snapshots/s1/coverage")
         assert resp.status_code == 204
@@ -424,7 +443,6 @@ class TestDeleteCoverage:
 
 
 class TestCoverageHistory:
-
     @pytest.mark.asyncio
     async def test_history_empty(self, client):
         resp = await client.get("/repos/r1/coverage/history")
@@ -434,7 +452,8 @@ class TestCoverageHistory:
     @pytest.mark.asyncio
     async def test_history_one_snapshot(self, client):
         await client.post(
-            "/repos/r1/snapshots/s1/coverage", json=SAMPLE_COVERAGE,
+            "/repos/r1/snapshots/s1/coverage",
+            json=SAMPLE_COVERAGE,
         )
         resp = await client.get("/repos/r1/coverage/history")
         assert len(resp.json()) == 1
@@ -442,14 +461,17 @@ class TestCoverageHistory:
     @pytest.mark.asyncio
     async def test_history_two_snapshots(self, client):
         await client.post(
-            "/repos/r1/snapshots/s1/coverage", json=SAMPLE_COVERAGE,
+            "/repos/r1/snapshots/s1/coverage",
+            json=SAMPLE_COVERAGE,
         )
         modified = dict(SAMPLE_COVERAGE)
         modified["totals"] = {
-            **SAMPLE_COVERAGE["totals"], "percent_covered": 88.0,
+            **SAMPLE_COVERAGE["totals"],
+            "percent_covered": 88.0,
         }
         await client.post(
-            "/repos/r1/snapshots/s2/coverage", json=modified,
+            "/repos/r1/snapshots/s2/coverage",
+            json=modified,
         )
         resp = await client.get("/repos/r1/coverage/history")
         assert len(resp.json()) == 2
@@ -457,22 +479,29 @@ class TestCoverageHistory:
     @pytest.mark.asyncio
     async def test_history_summary_fields(self, client):
         await client.post(
-            "/repos/r1/snapshots/s1/coverage", json=SAMPLE_COVERAGE,
+            "/repos/r1/snapshots/s1/coverage",
+            json=SAMPLE_COVERAGE,
         )
         item = (await client.get("/repos/r1/coverage/history")).json()[0]
         for field in [
-            "snapshot_id", "overall_percent", "grade",
-            "covered_lines", "file_count", "uploaded_at",
+            "snapshot_id",
+            "overall_percent",
+            "grade",
+            "covered_lines",
+            "file_count",
+            "uploaded_at",
         ]:
             assert field in item
 
     @pytest.mark.asyncio
     async def test_history_limit(self, client):
         await client.post(
-            "/repos/r1/snapshots/s1/coverage", json=SAMPLE_COVERAGE,
+            "/repos/r1/snapshots/s1/coverage",
+            json=SAMPLE_COVERAGE,
         )
         await client.post(
-            "/repos/r1/snapshots/s2/coverage", json=SAMPLE_COVERAGE,
+            "/repos/r1/snapshots/s2/coverage",
+            json=SAMPLE_COVERAGE,
         )
         resp = await client.get("/repos/r1/coverage/history?limit=1")
         assert len(resp.json()) == 1
@@ -484,11 +513,11 @@ class TestCoverageHistory:
 
 
 class TestCascadingDelete:
-
     @pytest.mark.asyncio
     async def test_snapshot_delete_cascades_to_coverage(self, client):
         await client.post(
-            "/repos/r1/snapshots/s1/coverage", json=SAMPLE_COVERAGE,
+            "/repos/r1/snapshots/s1/coverage",
+            json=SAMPLE_COVERAGE,
         )
         # Verify exists via API
         resp = await client.get("/repos/r1/snapshots/s1/coverage")

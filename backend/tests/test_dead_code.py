@@ -43,22 +43,27 @@ app.dependency_overrides[get_db] = override_get_db
 # -----------------------------------------------------------------------
 
 
-def _sym(name: str, kind: SymbolKind = SymbolKind.METHOD,
-         ns: str = "app", parent: str | None = None,
-         mods: str = "public") -> SymbolInfo:
+def _sym(
+    name: str,
+    kind: SymbolKind = SymbolKind.METHOD,
+    ns: str = "app",
+    parent: str | None = None,
+    mods: str = "public",
+) -> SymbolInfo:
     return SymbolInfo(
-        name=name, kind=kind,
+        name=name,
+        kind=kind,
         fq_name=f"{ns}.{name}",
         file_path=f"{ns}/{name}.py",
-        start_line=1, end_line=10,
+        start_line=1,
+        end_line=10,
         namespace=ns,
         parent_fq_name=parent,
         modifiers=[mods] if mods else [],
     )
 
 
-def _edge(src: str, tgt: str,
-          etype: EdgeType = EdgeType.CALLS) -> EdgeInfo:
+def _edge(src: str, tgt: str, etype: EdgeType = EdgeType.CALLS) -> EdgeInfo:
     return EdgeInfo(
         source_fq_name=src,
         target_fq_name=tgt,
@@ -68,8 +73,7 @@ def _edge(src: str, tgt: str,
     )
 
 
-def _graph(symbols: list[SymbolInfo],
-           edges: list[EdgeInfo] | None = None) -> CodeGraph:
+def _graph(symbols: list[SymbolInfo], edges: list[EdgeInfo] | None = None) -> CodeGraph:
     g = CodeGraph()
     for s in symbols:
         g.symbols[s.fq_name] = s
@@ -85,7 +89,6 @@ def _graph(symbols: list[SymbolInfo],
 
 
 class TestReachability:
-
     def test_single_entry_point(self):
         """main -> helper: both reachable."""
         syms = [
@@ -112,8 +115,7 @@ class TestReachability:
 
     def test_chain_reachability(self):
         """main -> a -> b -> c: all reachable."""
-        syms = [_sym("main"), _sym("a", mods=""), _sym("b", mods=""),
-                _sym("c", mods="")]
+        syms = [_sym("main"), _sym("a", mods=""), _sym("b", mods=""), _sym("c", mods="")]
         edges = [
             _edge("app.main", "app.a"),
             _edge("app.a", "app.b"),
@@ -179,12 +181,10 @@ class TestReachability:
 
 
 class TestUnreachableClasses:
-
     def test_orphan_class_detected(self):
         """Inner class with no references is unreachable."""
         main = _sym("main")
-        inner = _sym("OrphanHelper", kind=SymbolKind.CLASS,
-                     mods="private", ns="orphan")
+        inner = _sym("OrphanHelper", kind=SymbolKind.CLASS, mods="private", ns="orphan")
         g = _graph([main, inner])
         report = analyze_dead_code(g)
         # Top-level classes with 'public' are roots, but this is private
@@ -198,7 +198,6 @@ class TestUnreachableClasses:
 
 
 class TestDeadModules:
-
     def test_dead_module(self):
         """Module where no symbol is reachable."""
         main = _sym("main", ns="core")
@@ -225,7 +224,6 @@ class TestDeadModules:
 
 
 class TestDeadImports:
-
     def test_dead_import_detected(self):
         """Import of an unreachable symbol is a dead import."""
         main = _sym("main")
@@ -259,7 +257,6 @@ class TestDeadImports:
 
 
 class TestDeadCodeHealthRules:
-
     def _run_rule(self, rule_cls, symbols, edges=None):
         g = _graph(symbols, edges)
         return rule_cls().check(g, HealthConfig())
@@ -268,6 +265,7 @@ class TestDeadCodeHealthRules:
         from app.analysis.health_rules.dead_code import (
             UnreachableFunctionRule,
         )
+
         findings = self._run_rule(
             UnreachableFunctionRule,
             [_sym("main"), _sym("dead_func", mods="private")],
@@ -278,6 +276,7 @@ class TestDeadCodeHealthRules:
         from app.analysis.health_rules.dead_code import (
             UnreachableFunctionRule,
         )
+
         findings = self._run_rule(
             UnreachableFunctionRule,
             [_sym("main"), _sym("helper", mods="private")],
@@ -290,18 +289,19 @@ class TestDeadCodeHealthRules:
         from app.analysis.health_rules.dead_code import (
             UnreachableClassRule,
         )
+
         findings = self._run_rule(
             UnreachableClassRule,
             [
                 _sym("main"),
-                _sym("Dead", kind=SymbolKind.CLASS,
-                     mods="private", ns="dead"),
+                _sym("Dead", kind=SymbolKind.CLASS, mods="private", ns="dead"),
             ],
         )
         assert any(f.rule_id == "DC002" for f in findings)
 
     def test_dc003_dead_module(self):
         from app.analysis.health_rules.dead_code import DeadModuleRule
+
         findings = self._run_rule(
             DeadModuleRule,
             [
@@ -314,6 +314,7 @@ class TestDeadCodeHealthRules:
 
     def test_dc004_dead_import(self):
         from app.analysis.health_rules.dead_code import DeadImportRule
+
         findings = self._run_rule(
             DeadImportRule,
             [_sym("main"), _sym("unused", mods="private")],
@@ -328,44 +329,72 @@ class TestDeadCodeHealthRules:
 
 
 class TestDeadCodeAPI:
-
     @pytest_asyncio.fixture(autouse=True)
     async def setup(self):
         await drop_tables()
         await create_tables()
         async for db in override_get_db():
             db.add(Repo(id="r1", name="demo", url="https://example.com"))
-            db.add(RepoSnapshot(
-                id="s1", repo_id="r1", commit_sha="abc",
-                status=SnapshotStatus.completed, file_count=2,
-            ))
+            db.add(
+                RepoSnapshot(
+                    id="s1",
+                    repo_id="r1",
+                    commit_sha="abc",
+                    status=SnapshotStatus.completed,
+                    file_count=2,
+                )
+            )
             # Create a graph: main -> helper, orphan is disconnected
-            db.add(Symbol(
-                snapshot_id="s1", name="main", kind="method",
-                fq_name="app.main", file_path="app/main.py",
-                start_line=1, end_line=10, namespace="app",
-                modifiers="public",
-            ))
-            db.add(Symbol(
-                snapshot_id="s1", name="helper", kind="method",
-                fq_name="app.helper", file_path="app/helper.py",
-                start_line=1, end_line=5, namespace="app",
-                modifiers="private",
-            ))
-            db.add(Symbol(
-                snapshot_id="s1", name="orphan", kind="method",
-                fq_name="dead.orphan", file_path="dead/orphan.py",
-                start_line=1, end_line=5, namespace="dead",
-                modifiers="private",
-            ))
+            db.add(
+                Symbol(
+                    snapshot_id="s1",
+                    name="main",
+                    kind="method",
+                    fq_name="app.main",
+                    file_path="app/main.py",
+                    start_line=1,
+                    end_line=10,
+                    namespace="app",
+                    modifiers="public",
+                )
+            )
+            db.add(
+                Symbol(
+                    snapshot_id="s1",
+                    name="helper",
+                    kind="method",
+                    fq_name="app.helper",
+                    file_path="app/helper.py",
+                    start_line=1,
+                    end_line=5,
+                    namespace="app",
+                    modifiers="private",
+                )
+            )
+            db.add(
+                Symbol(
+                    snapshot_id="s1",
+                    name="orphan",
+                    kind="method",
+                    fq_name="dead.orphan",
+                    file_path="dead/orphan.py",
+                    start_line=1,
+                    end_line=5,
+                    namespace="dead",
+                    modifiers="private",
+                )
+            )
             # main calls helper
-            db.add(Edge(
-                snapshot_id="s1",
-                source_fq_name="app.main",
-                target_fq_name="app.helper",
-                edge_type="calls",
-                file_path="app/main.py", line=5,
-            ))
+            db.add(
+                Edge(
+                    snapshot_id="s1",
+                    source_fq_name="app.main",
+                    target_fq_name="app.helper",
+                    edge_type="calls",
+                    file_path="app/main.py",
+                    line=5,
+                )
+            )
             await db.commit()
         yield
         await drop_tables()
@@ -374,9 +403,7 @@ class TestDeadCodeAPI:
     async def client(self):
         with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
             transport = ASGITransport(app=app)
-            async with AsyncClient(
-                transport=transport, base_url="http://test"
-            ) as ac:
+            async with AsyncClient(transport=transport, base_url="http://test") as ac:
                 yield ac
 
     @pytest.mark.asyncio
@@ -424,10 +451,15 @@ class TestDeadCodeAPI:
     @pytest.mark.asyncio
     async def test_empty_snapshot(self, client):
         async for db in override_get_db():
-            db.add(RepoSnapshot(
-                id="s2", repo_id="r1", commit_sha="def",
-                status=SnapshotStatus.completed, file_count=0,
-            ))
+            db.add(
+                RepoSnapshot(
+                    id="s2",
+                    repo_id="r1",
+                    commit_sha="def",
+                    status=SnapshotStatus.completed,
+                    file_count=0,
+                )
+            )
             await db.commit()
         resp = await client.get("/repos/r1/snapshots/s2/dead-code")
         assert resp.status_code == 200
@@ -442,7 +474,6 @@ class TestDeadCodeAPI:
 
 
 class TestDeadCodeEdgeCases:
-
     def test_empty_graph(self):
         g = _graph([])
         report = analyze_dead_code(g)
@@ -476,7 +507,7 @@ class TestDeadCodeEdgeCases:
             _edge("app.main", "app.f0"),
         ]
         for i in range(999):
-            edges.append(_edge(f"app.f{i}", f"app.f{i+1}"))
+            edges.append(_edge(f"app.f{i}", f"app.f{i + 1}"))
         g = _graph(syms, edges)
         report = analyze_dead_code(g)
         assert report.reachable_count >= 1001

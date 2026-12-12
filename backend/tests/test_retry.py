@@ -57,9 +57,7 @@ class TestRetryWithBackoff:
             raise RuntimeError("permanent error")
 
         with pytest.raises(RuntimeError, match="permanent error"):
-            await retry_with_backoff(
-                always_fail, max_retries=2, base_delay=0.01, task_name="test"
-            )
+            await retry_with_backoff(always_fail, max_retries=2, base_delay=0.01, task_name="test")
 
     @pytest.mark.asyncio
     async def test_total_attempts_is_retries_plus_one(self):
@@ -71,9 +69,7 @@ class TestRetryWithBackoff:
             raise ValueError("fail")
 
         with pytest.raises(ValueError):
-            await retry_with_backoff(
-                always_fail, max_retries=3, base_delay=0.01, task_name="test"
-            )
+            await retry_with_backoff(always_fail, max_retries=3, base_delay=0.01, task_name="test")
         assert call_count == 4  # 1 initial + 3 retries
 
     @pytest.mark.asyncio
@@ -88,9 +84,7 @@ class TestRetryWithBackoff:
             return "ok"
 
         start = time.perf_counter()
-        await retry_with_backoff(
-            fail_once, max_retries=1, base_delay=0.1, task_name="test"
-        )
+        await retry_with_backoff(fail_once, max_retries=1, base_delay=0.1, task_name="test")
         elapsed = time.perf_counter() - start
         assert elapsed >= 0.08  # At least ~0.1s delay
 

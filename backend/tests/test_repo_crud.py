@@ -31,9 +31,7 @@ async def _seed() -> str:
             default_branch="main",
         )
         db.add(repo)
-        snap = RepoSnapshot(
-            id="s-crud", repo_id="r-crud", status=SnapshotStatus.completed
-        )
+        snap = RepoSnapshot(id="s-crud", repo_id="r-crud", status=SnapshotStatus.completed)
         db.add(snap)
         await db.commit()
     return "r-crud"

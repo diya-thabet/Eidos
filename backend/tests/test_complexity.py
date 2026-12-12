@@ -39,6 +39,7 @@ app.dependency_overrides[get_db] = override_get_db
 # Helpers: parse a code snippet and find the first function node
 # -----------------------------------------------------------------------
 
+
 def _parse_and_find_func(code: str, language: Language, func_node_types: set[str]):
     """Parse code, return the first function-like AST node."""
     parser = Parser(language)
@@ -468,7 +469,8 @@ class TestPipelineEnrichment:
         graph = analyze_snapshot_files(tmp_path, records)
 
         methods = {
-            s.name: s for s in graph.symbols.values()
+            s.name: s
+            for s in graph.symbols.values()
             if s.kind in (SymbolKind.METHOD, SymbolKind.CONSTRUCTOR)
         }
 
@@ -500,7 +502,8 @@ class TestPipelineEnrichment:
         graph = analyze_snapshot_files(tmp_path, records)
 
         methods = {
-            s.name: s for s in graph.symbols.values()
+            s.name: s
+            for s in graph.symbols.values()
             if s.kind in (SymbolKind.METHOD, SymbolKind.CONSTRUCTOR)
         }
         if "complex" in methods:
@@ -525,7 +528,8 @@ class TestPipelineEnrichment:
         records = self._make_temp_repo(tmp_path, "main.go", code, "go")
         graph = analyze_snapshot_files(tmp_path, records)
         methods = {
-            s.name: s for s in graph.symbols.values()
+            s.name: s
+            for s in graph.symbols.values()
             if s.kind in (SymbolKind.METHOD, SymbolKind.CONSTRUCTOR)
         }
         if "handler" in methods:
@@ -545,7 +549,8 @@ class TestPipelineEnrichment:
         records = self._make_temp_repo(tmp_path, "lib.rs", code, "rust")
         graph = analyze_snapshot_files(tmp_path, records)
         methods = {
-            s.name: s for s in graph.symbols.values()
+            s.name: s
+            for s in graph.symbols.values()
             if s.kind in (SymbolKind.METHOD, SymbolKind.CONSTRUCTOR)
         }
         if "process" in methods:
@@ -563,7 +568,8 @@ class TestPipelineEnrichment:
         records = self._make_temp_repo(tmp_path, "util.c", code, "c")
         graph = analyze_snapshot_files(tmp_path, records)
         methods = {
-            s.name: s for s in graph.symbols.values()
+            s.name: s
+            for s in graph.symbols.values()
             if s.kind in (SymbolKind.METHOD, SymbolKind.CONSTRUCTOR)
         }
         if "abs_val" in methods:
@@ -583,7 +589,8 @@ class TestPipelineEnrichment:
         records = self._make_temp_repo(tmp_path, "util.cpp", code, "cpp")
         graph = analyze_snapshot_files(tmp_path, records)
         methods = {
-            s.name: s for s in graph.symbols.values()
+            s.name: s
+            for s in graph.symbols.values()
             if s.kind in (SymbolKind.METHOD, SymbolKind.CONSTRUCTOR)
         }
         if "compute" in methods:
@@ -605,7 +612,8 @@ class TestPipelineEnrichment:
         records = self._make_temp_repo(tmp_path, "Util.cs", code, "csharp")
         graph = analyze_snapshot_files(tmp_path, records)
         methods = {
-            s.name: s for s in graph.symbols.values()
+            s.name: s
+            for s in graph.symbols.values()
             if s.kind in (SymbolKind.METHOD, SymbolKind.CONSTRUCTOR)
         }
         if "Calc" in methods:
@@ -625,7 +633,8 @@ class TestPipelineEnrichment:
         records = self._make_temp_repo(tmp_path, "util.ts", code, "typescript")
         graph = analyze_snapshot_files(tmp_path, records)
         methods = {
-            s.name: s for s in graph.symbols.values()
+            s.name: s
+            for s in graph.symbols.values()
             if s.kind in (SymbolKind.METHOD, SymbolKind.CONSTRUCTOR)
         }
         if "check" in methods:
@@ -643,6 +652,7 @@ class TestComplexityHealthRules:
     def _build_graph_with_cc(self, cc: int, cog: int):
         """Build a minimal CodeGraph with one symbol having given complexity."""
         from app.analysis.graph_builder import CodeGraph
+
         sym = SymbolInfo(
             name="complex_func",
             kind=SymbolKind.METHOD,
@@ -660,6 +670,7 @@ class TestComplexityHealthRules:
     def test_cx004_fires_at_16(self):
         from app.analysis.code_health import HealthConfig
         from app.analysis.health_rules.complexity import HighCyclomaticRule
+
         graph = self._build_graph_with_cc(16, 0)
         findings = HighCyclomaticRule().check(graph, HealthConfig())
         assert len(findings) == 1
@@ -668,6 +679,7 @@ class TestComplexityHealthRules:
     def test_cx004_does_not_fire_at_15(self):
         from app.analysis.code_health import HealthConfig
         from app.analysis.health_rules.complexity import HighCyclomaticRule
+
         graph = self._build_graph_with_cc(15, 0)
         findings = HighCyclomaticRule().check(graph, HealthConfig())
         assert len(findings) == 0
@@ -675,6 +687,7 @@ class TestComplexityHealthRules:
     def test_cx005_fires_at_31(self):
         from app.analysis.code_health import HealthConfig
         from app.analysis.health_rules.complexity import VeryHighCyclomaticRule
+
         graph = self._build_graph_with_cc(31, 0)
         findings = VeryHighCyclomaticRule().check(graph, HealthConfig())
         assert len(findings) == 1
@@ -684,6 +697,7 @@ class TestComplexityHealthRules:
     def test_cx005_does_not_fire_at_30(self):
         from app.analysis.code_health import HealthConfig
         from app.analysis.health_rules.complexity import VeryHighCyclomaticRule
+
         graph = self._build_graph_with_cc(30, 0)
         findings = VeryHighCyclomaticRule().check(graph, HealthConfig())
         assert len(findings) == 0
@@ -691,6 +705,7 @@ class TestComplexityHealthRules:
     def test_cx006_fires_at_21(self):
         from app.analysis.code_health import HealthConfig
         from app.analysis.health_rules.complexity import HighCognitiveRule
+
         graph = self._build_graph_with_cc(0, 21)
         findings = HighCognitiveRule().check(graph, HealthConfig())
         assert len(findings) == 1
@@ -699,6 +714,7 @@ class TestComplexityHealthRules:
     def test_cx006_does_not_fire_at_20(self):
         from app.analysis.code_health import HealthConfig
         from app.analysis.health_rules.complexity import HighCognitiveRule
+
         graph = self._build_graph_with_cc(0, 20)
         findings = HighCognitiveRule().check(graph, HealthConfig())
         assert len(findings) == 0
@@ -706,6 +722,7 @@ class TestComplexityHealthRules:
     def test_cx007_fires_at_41(self):
         from app.analysis.code_health import HealthConfig
         from app.analysis.health_rules.complexity import VeryHighCognitiveRule
+
         graph = self._build_graph_with_cc(0, 41)
         findings = VeryHighCognitiveRule().check(graph, HealthConfig())
         assert len(findings) == 1
@@ -715,6 +732,7 @@ class TestComplexityHealthRules:
     def test_cx008_fires_on_dense_code(self):
         from app.analysis.code_health import HealthConfig
         from app.analysis.health_rules.complexity import ComplexityPerLineRule
+
         sym = SymbolInfo(
             name="dense",
             kind=SymbolKind.METHOD,
@@ -726,6 +744,7 @@ class TestComplexityHealthRules:
             cognitive_complexity=0,
         )
         from app.analysis.graph_builder import CodeGraph
+
         graph = CodeGraph()
         graph.symbols[sym.fq_name] = sym
         findings = ComplexityPerLineRule().check(graph, HealthConfig())
@@ -735,6 +754,7 @@ class TestComplexityHealthRules:
     def test_cx008_does_not_fire_on_normal_code(self):
         from app.analysis.code_health import HealthConfig
         from app.analysis.health_rules.complexity import ComplexityPerLineRule
+
         sym = SymbolInfo(
             name="normal",
             kind=SymbolKind.METHOD,
@@ -746,6 +766,7 @@ class TestComplexityHealthRules:
             cognitive_complexity=0,
         )
         from app.analysis.graph_builder import CodeGraph
+
         graph = CodeGraph()
         graph.symbols[sym.fq_name] = sym
         findings = ComplexityPerLineRule().check(graph, HealthConfig())
@@ -766,10 +787,15 @@ class TestComplexityAPI:
         await create_tables()
         async for db in override_get_db():
             db.add(Repo(id="r1", name="demo", url="https://example.com"))
-            db.add(RepoSnapshot(
-                id="s1", repo_id="r1", commit_sha="abc",
-                status=SnapshotStatus.completed, file_count=1,
-            ))
+            db.add(
+                RepoSnapshot(
+                    id="s1",
+                    repo_id="r1",
+                    commit_sha="abc",
+                    status=SnapshotStatus.completed,
+                    file_count=1,
+                )
+            )
             # Add symbols with varying complexity
             for name, cc, cog in [
                 ("simple", 1, 0),
@@ -777,13 +803,19 @@ class TestComplexityAPI:
                 ("complex", 20, 30),
                 ("monster", 35, 50),
             ]:
-                db.add(Symbol(
-                    snapshot_id="s1", name=name, kind="method",
-                    fq_name=f"app.{name}", file_path="main.py",
-                    start_line=1, end_line=50,
-                    cyclomatic_complexity=cc,
-                    cognitive_complexity=cog,
-                ))
+                db.add(
+                    Symbol(
+                        snapshot_id="s1",
+                        name=name,
+                        kind="method",
+                        fq_name=f"app.{name}",
+                        file_path="main.py",
+                        start_line=1,
+                        end_line=50,
+                        cyclomatic_complexity=cc,
+                        cognitive_complexity=cog,
+                    )
+                )
             await db.commit()
         yield
         await drop_tables()
@@ -792,9 +824,7 @@ class TestComplexityAPI:
     async def client(self):
         with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
             transport = ASGITransport(app=app)
-            async with AsyncClient(
-                transport=transport, base_url="http://test"
-            ) as ac:
+            async with AsyncClient(transport=transport, base_url="http://test") as ac:
                 yield ac
 
     @pytest.mark.asyncio
@@ -824,9 +854,7 @@ class TestComplexityAPI:
 
     @pytest.mark.asyncio
     async def test_complexity_filter_min_cc(self, client):
-        resp = await client.get(
-            "/repos/r1/snapshots/s1/complexity", params={"min_cc": 10}
-        )
+        resp = await client.get("/repos/r1/snapshots/s1/complexity", params={"min_cc": 10})
         data = resp.json()
         assert data["total_functions"] == 2  # complex and monster only
         names = {i["name"] for i in data["items"]}
@@ -856,10 +884,15 @@ class TestComplexityAPI:
     @pytest.mark.asyncio
     async def test_complexity_empty_snapshot(self, client):
         async for db in override_get_db():
-            db.add(RepoSnapshot(
-                id="s2", repo_id="r1", commit_sha="def",
-                status=SnapshotStatus.completed, file_count=0,
-            ))
+            db.add(
+                RepoSnapshot(
+                    id="s2",
+                    repo_id="r1",
+                    commit_sha="def",
+                    status=SnapshotStatus.completed,
+                    file_count=0,
+                )
+            )
             await db.commit()
         resp = await client.get("/repos/r1/snapshots/s2/complexity")
         assert resp.status_code == 200
