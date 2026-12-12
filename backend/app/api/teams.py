@@ -9,6 +9,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth.access import ensure_repo_level
 from app.auth.dependencies import get_current_user
 from app.auth.scopes import require_scope
 from app.storage.database import get_db
@@ -379,6 +380,8 @@ async def grant_team_repo_access(
     repo = await db.get(Repo, body.repo_id)
     if repo is None:
         raise HTTPException(status_code=404, detail="Repo not found")
+    # Sharing a repo needs owner rights on it, not only admin rights on the team.
+    await ensure_repo_level(db, user, body.repo_id, RepoPermissionLevel.owner)
 
     # Upsert
     result = await db.execute(
