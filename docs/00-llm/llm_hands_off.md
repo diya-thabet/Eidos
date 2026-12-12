@@ -39,6 +39,8 @@ and questions about the code. FastAPI backend, Next.js frontend. Being brought u
 - CI installs the newest tool versions (nothing is pinned), so CI can fail where the local run passes.
 - Some files are not UTF-8 (`backend/.env.example`, archived docs). Edit them byte-safely.
 - Embeddings use an in-memory store by default, so they are lost on restart.
+- Changing `EIDOS_SECRET_KEY` makes stored tokens and LLM keys unreadable.
+- CodeScene has no pull request gate yet; run its safeguard by hand before committing.
 
 ## 5. Current state
 
@@ -56,6 +58,7 @@ The order is in [the backlog](../07-management/backlog.md).
 
 ### 2026-12-12: hygiene, access control, docs
 
-- Done: red `main` fixed; committed build output untracked; merge guard added; authorisation holes closed; docs tree.
+- Done: red `main` fixed, build output untracked and merge guard added (PR 2); authorisation holes closed (PR 3);
+  docs tree.
 - Verified: backend tests, ruff and mypy in CI; CodeScene safeguard passed on the access-control change.
 - Not done: formatting, CI gates, module moves, `frontend-lite` removal, hotspot refactoring.

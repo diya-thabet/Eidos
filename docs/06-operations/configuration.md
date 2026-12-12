@@ -20,5 +20,8 @@ Settings come from environment variables starting `EIDOS_`, or `backend/.env`. E
 | `EIDOS_DATABASE_URL` | PostgreSQL by default |
 | `EIDOS_IN_MEMORY_DB` | SQLite for local use and tests |
 
+Stored Git tokens and LLM provider keys are encrypted with a key derived from `EIDOS_SECRET_KEY`. After changing
+the key, re-enter them: the old ones can no longer be read.
+
 The sample Kubernetes files in `k8s/` do not turn sign-in on: do not expose that deployment as it is.
 Older run and deployment guides are in [the archive](../archive/QUICKSTART.md) and may be out of date.
