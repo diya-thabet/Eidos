@@ -8,8 +8,8 @@ object creation, static methods, abstract classes, multiple classes per file,
 empty files, edge cases.
 """
 
-from app.analysis.java_parser import JavaParser, parse_file
-from app.analysis.models import EdgeType, SymbolKind
+from eidos.analysis.java_parser import JavaParser, parse_file
+from eidos.analysis.models import EdgeType, SymbolKind
 
 
 def _parse(code: str, path: str = "Test.java"):
@@ -547,24 +547,24 @@ class TestJavaParserInterface:
 
 class TestParserRegistry:
     def test_java_registered(self):
-        from app.analysis.parser_registry import get_parser, supported_languages
+        from eidos.analysis.parser_registry import get_parser, supported_languages
 
         assert "java" in supported_languages()
         assert get_parser("java") is not None
 
     def test_csharp_still_registered(self):
-        from app.analysis.parser_registry import get_parser, supported_languages
+        from eidos.analysis.parser_registry import get_parser, supported_languages
 
         assert "csharp" in supported_languages()
         assert get_parser("csharp") is not None
 
     def test_unknown_returns_none(self):
-        from app.analysis.parser_registry import get_parser
+        from eidos.analysis.parser_registry import get_parser
 
         assert get_parser("cobol") is None
 
     def test_java_parser_matches(self):
-        from app.analysis.parser_registry import get_parser
+        from eidos.analysis.parser_registry import get_parser
 
         p = get_parser("java")
         assert p is not None
@@ -578,7 +578,7 @@ class TestParserRegistry:
 
 class TestPipelineIntegration:
     def test_analyze_java_files(self, tmp_path):
-        from app.analysis.pipeline import analyze_snapshot_files
+        from eidos.analysis.pipeline import analyze_snapshot_files
 
         java_file = tmp_path / "Foo.java"
         java_file.write_text(
@@ -590,7 +590,7 @@ class TestPipelineIntegration:
         assert "com.test.Foo.bar" in graph.symbols
 
     def test_mixed_java_csharp(self, tmp_path):
-        from app.analysis.pipeline import analyze_snapshot_files
+        from eidos.analysis.pipeline import analyze_snapshot_files
 
         java_file = tmp_path / "Foo.java"
         java_file.write_text("class JavaFoo { void go() {} }")
@@ -607,7 +607,7 @@ class TestPipelineIntegration:
         assert "CSharpBar" in graph.symbols
 
     def test_unsupported_language_skipped(self, tmp_path):
-        from app.analysis.pipeline import analyze_snapshot_files
+        from eidos.analysis.pipeline import analyze_snapshot_files
 
         f = tmp_path / "script.py"
         f.write_text("print('hello')")
@@ -616,7 +616,7 @@ class TestPipelineIntegration:
         assert len(graph.symbols) == 0
 
     def test_missing_file_skipped(self, tmp_path):
-        from app.analysis.pipeline import analyze_snapshot_files
+        from eidos.analysis.pipeline import analyze_snapshot_files
 
         records = [{"path": "Ghost.java", "language": "java"}]
         graph = analyze_snapshot_files(tmp_path, records)

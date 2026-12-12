@@ -6,8 +6,8 @@ error handling, changed conditions, new side effects, changed returns,
 concurrency, security, and edge cases.
 """
 
-from app.reviews.diff_parser import parse_unified_diff
-from app.reviews.heuristics import (
+from eidos.reviews.diff_parser import parse_unified_diff
+from eidos.reviews.heuristics import (
     detect_changed_condition,
     detect_changed_return,
     detect_concurrency_risk,
@@ -18,7 +18,7 @@ from app.reviews.heuristics import (
     detect_security_sensitive,
     run_all_heuristics,
 )
-from app.reviews.models import FindingCategory, Severity
+from eidos.reviews.models import FindingCategory, Severity
 
 
 def _make_diff(

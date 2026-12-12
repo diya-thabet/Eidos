@@ -16,10 +16,10 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from app.docgen.models import DocType
-from app.docgen.orchestrator import generate_all_docs, generate_single_doc
-from app.reasoning.llm_client import StubLLMClient
-from app.storage.models import (
+from eidos.docgen.models import DocType
+from eidos.docgen.orchestrator import generate_all_docs, generate_single_doc
+from eidos.reasoning.llm_client import StubLLMClient
+from eidos.storage.models import (
     Base,
     Edge,
     GeneratedDoc,

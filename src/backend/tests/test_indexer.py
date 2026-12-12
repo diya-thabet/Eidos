@@ -12,13 +12,13 @@ import pytest_asyncio
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from app.analysis.csharp_parser import parse_file
-from app.analysis.graph_builder import build_graph
-from app.indexing.embedder import HashEmbedder
-from app.indexing.indexer import run_indexing
-from app.indexing.summarizer import StubSummariser
-from app.indexing.vector_store import InMemoryVectorStore
-from app.storage.models import Base, Summary
+from eidos.analysis.csharp_parser import parse_file
+from eidos.analysis.graph_builder import build_graph
+from eidos.indexing.embedder import HashEmbedder
+from eidos.indexing.indexer import run_indexing
+from eidos.indexing.summarizer import StubSummariser
+from eidos.indexing.vector_store import InMemoryVectorStore
+from eidos.storage.models import Base, Summary
 
 TEST_DB_URL = "sqlite+aiosqlite://"
 _engine = create_async_engine(TEST_DB_URL, echo=False)
@@ -194,7 +194,7 @@ class TestRunIndexing:
             )
             await db.commit()
 
-        from app.indexing.indexer import COLLECTION_NAME
+        from eidos.indexing.indexer import COLLECTION_NAME
 
         assert vector_store.count(COLLECTION_NAME) == stats["vectors_stored"]
 
@@ -215,7 +215,7 @@ class TestRunIndexing:
             )
             await db.commit()
 
-        from app.indexing.indexer import COLLECTION_NAME
+        from eidos.indexing.indexer import COLLECTION_NAME
 
         query_vec = (await embedder.embed(["UserService"]))[0]
         results = await vector_store.search(COLLECTION_NAME, query_vec, limit=5)

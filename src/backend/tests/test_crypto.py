@@ -4,7 +4,7 @@ Tests for the crypto module (Fernet encryption).
 Covers: encrypt/decrypt, round-trip, invalid data, key derivation.
 """
 
-from app.auth.crypto import decrypt, encrypt
+from eidos.auth.crypto import decrypt, encrypt
 
 
 class TestEncryptDecrypt:

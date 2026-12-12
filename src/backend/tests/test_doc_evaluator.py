@@ -4,7 +4,7 @@ Tests for the document evaluator.
 Covers: completeness, symbol accuracy, staleness, coverage.
 """
 
-from app.guardrails.doc_evaluator import (
+from eidos.guardrails.doc_evaluator import (
     check_doc_completeness,
     check_doc_coverage,
     check_doc_staleness,

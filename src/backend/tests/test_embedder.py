@@ -7,7 +7,12 @@ OpenAI fallback, factory function.
 
 import pytest
 
-from app.indexing.embedder import DEFAULT_VECTOR_SIZE, HashEmbedder, OpenAIEmbedder, create_embedder
+from eidos.indexing.embedder import (
+    DEFAULT_VECTOR_SIZE,
+    HashEmbedder,
+    OpenAIEmbedder,
+    create_embedder,
+)
 
 
 class TestHashEmbedder:

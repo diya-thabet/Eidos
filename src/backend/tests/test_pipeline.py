@@ -10,8 +10,8 @@ import pytest_asyncio
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from app.analysis.pipeline import analyze_snapshot_files, persist_graph
-from app.storage.models import Base, Edge, Symbol
+from eidos.analysis.pipeline import analyze_snapshot_files, persist_graph
+from eidos.storage.models import Base, Edge, Symbol
 
 TEST_DB_URL = "sqlite+aiosqlite://"
 

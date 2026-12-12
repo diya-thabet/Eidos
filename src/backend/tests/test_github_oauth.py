@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from app.auth.github_oauth import (
+from eidos.auth.github_oauth import (
     GitHubUser,
     build_authorize_url,
     exchange_code,
@@ -19,7 +19,7 @@ from app.auth.github_oauth import (
 
 class TestBuildAuthorizeUrl:
     def test_contains_client_id(self):
-        with patch("app.auth.github_oauth.settings") as ms:
+        with patch("eidos.auth.github_oauth.settings") as ms:
             ms.github_client_id = "test-client-123"
             ms.github_redirect_uri = "http://localhost/callback"
             url = build_authorize_url("state-abc")
@@ -28,7 +28,7 @@ class TestBuildAuthorizeUrl:
         assert "github.com" in url
 
     def test_contains_scope(self):
-        with patch("app.auth.github_oauth.settings") as ms:
+        with patch("eidos.auth.github_oauth.settings") as ms:
             ms.github_client_id = "x"
             ms.github_redirect_uri = "http://localhost/cb"
             url = build_authorize_url("s1")
@@ -48,8 +48,8 @@ class TestExchangeCode:
         mock_client.post = AsyncMock(return_value=mock_resp)
 
         with (
-            patch("app.auth.github_oauth.settings") as ms,
-            patch("app.auth.github_oauth.httpx.AsyncClient", return_value=mock_client),
+            patch("eidos.auth.github_oauth.settings") as ms,
+            patch("eidos.auth.github_oauth.httpx.AsyncClient", return_value=mock_client),
         ):
             ms.github_client_id = "id"
             ms.github_client_secret = "secret"
@@ -69,8 +69,8 @@ class TestExchangeCode:
         mock_client.post = AsyncMock(return_value=mock_resp)
 
         with (
-            patch("app.auth.github_oauth.settings") as ms,
-            patch("app.auth.github_oauth.httpx.AsyncClient", return_value=mock_client),
+            patch("eidos.auth.github_oauth.settings") as ms,
+            patch("eidos.auth.github_oauth.httpx.AsyncClient", return_value=mock_client),
         ):
             ms.github_client_id = "id"
             ms.github_client_secret = "secret"
@@ -97,7 +97,7 @@ class TestFetchGithubUser:
         mock_client.get = AsyncMock(return_value=mock_resp)
 
         with patch(
-            "app.auth.github_oauth.httpx.AsyncClient",
+            "eidos.auth.github_oauth.httpx.AsyncClient",
             return_value=mock_client,
         ):
             user = await fetch_github_user("token-123")

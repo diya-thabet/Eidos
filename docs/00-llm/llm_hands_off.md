@@ -39,6 +39,8 @@ and questions about the code. FastAPI backend, Next.js frontend. Being brought u
 
 ## 4. Traps and environment notes
 
+- The Python package is `eidos` (renamed from `app` on 2026-12-12). `app` now only means the FastAPI object in
+  `eidos.main`. Test data still contains made-up `app.*` names: leave them.
 - Layout since 2026-12-12: code in `src/backend` and `src/frontend`, containers in `deploy/`. An editable install made
   before that points at the old folder: reinstall with `pip install -e ".[dev]"` in `src/backend`.
 - `pip list` on the owner's machine shows `eidos` installed from an old copy under OneDrive. Run tests from

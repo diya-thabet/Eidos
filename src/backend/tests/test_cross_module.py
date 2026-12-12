@@ -7,35 +7,35 @@ reviews, reasoning, and evaluation modules.
 
 import pytest
 
-from app.analysis.graph_builder import CodeGraph
-from app.analysis.models import EdgeInfo, EdgeType, FileAnalysis, SymbolInfo, SymbolKind
-from app.guardrails.answer_evaluator import (
+from eidos.analysis.graph_builder import CodeGraph
+from eidos.analysis.models import EdgeInfo, EdgeType, FileAnalysis, SymbolInfo, SymbolKind
+from eidos.guardrails.answer_evaluator import (
     check_citation_coverage,
     check_factual_grounding,
 )
-from app.guardrails.doc_evaluator import check_doc_symbol_accuracy
-from app.guardrails.models import EvalCategory, EvalCheck, EvalReport, EvalSeverity
-from app.guardrails.review_evaluator import (
+from eidos.guardrails.doc_evaluator import check_doc_symbol_accuracy
+from eidos.guardrails.models import EvalCategory, EvalCheck, EvalReport, EvalSeverity
+from eidos.guardrails.review_evaluator import (
     check_review_precision,
 )
-from app.guardrails.sanitizer import (
+from eidos.guardrails.sanitizer import (
     sanitize_input,
     sanitize_output,
 )
-from app.indexing.embedder import HashEmbedder
-from app.indexing.facts_extractor import (
+from eidos.indexing.embedder import HashEmbedder
+from eidos.indexing.facts_extractor import (
     extract_file_facts,
     extract_module_facts,
     extract_symbol_facts,
 )
-from app.indexing.vector_store import InMemoryVectorStore, VectorRecord
-from app.reasoning.question_router import (
+from eidos.indexing.vector_store import InMemoryVectorStore, VectorRecord
+from eidos.reasoning.question_router import (
     build_question,
     classify_question,
     extract_target_symbol,
 )
-from app.reviews.diff_parser import parse_unified_diff
-from app.reviews.heuristics import run_all_heuristics
+from eidos.reviews.diff_parser import parse_unified_diff
+from eidos.reviews.heuristics import run_all_heuristics
 
 # -------------------------------------------------------------------
 # Helper: build a realistic code graph via FileAnalysis
@@ -438,24 +438,24 @@ class TestQuestionRouterComplex:
 
 class TestCryptoEdgeCases:
     def test_special_characters(self):
-        from app.auth.crypto import decrypt, encrypt
+        from eidos.auth.crypto import decrypt, encrypt
 
         token = "ghp_abc!@#$%^&*()_+-={}[]|:;'<>,.?/"
         assert decrypt(encrypt(token)) == token
 
     def test_newlines(self):
-        from app.auth.crypto import decrypt, encrypt
+        from eidos.auth.crypto import decrypt, encrypt
 
         token = "line1\nline2\nline3"
         assert decrypt(encrypt(token)) == token
 
     def test_empty(self):
-        from app.auth.crypto import decrypt, encrypt
+        from eidos.auth.crypto import decrypt, encrypt
 
         assert decrypt(encrypt("")) == ""
 
     def test_very_long(self):
-        from app.auth.crypto import decrypt, encrypt
+        from eidos.auth.crypto import decrypt, encrypt
 
         token = "x" * 10000
         assert decrypt(encrypt(token)) == token
@@ -468,14 +468,14 @@ class TestCryptoEdgeCases:
 
 class TestTokenEdgeCases:
     def test_very_short_expiry(self):
-        from app.auth.token_service import create_access_token, decode_access_token
+        from eidos.auth.token_service import create_access_token, decode_access_token
 
         token = create_access_token("u1", expires_in=1)
         payload = decode_access_token(token)
         assert payload["exp"] - payload["iat"] == 1
 
     def test_different_users(self):
-        from app.auth.token_service import create_access_token, decode_access_token
+        from eidos.auth.token_service import create_access_token, decode_access_token
 
         t1 = create_access_token("alice")
         t2 = create_access_token("bob")

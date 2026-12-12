@@ -12,15 +12,15 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from app.analysis.incremental_health import (
+from eidos.analysis.incremental_health import (
     compute_fingerprint,
     compute_health_diff,
     copy_unchanged_findings,
     persist_findings,
 )
-from app.main import app
-from app.storage.database import get_db
-from app.storage.models import (
+from eidos.main import app
+from eidos.storage.database import get_db
+from eidos.storage.models import (
     Repo,
     RepoSnapshot,
     SnapshotStatus,
@@ -289,7 +289,7 @@ async def setup_db():
 
 @pytest_asyncio.fixture
 async def client():
-    with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
+    with patch("eidos.api.repos.run_ingestion", new_callable=AsyncMock):
         transport = ASGITransport(app=app)
         async with AsyncClient(transport=transport, base_url="http://test") as ac:
             yield ac

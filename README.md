@@ -17,7 +17,7 @@ cd src/backend
 pip install -e ".[dev]"
 
 # 3. Run API
-uvicorn app.main:app --reload
+uvicorn eidos.main:app --reload
 
 # 4. Run tests
 pytest -v
@@ -171,7 +171,7 @@ pytest -v
 
 ```
 src/backend/
-  app/
+  eidos/
     api/
       repos.py           # Repo CRUD + snapshot endpoints + file list + callers + notes
       analysis.py         # Symbols, edges, graph, overview, health, diagrams

@@ -14,10 +14,10 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from app.auth.scopes import SCOPES, has_scope, parse_scopes, validate_scopes
-from app.main import app
-from app.storage.database import get_db
-from app.storage.models import ApiKey, Repo, RepoSnapshot, SnapshotStatus, User, UserRole
+from eidos.auth.scopes import SCOPES, has_scope, parse_scopes, validate_scopes
+from eidos.main import app
+from eidos.storage.database import get_db
+from eidos.storage.models import ApiKey, Repo, RepoSnapshot, SnapshotStatus, User, UserRole
 from tests.conftest import create_tables, drop_tables, override_get_db
 
 app.dependency_overrides[get_db] = override_get_db
@@ -167,7 +167,7 @@ async def setup_db():
 
 @pytest_asyncio.fixture
 async def client():
-    with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
+    with patch("eidos.api.repos.run_ingestion", new_callable=AsyncMock):
         transport = ASGITransport(app=app)
         async with AsyncClient(transport=transport, base_url="http://test") as ac:
             yield ac
@@ -271,7 +271,7 @@ class TestScopeEnforcement:
 
         from fastapi import HTTPException
 
-        from app.auth.dependencies import _authenticate_api_key
+        from eidos.auth.dependencies import _authenticate_api_key
 
         request = MagicMock()
         request.state = MagicMock()
@@ -294,7 +294,7 @@ class TestScopeEnforcement:
 
         from sqlalchemy import select
 
-        from app.auth.dependencies import _authenticate_api_key
+        from eidos.auth.dependencies import _authenticate_api_key
 
         request = MagicMock()
         request.state = MagicMock()
@@ -327,7 +327,7 @@ class TestRequireScope:
         """Test the require_scope dependency directly."""
         from unittest.mock import MagicMock
 
-        from app.auth.scopes import require_scope
+        from eidos.auth.scopes import require_scope
 
         checker = require_scope("write:repos")
 
@@ -343,7 +343,7 @@ class TestRequireScope:
     async def test_scope_check_passes(self):
         from unittest.mock import MagicMock
 
-        from app.auth.scopes import require_scope
+        from eidos.auth.scopes import require_scope
 
         checker = require_scope("read:repos")
         request = MagicMock()
@@ -356,7 +356,7 @@ class TestRequireScope:
     async def test_jwt_user_gets_the_scopes_of_their_role(self):
         from unittest.mock import MagicMock
 
-        from app.auth.scopes import require_scope
+        from eidos.auth.scopes import require_scope
 
         checker = require_scope("admin:users")
         request = MagicMock(spec=["state"])

@@ -14,10 +14,10 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from app.core.config import settings
-from app.main import app
-from app.storage.database import get_db
-from app.storage.models import (
+from eidos.core.config import settings
+from eidos.main import app
+from eidos.storage.database import get_db
+from eidos.storage.models import (
     ApiKey,
     QualityGate,
     Repo,
@@ -89,7 +89,7 @@ def _key(uid: str, raw: str) -> ApiKey:
 
 @pytest_asyncio.fixture(autouse=True)
 async def world(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[None]:
-    from app.auth.permission_cache import permission_cache
+    from eidos.auth.permission_cache import permission_cache
 
     monkeypatch.setattr(settings, "auth_enabled", True)
     monkeypatch.setattr(settings, "rate_limit_enabled", False)
@@ -252,7 +252,7 @@ async def test_unsigned_webhooks_are_refused_without_a_secret(
 
 
 def test_startup_refuses_the_public_secret_key(monkeypatch: pytest.MonkeyPatch) -> None:
-    from app.core.config import Settings
+    from eidos.core.config import Settings
 
     monkeypatch.setattr(settings, "secret_key", Settings.model_fields["secret_key"].default)
     with pytest.raises(RuntimeError, match="EIDOS_SECRET_KEY"):

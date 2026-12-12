@@ -12,9 +12,9 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from app.main import app
-from app.storage.database import get_db
-from app.storage.models import LLMProvider
+from eidos.main import app
+from eidos.storage.database import get_db
+from eidos.storage.models import LLMProvider
 from tests.conftest import (
     create_tables,
     drop_tables,
@@ -35,7 +35,7 @@ async def setup_db():
 
 @pytest_asyncio.fixture
 async def client():
-    with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
+    with patch("eidos.api.repos.run_ingestion", new_callable=AsyncMock):
         transport = ASGITransport(app=app)
         async with AsyncClient(transport=transport, base_url="http://test") as ac:
             yield ac
@@ -411,7 +411,7 @@ class TestProviderConnectivity:
         async def _mock_get(*args, **kwargs):
             return mock_resp
 
-        with patch("app.api.llm_providers.httpx.AsyncClient") as mock_cls:
+        with patch("eidos.api.llm_providers.httpx.AsyncClient") as mock_cls:
             instance = AsyncMock()
             instance.get = _mock_get
             mock_cls.return_value.__aenter__ = AsyncMock(return_value=instance)
@@ -438,7 +438,7 @@ class TestProviderConnectivity:
 class TestLLMStatus:
     @pytest.mark.asyncio
     async def test_status_no_providers(self, client):
-        with patch("app.api.llm_providers.settings") as mock_settings:
+        with patch("eidos.api.llm_providers.settings") as mock_settings:
             mock_settings.llm_base_url = ""
             resp = await client.get("/admin/llm-providers/status")
             assert resp.status_code == 200
@@ -467,7 +467,7 @@ class TestLLMStatus:
 
     @pytest.mark.asyncio
     async def test_status_fallback_to_env(self, client):
-        with patch("app.api.llm_providers.settings") as mock_settings:
+        with patch("eidos.api.llm_providers.settings") as mock_settings:
             mock_settings.llm_base_url = "https://api.openai.com/v1"
             mock_settings.llm_model = "gpt-4o-mini"
             resp = await client.get("/admin/llm-providers/status")
@@ -485,10 +485,10 @@ class TestLLMStatus:
 class TestGetLLMConfigFromProvider:
     @pytest.mark.asyncio
     async def test_returns_config_from_db_provider(self):
-        from app.api.llm_providers import get_llm_config_from_provider
+        from eidos.api.llm_providers import get_llm_config_from_provider
 
         async with test_sessionmaker() as session:
-            from app.auth.crypto import encrypt as enc
+            from eidos.auth.crypto import encrypt as enc
 
             provider = LLMProvider(
                 id="test-prov-1",
@@ -515,10 +515,10 @@ class TestGetLLMConfigFromProvider:
 
     @pytest.mark.asyncio
     async def test_model_override(self):
-        from app.api.llm_providers import get_llm_config_from_provider
+        from eidos.api.llm_providers import get_llm_config_from_provider
 
         async with test_sessionmaker() as session:
-            from app.auth.crypto import encrypt as enc
+            from eidos.auth.crypto import encrypt as enc
 
             provider = LLMProvider(
                 id="test-prov-2",
@@ -538,10 +538,10 @@ class TestGetLLMConfigFromProvider:
 
     @pytest.mark.asyncio
     async def test_specific_provider_id(self):
-        from app.api.llm_providers import get_llm_config_from_provider
+        from eidos.api.llm_providers import get_llm_config_from_provider
 
         async with test_sessionmaker() as session:
-            from app.auth.crypto import encrypt as enc
+            from eidos.auth.crypto import encrypt as enc
 
             p1 = LLMProvider(
                 id="prov-default",
@@ -571,10 +571,10 @@ class TestGetLLMConfigFromProvider:
 
     @pytest.mark.asyncio
     async def test_fallback_to_env(self):
-        from app.api.llm_providers import get_llm_config_from_provider
+        from eidos.api.llm_providers import get_llm_config_from_provider
 
         async with test_sessionmaker() as session:
-            with patch("app.api.llm_providers.settings") as mock_settings:
+            with patch("eidos.api.llm_providers.settings") as mock_settings:
                 mock_settings.llm_base_url = "https://api.openai.com/v1"
                 mock_settings.llm_api_key = "sk-test"
                 mock_settings.llm_model = "gpt-4o-mini"
@@ -589,10 +589,10 @@ class TestGetLLMConfigFromProvider:
 
     @pytest.mark.asyncio
     async def test_returns_none_when_nothing_configured(self):
-        from app.api.llm_providers import get_llm_config_from_provider
+        from eidos.api.llm_providers import get_llm_config_from_provider
 
         async with test_sessionmaker() as session:
-            with patch("app.api.llm_providers.settings") as mock_settings:
+            with patch("eidos.api.llm_providers.settings") as mock_settings:
                 mock_settings.llm_base_url = ""
 
                 config = await get_llm_config_from_provider(session)
@@ -625,6 +625,6 @@ class TestAPIKeyEncryption:
             assert provider.api_key_enc != "my-super-secret-key"
 
             # Decrypt should give original
-            from app.auth.crypto import decrypt
+            from eidos.auth.crypto import decrypt
 
             assert decrypt(provider.api_key_enc) == "my-super-secret-key"

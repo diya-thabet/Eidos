@@ -9,9 +9,9 @@ import pytest
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from app.reviews.impact_analyzer import compute_risk_score, find_impacted_symbols
-from app.reviews.models import ChangedSymbol, ImpactedSymbol
-from app.storage.models import Base, Edge, Repo, RepoSnapshot, SnapshotStatus, Symbol
+from eidos.reviews.impact_analyzer import compute_risk_score, find_impacted_symbols
+from eidos.reviews.models import ChangedSymbol, ImpactedSymbol
+from eidos.storage.models import Base, Edge, Repo, RepoSnapshot, SnapshotStatus, Symbol
 
 TEST_DB_URL = "sqlite+aiosqlite://"
 _engine = create_async_engine(TEST_DB_URL, echo=False)

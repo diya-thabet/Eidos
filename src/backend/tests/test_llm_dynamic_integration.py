@@ -14,9 +14,9 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from app.main import app
-from app.storage.database import get_db
-from app.storage.models import LLMProvider
+from eidos.main import app
+from eidos.storage.database import get_db
+from eidos.storage.models import LLMProvider
 from tests.conftest import (
     create_tables,
     drop_tables,
@@ -37,7 +37,7 @@ async def setup_db():
 
 @pytest_asyncio.fixture
 async def client():
-    with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
+    with patch("eidos.api.repos.run_ingestion", new_callable=AsyncMock):
         transport = ASGITransport(app=app)
         async with AsyncClient(transport=transport, base_url="http://test") as ac:
             yield ac
@@ -54,7 +54,7 @@ async def _seed_provider(
     """Seed an LLM provider in test DB."""
     import uuid
 
-    from app.auth.crypto import encrypt
+    from eidos.auth.crypto import encrypt
 
     pid = f"prov-{uuid.uuid4().hex[:8]}"
     async with test_sessionmaker() as session:
@@ -86,7 +86,7 @@ class TestDynamicConfigResolution:
 
     @pytest.mark.asyncio
     async def test_default_provider_used_when_no_id(self):
-        from app.api.llm_providers import get_llm_config_from_provider
+        from eidos.api.llm_providers import get_llm_config_from_provider
 
         await _seed_provider(name="DefaultProv", is_default=True)
 
@@ -98,7 +98,7 @@ class TestDynamicConfigResolution:
 
     @pytest.mark.asyncio
     async def test_specific_provider_overrides_default(self):
-        from app.api.llm_providers import get_llm_config_from_provider
+        from eidos.api.llm_providers import get_llm_config_from_provider
 
         await _seed_provider(name="Default", is_default=True)
         pid2 = await _seed_provider(
@@ -113,7 +113,7 @@ class TestDynamicConfigResolution:
 
     @pytest.mark.asyncio
     async def test_model_override_takes_precedence(self):
-        from app.api.llm_providers import get_llm_config_from_provider
+        from eidos.api.llm_providers import get_llm_config_from_provider
 
         await _seed_provider(model="Fanar-C-2-27B")
 
@@ -124,22 +124,22 @@ class TestDynamicConfigResolution:
 
     @pytest.mark.asyncio
     async def test_inactive_default_not_used(self):
-        from app.api.llm_providers import get_llm_config_from_provider
+        from eidos.api.llm_providers import get_llm_config_from_provider
 
         await _seed_provider(is_active=False, is_default=True)
 
         async with test_sessionmaker() as session:
-            with patch("app.api.llm_providers.settings") as ms:
+            with patch("eidos.api.llm_providers.settings") as ms:
                 ms.llm_base_url = ""
                 config = await get_llm_config_from_provider(session)
                 assert config is None
 
     @pytest.mark.asyncio
     async def test_env_fallback_when_no_db_provider(self):
-        from app.api.llm_providers import get_llm_config_from_provider
+        from eidos.api.llm_providers import get_llm_config_from_provider
 
         async with test_sessionmaker() as session:
-            with patch("app.api.llm_providers.settings") as ms:
+            with patch("eidos.api.llm_providers.settings") as ms:
                 ms.llm_base_url = "https://api.openai.com/v1"
                 ms.llm_api_key = "sk-test"
                 ms.llm_model = "gpt-4o-mini"
@@ -158,10 +158,10 @@ class TestDynamicConfigResolution:
 
     @pytest.mark.asyncio
     async def test_returns_none_when_nothing_available(self):
-        from app.api.llm_providers import get_llm_config_from_provider
+        from eidos.api.llm_providers import get_llm_config_from_provider
 
         async with test_sessionmaker() as session:
-            with patch("app.api.llm_providers.settings") as ms:
+            with patch("eidos.api.llm_providers.settings") as ms:
                 ms.llm_base_url = ""
                 config = await get_llm_config_from_provider(session)
                 assert config is None
@@ -169,7 +169,7 @@ class TestDynamicConfigResolution:
     @pytest.mark.asyncio
     async def test_decryption_failure_returns_empty_key(self):
         """If decryption fails, the config is still returned with empty key."""
-        from app.api.llm_providers import get_llm_config_from_provider
+        from eidos.api.llm_providers import get_llm_config_from_provider
 
         async with test_sessionmaker() as session:
             p = LLMProvider(
@@ -191,7 +191,7 @@ class TestDynamicConfigResolution:
 
     @pytest.mark.asyncio
     async def test_multiple_providers_default_wins(self):
-        from app.api.llm_providers import get_llm_config_from_provider
+        from eidos.api.llm_providers import get_llm_config_from_provider
 
         await _seed_provider(name="NotDefault", is_default=False, base_url="http://a.com/v1")
         await _seed_provider(name="TheDefault", is_default=True, base_url="http://b.com/v1")
@@ -215,14 +215,14 @@ class TestReasoningDynamicProvider:
         """ask endpoint should pick up DB default provider."""
         await _seed_provider()
 
-        with patch("app.api.reasoning.create_llm_client") as mock_create:
+        with patch("eidos.api.reasoning.create_llm_client") as mock_create:
             mock_llm = AsyncMock()
             mock_create.return_value = mock_llm
 
-            with patch("app.api.reasoning.retrieve_context", new_callable=AsyncMock) as mock_ctx:
+            with patch("eidos.api.reasoning.retrieve_context", new_callable=AsyncMock) as mock_ctx:
                 mock_ctx.return_value = []
-                with patch("app.api.reasoning.build_answer", new_callable=AsyncMock) as mock_ans:
-                    from app.reasoning.models import Answer, Confidence
+                with patch("eidos.api.reasoning.build_answer", new_callable=AsyncMock) as mock_ans:
+                    from eidos.reasoning.models import Answer, Confidence
 
                     mock_ans.return_value = Answer(
                         question="test",
@@ -234,7 +234,7 @@ class TestReasoningDynamicProvider:
                         related_symbols=[],
                     )
 
-                    with patch("app.api.dependencies.verify_snapshot", return_value=None):
+                    with patch("eidos.api.dependencies.verify_snapshot", return_value=None):
                         resp = await client.post(
                             "/repos/r1/snapshots/s1/ask",
                             json={"question": "What is the architecture?"},
@@ -254,14 +254,14 @@ class TestReasoningDynamicProvider:
             name="Custom", base_url="http://custom.com/v1", model="custom-model", is_default=False
         )
 
-        with patch("app.api.reasoning.create_llm_client") as mock_create:
+        with patch("eidos.api.reasoning.create_llm_client") as mock_create:
             mock_llm = AsyncMock()
             mock_create.return_value = mock_llm
 
-            with patch("app.api.reasoning.retrieve_context", new_callable=AsyncMock) as mock_ctx:
+            with patch("eidos.api.reasoning.retrieve_context", new_callable=AsyncMock) as mock_ctx:
                 mock_ctx.return_value = []
-                with patch("app.api.reasoning.build_answer", new_callable=AsyncMock) as mock_ans:
-                    from app.reasoning.models import Answer, Confidence
+                with patch("eidos.api.reasoning.build_answer", new_callable=AsyncMock) as mock_ans:
+                    from eidos.reasoning.models import Answer, Confidence
 
                     mock_ans.return_value = Answer(
                         question="q",
@@ -272,7 +272,7 @@ class TestReasoningDynamicProvider:
                         verification=[],
                         related_symbols=[],
                     )
-                    with patch("app.api.dependencies.verify_snapshot", return_value=None):
+                    with patch("eidos.api.dependencies.verify_snapshot", return_value=None):
                         resp = await client.post(
                             f"/repos/r1/snapshots/s1/ask?provider_id={pid}",
                             json={"question": "test"},
@@ -290,14 +290,14 @@ class TestReasoningDynamicProvider:
         """ask endpoint with model query param."""
         await _seed_provider()
 
-        with patch("app.api.reasoning.create_llm_client") as mock_create:
+        with patch("eidos.api.reasoning.create_llm_client") as mock_create:
             mock_llm = AsyncMock()
             mock_create.return_value = mock_llm
 
-            with patch("app.api.reasoning.retrieve_context", new_callable=AsyncMock) as mock_ctx:
+            with patch("eidos.api.reasoning.retrieve_context", new_callable=AsyncMock) as mock_ctx:
                 mock_ctx.return_value = []
-                with patch("app.api.reasoning.build_answer", new_callable=AsyncMock) as mock_ans:
-                    from app.reasoning.models import Answer, Confidence
+                with patch("eidos.api.reasoning.build_answer", new_callable=AsyncMock) as mock_ans:
+                    from eidos.reasoning.models import Answer, Confidence
 
                     mock_ans.return_value = Answer(
                         question="q",
@@ -308,7 +308,7 @@ class TestReasoningDynamicProvider:
                         verification=[],
                         related_symbols=[],
                     )
-                    with patch("app.api.dependencies.verify_snapshot", return_value=None):
+                    with patch("eidos.api.dependencies.verify_snapshot", return_value=None):
                         resp = await client.post(
                             "/repos/r1/snapshots/s1/ask?model=Fanar-Sadiq",
                             json={"question": "test"},
@@ -333,11 +333,11 @@ class TestReviewsDynamicProvider:
     async def test_review_uses_default_provider(self, client):
         await _seed_provider()
 
-        with patch("app.api.reviews.create_llm_client") as mock_create:
+        with patch("eidos.api.reviews.create_llm_client") as mock_create:
             mock_llm = AsyncMock()
             mock_create.return_value = mock_llm
 
-            with patch("app.api.reviews.review_diff", new_callable=AsyncMock) as mock_rev:
+            with patch("eidos.api.reviews.review_diff", new_callable=AsyncMock) as mock_rev:
                 from dataclasses import dataclass, field
 
                 @dataclass
@@ -354,7 +354,7 @@ class TestReviewsDynamicProvider:
 
                 mock_rev.return_value = FakeReport()
 
-                with patch("app.api.dependencies.verify_snapshot", return_value=None):
+                with patch("eidos.api.dependencies.verify_snapshot", return_value=None):
                     resp = await client.post(
                         "/repos/r1/snapshots/s1/review",
                         json={"diff": "--- a/f.py\n+++ b/f.py\n@@ -1 +1 @@\n-old\n+new"},
@@ -380,11 +380,11 @@ class TestDocgenDynamicProvider:
     async def test_docgen_uses_default_provider(self, client):
         await _seed_provider()
 
-        with patch("app.api.docgen.create_llm_client") as mock_create:
+        with patch("eidos.api.docgen.create_llm_client") as mock_create:
             mock_llm = AsyncMock()
             mock_create.return_value = mock_llm
 
-            with patch("app.api.docgen.generate_all_docs", new_callable=AsyncMock) as mock_gen:
+            with patch("eidos.api.docgen.generate_all_docs", new_callable=AsyncMock) as mock_gen:
                 mock_gen.return_value = [
                     {
                         "id": 1,
@@ -396,7 +396,7 @@ class TestDocgenDynamicProvider:
                     }
                 ]
 
-                with patch("app.api.dependencies.verify_snapshot", return_value=None):
+                with patch("eidos.api.dependencies.verify_snapshot", return_value=None):
                     resp = await client.post("/repos/r1/snapshots/s1/docs")
 
                 if resp.status_code == 200:
@@ -417,14 +417,14 @@ class TestDocgenDynamicProvider:
             api_key="",
         )
 
-        with patch("app.api.docgen.create_llm_client") as mock_create:
+        with patch("eidos.api.docgen.create_llm_client") as mock_create:
             mock_llm = AsyncMock()
             mock_create.return_value = mock_llm
 
-            with patch("app.api.docgen.generate_all_docs", new_callable=AsyncMock) as mock_gen:
+            with patch("eidos.api.docgen.generate_all_docs", new_callable=AsyncMock) as mock_gen:
                 mock_gen.return_value = []
 
-                with patch("app.api.dependencies.verify_snapshot", return_value=None):
+                with patch("eidos.api.dependencies.verify_snapshot", return_value=None):
                     resp = await client.post(
                         f"/repos/r1/snapshots/s1/docs?provider_id={pid}&model=deepseek"
                     )
@@ -584,7 +584,7 @@ class TestConnectivityEdgeCases:
         )
         pid = create_resp.json()["id"]
 
-        with patch("app.api.llm_providers.httpx.AsyncClient") as mock_cls:
+        with patch("eidos.api.llm_providers.httpx.AsyncClient") as mock_cls:
             instance = AsyncMock()
 
             async def _mock_get(*a, **kw):
@@ -621,7 +621,7 @@ class TestConnectivityEdgeCases:
         async def _mock_get(*a, **kw):
             return mock_resp
 
-        with patch("app.api.llm_providers.httpx.AsyncClient") as mock_cls:
+        with patch("eidos.api.llm_providers.httpx.AsyncClient") as mock_cls:
             instance = AsyncMock()
             instance.get = _mock_get
             mock_cls.return_value.__aenter__ = AsyncMock(return_value=instance)

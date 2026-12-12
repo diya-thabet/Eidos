@@ -15,9 +15,9 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from app.guardrails.models import EvalSeverity
-from app.guardrails.runner import evaluate_answer, run_snapshot_evaluation
-from app.storage.models import (
+from eidos.guardrails.models import EvalSeverity
+from eidos.guardrails.runner import evaluate_answer, run_snapshot_evaluation
+from eidos.storage.models import (
     Base,
     Edge,
     GeneratedDoc,
@@ -182,7 +182,7 @@ class TestRunSnapshotEvaluation:
         async with _sm() as db:
             from sqlalchemy import select
 
-            from app.storage.models import Evaluation
+            from eidos.storage.models import Evaluation
 
             result = await db.execute(select(Evaluation).where(Evaluation.snapshot_id == "s-ev"))
             evals = result.scalars().all()

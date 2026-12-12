@@ -58,7 +58,7 @@ jobs:
       - name: Type check
         if: steps.changes.outputs.code == 'true'
         working-directory: src/backend
-        run: mypy app
+        run: mypy eidos
 
       - name: Repository tools and documentation links
         run: |
@@ -71,7 +71,7 @@ jobs:
         # Tests that clone from GitHub run when analysis code or its setup changes, and on main.
         env:
           SELECT: ${{ steps.changes.outputs.downloads == 'true' && 'downloads or not downloads' || 'not downloads' }}
-        run: pytest -m "$SELECT" -n auto --durations=10 --cov=app --cov-report=xml --cov-report=term --cov-report=json:coverage.json
+        run: pytest -m "$SELECT" -n auto --durations=10 --cov=eidos --cov-report=xml --cov-report=term --cov-report=json:coverage.json
 
       - name: Documentation pages match the code
         if: steps.changes.outputs.code == 'false'

@@ -17,7 +17,7 @@ last_updated: 2026-12-12
 | Merge guard | `tools/ci/test_merge_guard.py` | locally |
 | Frontend | none yet | |
 
-Line and branch coverage of `src/backend/app` was 91 % on 2026-12-12; CI requires 87 %. The full suite takes
+Line and branch coverage of `src/backend/eidos` was 91 % on 2026-12-12; CI requires 87 %. The full suite takes
 about ten minutes on the owner's machine and about five in CI.
 
 ## Commands (from `src/backend/`)
@@ -25,8 +25,8 @@ about ten minutes on the owner's machine and about five in CI.
 ```bash
 pytest
 pytest tests/test_search.py -v
-pytest --cov=app --cov-report=term-missing
-pytest --cov=app --cov-report=json:coverage.json   # upload to the coverage endpoint
+pytest --cov=eidos --cov-report=term-missing
+pytest --cov=eidos --cov-report=json:coverage.json   # upload to the coverage endpoint
 ```
 
 ## How the tests are built

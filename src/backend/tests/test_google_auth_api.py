@@ -10,10 +10,10 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from app.auth.google_oauth import GoogleUser
-from app.main import app
-from app.storage.database import get_db
-from app.storage.models import User
+from eidos.auth.google_oauth import GoogleUser
+from eidos.main import app
+from eidos.storage.database import get_db
+from eidos.storage.models import User
 from tests.conftest import (
     create_tables,
     drop_tables,
@@ -33,7 +33,7 @@ async def setup_db():
 
 @pytest_asyncio.fixture
 async def client():
-    with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
+    with patch("eidos.api.repos.run_ingestion", new_callable=AsyncMock):
         transport = ASGITransport(app=app)
         async with AsyncClient(
             transport=transport, base_url="http://test", follow_redirects=False
@@ -44,14 +44,14 @@ async def client():
 class TestGoogleLogin:
     @pytest.mark.asyncio
     async def test_not_configured_returns_501(self, client):
-        with patch("app.api.auth.settings") as ms:
+        with patch("eidos.api.auth.settings") as ms:
             ms.google_client_id = ""
             resp = await client.get("/auth/google/login")
         assert resp.status_code == 501
 
     @pytest.mark.asyncio
     async def test_redirects_to_google(self, client):
-        with patch("app.api.auth.settings") as ms:
+        with patch("eidos.api.auth.settings") as ms:
             ms.google_client_id = "google-test-id"
             ms.google_redirect_uri = "http://localhost/cb"
             resp = await client.get("/auth/google/login")
@@ -62,7 +62,7 @@ class TestGoogleLogin:
 class TestGoogleCallback:
     @pytest.mark.asyncio
     async def test_not_configured_returns_501(self, client):
-        with patch("app.api.auth.settings") as ms:
+        with patch("eidos.api.auth.settings") as ms:
             ms.google_client_id = ""
             resp = await client.get("/auth/google/callback?code=x&state=y")
         assert resp.status_code == 501
@@ -77,9 +77,9 @@ class TestGoogleCallback:
             verified_email=True,
         )
         with (
-            patch("app.api.auth.settings") as ms,
-            patch("app.api.auth.exchange_google_code", new_callable=AsyncMock) as me,
-            patch("app.api.auth.fetch_google_user", new_callable=AsyncMock) as mf,
+            patch("eidos.api.auth.settings") as ms,
+            patch("eidos.api.auth.exchange_google_code", new_callable=AsyncMock) as me,
+            patch("eidos.api.auth.fetch_google_user", new_callable=AsyncMock) as mf,
         ):
             ms.google_client_id = "id"
             ms.google_client_secret = "secret"
@@ -104,9 +104,9 @@ class TestGoogleCallback:
             verified_email=False,
         )
         with (
-            patch("app.api.auth.settings") as ms,
-            patch("app.api.auth.exchange_google_code", new_callable=AsyncMock) as me,
-            patch("app.api.auth.fetch_google_user", new_callable=AsyncMock) as mf,
+            patch("eidos.api.auth.settings") as ms,
+            patch("eidos.api.auth.exchange_google_code", new_callable=AsyncMock) as me,
+            patch("eidos.api.auth.fetch_google_user", new_callable=AsyncMock) as mf,
         ):
             ms.google_client_id = "id"
             me.return_value = "token"
@@ -140,9 +140,9 @@ class TestGoogleCallback:
             verified_email=True,
         )
         with (
-            patch("app.api.auth.settings") as ms,
-            patch("app.api.auth.exchange_google_code", new_callable=AsyncMock) as me,
-            patch("app.api.auth.fetch_google_user", new_callable=AsyncMock) as mf,
+            patch("eidos.api.auth.settings") as ms,
+            patch("eidos.api.auth.exchange_google_code", new_callable=AsyncMock) as me,
+            patch("eidos.api.auth.fetch_google_user", new_callable=AsyncMock) as mf,
         ):
             ms.google_client_id = "id"
             me.return_value = "ya29.new"
@@ -156,8 +156,8 @@ class TestGoogleCallback:
     @pytest.mark.asyncio
     async def test_bad_code_returns_400(self, client):
         with (
-            patch("app.api.auth.settings") as ms,
-            patch("app.api.auth.exchange_google_code", new_callable=AsyncMock) as me,
+            patch("eidos.api.auth.settings") as ms,
+            patch("eidos.api.auth.exchange_google_code", new_callable=AsyncMock) as me,
         ):
             ms.google_client_id = "id"
             me.side_effect = ValueError("bad code")

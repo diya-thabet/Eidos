@@ -9,9 +9,9 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from app.reasoning.answer_builder import _assess_confidence, _build_verification, build_answer
-from app.reasoning.llm_client import StubLLMClient
-from app.reasoning.models import (
+from eidos.reasoning.answer_builder import _assess_confidence, _build_verification, build_answer
+from eidos.reasoning.llm_client import StubLLMClient
+from eidos.reasoning.models import (
     Answer,
     Confidence,
     Question,

@@ -17,10 +17,10 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from app.core.audit import _classify_request, record_audit_event, should_audit
-from app.main import app
-from app.storage.database import get_db
-from app.storage.models import AuditEvent, Repo
+from eidos.core.audit import _classify_request, record_audit_event, should_audit
+from eidos.main import app
+from eidos.storage.database import get_db
+from eidos.storage.models import AuditEvent, Repo
 from tests.conftest import create_tables, drop_tables, override_get_db
 
 app.dependency_overrides[get_db] = override_get_db
@@ -225,7 +225,7 @@ async def setup_db():
 
 @pytest_asyncio.fixture
 async def client():
-    with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
+    with patch("eidos.api.repos.run_ingestion", new_callable=AsyncMock):
         transport = ASGITransport(app=app)
         async with AsyncClient(transport=transport, base_url="http://test") as ac:
             yield ac

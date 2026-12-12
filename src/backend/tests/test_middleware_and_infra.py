@@ -20,9 +20,9 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from app.main import app
-from app.storage.database import get_db
-from app.storage.models import RepoSnapshot, SnapshotStatus
+from eidos.main import app
+from eidos.storage.database import get_db
+from eidos.storage.models import RepoSnapshot, SnapshotStatus
 from tests.conftest import create_tables, drop_tables, override_get_db, test_sessionmaker
 
 app.dependency_overrides[get_db] = override_get_db
@@ -38,7 +38,7 @@ async def setup_db():
 
 @pytest_asyncio.fixture
 async def client():
-    with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
+    with patch("eidos.api.repos.run_ingestion", new_callable=AsyncMock):
         transport = ASGITransport(app=app)
         async with AsyncClient(transport=transport, base_url="http://test") as ac:
             yield ac
@@ -363,14 +363,14 @@ class TestPagination:
 
 class TestTokenBucket:
     def test_allows_burst(self):
-        from app.core.middleware import _TokenBucket
+        from eidos.core.middleware import _TokenBucket
 
         bucket = _TokenBucket(rate=1.0, burst=5)
         for _ in range(5):
             assert bucket.allow("test-key") is True
 
     def test_rejects_after_burst(self):
-        from app.core.middleware import _TokenBucket
+        from eidos.core.middleware import _TokenBucket
 
         bucket = _TokenBucket(rate=1.0, burst=3)
         for _ in range(3):
@@ -378,7 +378,7 @@ class TestTokenBucket:
         assert bucket.allow("test-key") is False
 
     def test_different_keys_independent(self):
-        from app.core.middleware import _TokenBucket
+        from eidos.core.middleware import _TokenBucket
 
         bucket = _TokenBucket(rate=1.0, burst=2)
         bucket.allow("key-a")
@@ -389,7 +389,7 @@ class TestTokenBucket:
         assert bucket.allow("key-b") is True
 
     def test_refills_over_time(self):
-        from app.core.middleware import _TokenBucket
+        from eidos.core.middleware import _TokenBucket
 
         bucket = _TokenBucket(rate=1000.0, burst=1)  # very fast refill for testing
         bucket.allow("k")
@@ -400,12 +400,12 @@ class TestTokenBucket:
 
 class TestRequestIDContextVar:
     def test_default_is_empty_string(self):
-        from app.core.middleware import request_id_ctx
+        from eidos.core.middleware import request_id_ctx
 
         assert request_id_ctx.get() == "" or isinstance(request_id_ctx.get(), str)
 
     def test_set_and_get(self):
-        from app.core.middleware import request_id_ctx
+        from eidos.core.middleware import request_id_ctx
 
         token = request_id_ctx.set("test-123")
         assert request_id_ctx.get() == "test-123"
@@ -419,7 +419,7 @@ class TestRequestIDContextVar:
 
 class TestPaginatedResponseSchema:
     def test_basic_construction(self):
-        from app.storage.schemas import PaginatedResponse
+        from eidos.storage.schemas import PaginatedResponse
 
         p = PaginatedResponse(items=[1, 2, 3], total=10, limit=3, offset=0, has_more=True)
         assert p.total == 10
@@ -427,7 +427,7 @@ class TestPaginatedResponseSchema:
         assert p.has_more is True
 
     def test_empty_response(self):
-        from app.storage.schemas import PaginatedResponse
+        from eidos.storage.schemas import PaginatedResponse
 
         p = PaginatedResponse(items=[], total=0, limit=100, offset=0, has_more=False)
         assert p.total == 0
@@ -435,7 +435,7 @@ class TestPaginatedResponseSchema:
         assert p.has_more is False
 
     def test_serialization(self):
-        from app.storage.schemas import PaginatedResponse
+        from eidos.storage.schemas import PaginatedResponse
 
         p = PaginatedResponse(items=["a", "b"], total=50, limit=2, offset=10, has_more=True)
         d = p.model_dump()
@@ -446,7 +446,7 @@ class TestPaginatedResponseSchema:
         assert d["has_more"] is True
 
     def test_has_more_false_when_at_end(self):
-        from app.storage.schemas import PaginatedResponse
+        from eidos.storage.schemas import PaginatedResponse
 
         p = PaginatedResponse(items=["x"], total=5, limit=5, offset=0, has_more=False)
         assert p.has_more is False

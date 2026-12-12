@@ -9,20 +9,20 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import select
 
-from app.auth.dependencies import (
+from eidos.auth.dependencies import (
     _anonymous_user,
     _role_level,
     require_quota,
     require_role,
 )
-from app.auth.metering import (
+from eidos.auth.metering import (
     _check_time,
     _parse_limits,
     check_quota,
     record_usage,
 )
-from app.core.config import settings
-from app.storage.models import (
+from eidos.core.config import settings
+from eidos.storage.models import (
     Plan,
     UsageRecord,
     User,

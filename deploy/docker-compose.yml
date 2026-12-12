@@ -79,7 +79,7 @@ services:
       EIDOS_AUTH_ENABLED: "false"
     volumes:
       - repos_data:/data/repos
-      - ../src/backend/app:/app/app
+      - ../src/backend/eidos:/app/eidos
     depends_on:
       postgres:
         condition: service_healthy

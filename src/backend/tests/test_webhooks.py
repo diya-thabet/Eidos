@@ -19,9 +19,9 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from app.main import app
-from app.storage.database import get_db
-from app.storage.models import Repo
+from eidos.main import app
+from eidos.storage.database import get_db
+from eidos.storage.models import Repo
 from tests.conftest import create_tables, drop_tables, override_get_db, test_sessionmaker
 
 app.dependency_overrides[get_db] = override_get_db
@@ -61,9 +61,9 @@ async def setup_db():
 
 @pytest_asyncio.fixture
 async def client():
-    with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
+    with patch("eidos.api.repos.run_ingestion", new_callable=AsyncMock):
         mock_trigger = AsyncMock(return_value="mock-snap-id")
-        with patch("app.api.webhooks._trigger_ingestion", mock_trigger):
+        with patch("eidos.api.webhooks._trigger_ingestion", mock_trigger):
             transport = ASGITransport(app=app)
             async with AsyncClient(transport=transport, base_url="http://test") as ac:
                 yield ac
@@ -293,7 +293,7 @@ class TestGenericWebhook:
 
 class TestSignatureVerification:
     def test_valid_github_signature(self):
-        from app.api.webhooks import _verify_github_signature
+        from eidos.api.webhooks import _verify_github_signature
 
         body = b'{"test": true}'
         secret = "my-secret"
@@ -301,13 +301,13 @@ class TestSignatureVerification:
         assert _verify_github_signature(body, secret, sig) is True
 
     def test_invalid_github_signature(self):
-        from app.api.webhooks import _verify_github_signature
+        from eidos.api.webhooks import _verify_github_signature
 
         body = b'{"test": true}'
         assert _verify_github_signature(body, "correct-secret", "sha256=wrong") is False
 
     def test_tampered_body(self):
-        from app.api.webhooks import _verify_github_signature
+        from eidos.api.webhooks import _verify_github_signature
 
         secret = "my-secret"
         body = b'{"test": true}'

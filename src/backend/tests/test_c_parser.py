@@ -6,8 +6,8 @@ call extraction, doc comments, static functions, edge cases,
 registry, pipeline.
 """
 
-from app.analysis.c_parser import CParser, parse_file
-from app.analysis.models import EdgeType, SymbolKind
+from eidos.analysis.c_parser import CParser, parse_file
+from eidos.analysis.models import EdgeType, SymbolKind
 
 
 def _parse(code: str, path: str = "test.c"):
@@ -199,19 +199,19 @@ class TestCParserInterface:
 
 class TestRegistryIntegration:
     def test_c_registered(self):
-        from app.analysis.parser_registry import supported_languages
+        from eidos.analysis.parser_registry import supported_languages
 
         assert "c" in supported_languages()
 
     def test_get_parser(self):
-        from app.analysis.parser_registry import get_parser
+        from eidos.analysis.parser_registry import get_parser
 
         assert get_parser("c") is not None
 
 
 class TestPipelineIntegration:
     def test_analyze_c_files(self, tmp_path):
-        from app.analysis.pipeline import analyze_snapshot_files
+        from eidos.analysis.pipeline import analyze_snapshot_files
 
         (tmp_path / "main.c").write_text("struct Svc { int x; };\nvoid run() { helper(); }\n")
         records = [{"path": "main.c", "language": "c"}]

@@ -5,7 +5,7 @@ Covers: prompt injection detection, PII redaction,
 input/output sanitization, edge cases.
 """
 
-from app.guardrails.sanitizer import (
+from eidos.guardrails.sanitizer import (
     check_output_safety,
     check_prompt_injection,
     sanitize_input,

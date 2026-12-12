@@ -4,7 +4,7 @@ Tests for the review evaluator.
 Covers: precision, severity distribution, coverage, edge cases.
 """
 
-from app.guardrails.review_evaluator import (
+from eidos.guardrails.review_evaluator import (
     check_review_coverage,
     check_review_precision,
     check_review_severity_distribution,

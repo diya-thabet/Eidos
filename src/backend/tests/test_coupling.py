@@ -13,18 +13,18 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from app.analysis.code_health import HealthConfig
-from app.analysis.coupling import analyze_coupling
-from app.analysis.graph_builder import CodeGraph
-from app.analysis.models import (
+from eidos.analysis.code_health import HealthConfig
+from eidos.analysis.coupling import analyze_coupling
+from eidos.analysis.graph_builder import CodeGraph
+from eidos.analysis.models import (
     EdgeInfo,
     EdgeType,
     SymbolInfo,
     SymbolKind,
 )
-from app.main import app
-from app.storage.database import get_db
-from app.storage.models import (
+from eidos.main import app
+from eidos.storage.database import get_db
+from eidos.storage.models import (
     Edge,
     Repo,
     RepoSnapshot,
@@ -264,7 +264,7 @@ class TestAverages:
 
 class TestCouplingHealthRules:
     def test_mc001_high_instability(self):
-        from app.analysis.health_rules.coupling import HighInstabilityRule
+        from eidos.analysis.health_rules.coupling import HighInstabilityRule
 
         g = _graph(
             [
@@ -286,7 +286,7 @@ class TestCouplingHealthRules:
         assert len(mc001) >= 1
 
     def test_mc002_low_cohesion(self):
-        from app.analysis.health_rules.coupling import LowCohesionModuleRule
+        from eidos.analysis.health_rules.coupling import LowCohesionModuleRule
 
         syms = [_sym(f"f{i}", ns="scattered") for i in range(6)]
         ext_syms = [_sym(f"e{i}", ns=f"ext{i}") for i in range(6)]
@@ -297,7 +297,7 @@ class TestCouplingHealthRules:
         assert len(mc002) >= 1
 
     def test_mc003_zone_of_pain(self):
-        from app.analysis.health_rules.coupling import ZoneOfPainRule
+        from eidos.analysis.health_rules.coupling import ZoneOfPainRule
 
         # Stable + concrete = zone of pain
         syms = [
@@ -316,7 +316,7 @@ class TestCouplingHealthRules:
         assert len(mc003) >= 1
 
     def test_mc005_cycle(self):
-        from app.analysis.health_rules.coupling import ModuleCycleRule
+        from eidos.analysis.health_rules.coupling import ModuleCycleRule
 
         g = _graph(
             [_sym("a", ns="m1"), _sym("b", ns="m2")],
@@ -411,7 +411,7 @@ class TestCouplingAPI:
 
     @pytest_asyncio.fixture
     async def client(self):
-        with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
+        with patch("eidos.api.repos.run_ingestion", new_callable=AsyncMock):
             transport = ASGITransport(app=app)
             async with AsyncClient(transport=transport, base_url="http://test") as ac:
                 yield ac

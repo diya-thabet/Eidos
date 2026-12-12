@@ -11,10 +11,10 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from app.auth.token_service import create_access_token
-from app.main import app
-from app.storage.database import get_db
-from app.storage.models import Repo, RepoSnapshot, SnapshotStatus, User
+from eidos.auth.token_service import create_access_token
+from eidos.main import app
+from eidos.storage.database import get_db
+from eidos.storage.models import Repo, RepoSnapshot, SnapshotStatus, User
 from tests.conftest import (
     create_tables,
     drop_tables,
@@ -83,7 +83,7 @@ async def setup_db():
 
 @pytest_asyncio.fixture
 async def client():
-    with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
+    with patch("eidos.api.repos.run_ingestion", new_callable=AsyncMock):
         transport = ASGITransport(app=app)
         async with AsyncClient(transport=transport, base_url="http://test") as ac:
             yield ac
@@ -115,7 +115,7 @@ class TestAuthEnabled:
 
     @pytest.mark.asyncio
     async def test_no_token_returns_401(self, client):
-        with patch("app.auth.dependencies.settings") as mock_settings:
+        with patch("eidos.auth.dependencies.settings") as mock_settings:
             mock_settings.auth_enabled = True
             resp = await client.post(
                 "/repos",
@@ -129,7 +129,7 @@ class TestAuthEnabled:
     @pytest.mark.asyncio
     async def test_valid_token_works(self, client):
         token = create_access_token("u-alice")
-        with patch("app.auth.dependencies.settings") as mock_settings:
+        with patch("eidos.auth.dependencies.settings") as mock_settings:
             mock_settings.auth_enabled = True
             resp = await client.get(
                 "/auth/me",
@@ -141,7 +141,7 @@ class TestAuthEnabled:
     @pytest.mark.asyncio
     async def test_expired_token_returns_401(self, client):
         token = create_access_token("u-alice", expires_in=-1)
-        with patch("app.auth.dependencies.settings") as mock_settings:
+        with patch("eidos.auth.dependencies.settings") as mock_settings:
             mock_settings.auth_enabled = True
             resp = await client.get(
                 "/auth/me",
@@ -151,7 +151,7 @@ class TestAuthEnabled:
 
     @pytest.mark.asyncio
     async def test_invalid_token_returns_401(self, client):
-        with patch("app.auth.dependencies.settings") as mock_settings:
+        with patch("eidos.auth.dependencies.settings") as mock_settings:
             mock_settings.auth_enabled = True
             resp = await client.get(
                 "/auth/me",
@@ -166,7 +166,7 @@ class TestRepoIsolation:
     @pytest.mark.asyncio
     async def test_owner_can_access_own_repo(self, client):
         token = create_access_token("u-alice")
-        with patch("app.auth.dependencies.settings") as mock_settings:
+        with patch("eidos.auth.dependencies.settings") as mock_settings:
             mock_settings.auth_enabled = True
             resp = await client.get(
                 "/repos/repo-a/status",
@@ -178,10 +178,10 @@ class TestRepoIsolation:
     @pytest.mark.asyncio
     async def test_alice_cannot_see_bob_repo(self, client):
         """Alice should not be able to access Bob's repo."""
-        from app.auth.dependencies import require_repo_access
-        from app.storage.models import User as UserModel
+        from eidos.auth.dependencies import require_repo_access
+        from eidos.storage.models import User as UserModel
 
-        with patch("app.auth.dependencies.settings") as mock_settings:
+        with patch("eidos.auth.dependencies.settings") as mock_settings:
             mock_settings.auth_enabled = True
             async with test_sessionmaker() as db:
                 user = await db.get(UserModel, "u-alice")

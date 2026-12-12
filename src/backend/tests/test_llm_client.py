@@ -10,7 +10,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from app.reasoning.llm_client import (
+from eidos.reasoning.llm_client import (
     LLMConfig,
     OpenAICompatibleClient,
     StubLLMClient,
@@ -47,7 +47,7 @@ class TestOpenAICompatibleClient:
 
         mock_response = {"choices": [{"message": {"content": "Hello from LLM"}}]}
 
-        with patch("app.reasoning.llm_client.httpx.AsyncClient") as mock_http:
+        with patch("eidos.reasoning.llm_client.httpx.AsyncClient") as mock_http:
             mock_instance = AsyncMock()
             mock_http.return_value.__aenter__ = AsyncMock(return_value=mock_instance)
             mock_http.return_value.__aexit__ = AsyncMock(return_value=None)
@@ -74,7 +74,7 @@ class TestOpenAICompatibleClient:
         json_content = json.dumps({"answer": "test answer", "confidence": "high"})
         mock_response = {"choices": [{"message": {"content": json_content}}]}
 
-        with patch("app.reasoning.llm_client.httpx.AsyncClient") as mock_http:
+        with patch("eidos.reasoning.llm_client.httpx.AsyncClient") as mock_http:
             mock_instance = AsyncMock()
             mock_http.return_value.__aenter__ = AsyncMock(return_value=mock_instance)
             mock_http.return_value.__aexit__ = AsyncMock(return_value=None)
@@ -96,7 +96,7 @@ class TestOpenAICompatibleClient:
         content = '```json\n{"answer": "fenced"}\n```'
         mock_response = {"choices": [{"message": {"content": content}}]}
 
-        with patch("app.reasoning.llm_client.httpx.AsyncClient") as mock_http:
+        with patch("eidos.reasoning.llm_client.httpx.AsyncClient") as mock_http:
             mock_instance = AsyncMock()
             mock_http.return_value.__aenter__ = AsyncMock(return_value=mock_instance)
             mock_http.return_value.__aexit__ = AsyncMock(return_value=None)
@@ -115,7 +115,7 @@ class TestOpenAICompatibleClient:
 
         mock_response = {"choices": [{"message": {"content": "not json at all"}}]}
 
-        with patch("app.reasoning.llm_client.httpx.AsyncClient") as mock_http:
+        with patch("eidos.reasoning.llm_client.httpx.AsyncClient") as mock_http:
             mock_instance = AsyncMock()
             mock_http.return_value.__aenter__ = AsyncMock(return_value=mock_instance)
             mock_http.return_value.__aexit__ = AsyncMock(return_value=None)

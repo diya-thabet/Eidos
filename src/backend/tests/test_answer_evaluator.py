@@ -5,7 +5,7 @@ Covers: citation coverage, factual grounding, completeness,
 edge cases.
 """
 
-from app.guardrails.answer_evaluator import (
+from eidos.guardrails.answer_evaluator import (
     check_answer_completeness,
     check_citation_coverage,
     check_factual_grounding,

@@ -22,4 +22,4 @@ last_updated: 2026-12-12
 | Stored tokens or provider keys no longer work | `EIDOS_SECRET_KEY` changed: enter them again |
 | 401 on every request | send `Authorization: Bearer` or `X-API-Key`, or turn sign-in off locally |
 | 429 | rate limit |
-| Port in use | `uvicorn app.main:app --port 8001` |
+| Port in use | `uvicorn eidos.main:app --port 8001` |

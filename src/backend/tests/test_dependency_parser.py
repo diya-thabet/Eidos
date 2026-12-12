@@ -14,7 +14,7 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from app.analysis.dependency_parser import (
+from eidos.analysis.dependency_parser import (
     DependencyInfo,
     is_manifest_file,
     parse_build_gradle,
@@ -31,10 +31,10 @@ from app.analysis.dependency_parser import (
     parse_vcpkg_json,
     scan_dependencies,
 )
-from app.analysis.pipeline import analyze_snapshot_files
-from app.main import app
-from app.storage.database import get_db
-from app.storage.models import (
+from eidos.analysis.pipeline import analyze_snapshot_files
+from eidos.main import app
+from eidos.storage.database import get_db
+from eidos.storage.models import (
     Dependency,
     Repo,
     RepoSnapshot,
@@ -520,15 +520,15 @@ class TestPipelineIntegration:
 
 class TestDependencyHealthRules:
     def _graph_with_deps(self, deps_data):
-        from app.analysis.graph_builder import CodeGraph
+        from eidos.analysis.graph_builder import CodeGraph
 
         graph = CodeGraph()
         graph.dependencies = [DependencyInfo(**d) for d in deps_data]
         return graph
 
     def test_dep001_unpinned(self):
-        from app.analysis.code_health import HealthConfig
-        from app.analysis.health_rules.dependencies import UnpinnedDependencyRule
+        from eidos.analysis.code_health import HealthConfig
+        from eidos.analysis.health_rules.dependencies import UnpinnedDependencyRule
 
         graph = self._graph_with_deps(
             [
@@ -541,8 +541,8 @@ class TestDependencyHealthRules:
         assert "flask" in findings[0].message
 
     def test_dep002_wide_range(self):
-        from app.analysis.code_health import HealthConfig
-        from app.analysis.health_rules.dependencies import WideVersionRangeRule
+        from eidos.analysis.code_health import HealthConfig
+        from eidos.analysis.health_rules.dependencies import WideVersionRangeRule
 
         graph = self._graph_with_deps(
             [
@@ -560,10 +560,10 @@ class TestDependencyHealthRules:
         assert "requests" in findings[0].message
 
     def test_dep003_unused(self):
-        from app.analysis.code_health import HealthConfig
-        from app.analysis.graph_builder import CodeGraph
-        from app.analysis.health_rules.dependencies import UnusedDependencyRule
-        from app.analysis.models import EdgeInfo, EdgeType
+        from eidos.analysis.code_health import HealthConfig
+        from eidos.analysis.graph_builder import CodeGraph
+        from eidos.analysis.health_rules.dependencies import UnusedDependencyRule
+        from eidos.analysis.models import EdgeInfo, EdgeType
 
         graph = CodeGraph()
         graph.dependencies = [
@@ -593,8 +593,8 @@ class TestDependencyHealthRules:
         assert "unused-pkg" in findings[0].message
 
     def test_dep004_duplicate(self):
-        from app.analysis.code_health import HealthConfig
-        from app.analysis.health_rules.dependencies import DuplicateDependencyRule
+        from eidos.analysis.code_health import HealthConfig
+        from eidos.analysis.health_rules.dependencies import DuplicateDependencyRule
 
         graph = self._graph_with_deps(
             [
@@ -617,10 +617,10 @@ class TestDependencyHealthRules:
         assert "2 files" in findings[0].message
 
     def test_dep005_dev_in_production(self):
-        from app.analysis.code_health import HealthConfig
-        from app.analysis.graph_builder import CodeGraph
-        from app.analysis.health_rules.dependencies import DevInProductionRule
-        from app.analysis.models import EdgeInfo, EdgeType
+        from eidos.analysis.code_health import HealthConfig
+        from eidos.analysis.graph_builder import CodeGraph
+        from eidos.analysis.health_rules.dependencies import DevInProductionRule
+        from eidos.analysis.models import EdgeInfo, EdgeType
 
         graph = CodeGraph()
         graph.dependencies = [
@@ -645,10 +645,10 @@ class TestDependencyHealthRules:
         assert "pytest" in findings[0].message
 
     def test_dep005_ok_in_test_file(self):
-        from app.analysis.code_health import HealthConfig
-        from app.analysis.graph_builder import CodeGraph
-        from app.analysis.health_rules.dependencies import DevInProductionRule
-        from app.analysis.models import EdgeInfo, EdgeType
+        from eidos.analysis.code_health import HealthConfig
+        from eidos.analysis.graph_builder import CodeGraph
+        from eidos.analysis.health_rules.dependencies import DevInProductionRule
+        from eidos.analysis.models import EdgeInfo, EdgeType
 
         graph = CodeGraph()
         graph.dependencies = [
@@ -717,7 +717,7 @@ class TestDependencyAPI:
 
     @pytest_asyncio.fixture
     async def client(self):
-        with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
+        with patch("eidos.api.repos.run_ingestion", new_callable=AsyncMock):
             transport = ASGITransport(app=app)
             async with AsyncClient(transport=transport, base_url="http://test") as ac:
                 yield ac
@@ -777,7 +777,7 @@ class TestDependencyAPI:
 
 class TestEdgeCases:
     def test_pinning_detection(self):
-        from app.analysis.dependency_parser import _is_pinned
+        from eidos.analysis.dependency_parser import _is_pinned
 
         assert _is_pinned("2.3.0") is True
         assert _is_pinned("1") is True

@@ -50,14 +50,14 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from app.analysis.pipeline import analyze_snapshot_files
-from app.core.ingestion import clone_repo, scan_files
-from app.main import app
-from app.storage.database import get_db
-from app.storage.models import (
+from eidos.analysis.pipeline import analyze_snapshot_files
+from eidos.core.ingestion import clone_repo, scan_files
+from eidos.main import app
+from eidos.storage.database import get_db
+from eidos.storage.models import (
     Edge as EdgeModel,
 )
-from app.storage.models import (
+from eidos.storage.models import (
     File,
     Repo,
     RepoSnapshot,
@@ -98,7 +98,7 @@ async def setup_db():
 @pytest_asyncio.fixture
 async def client():
     """HTTP client for the FastAPI app (auth disabled = anonymous superadmin)."""
-    with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
+    with patch("eidos.api.repos.run_ingestion", new_callable=AsyncMock):
         transport = ASGITransport(app=app)
         async with AsyncClient(transport=transport, base_url="http://test") as ac:
             yield ac
@@ -328,8 +328,8 @@ async def _seed_real_snapshot(
 
     # Persist graph in a separate session
     async with test_sessionmaker() as db:
-        from app.storage.models import Edge as EdgeModel
-        from app.storage.models import Symbol as SymModel
+        from eidos.storage.models import Edge as EdgeModel
+        from eidos.storage.models import Symbol as SymModel
 
         for sym in code_graph.symbols.values():
             db.add(

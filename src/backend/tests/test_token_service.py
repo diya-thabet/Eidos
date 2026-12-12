@@ -9,7 +9,7 @@ import time
 import jwt as pyjwt
 import pytest
 
-from app.auth.token_service import create_access_token, decode_access_token
+from eidos.auth.token_service import create_access_token, decode_access_token
 
 
 class TestCreateAccessToken:

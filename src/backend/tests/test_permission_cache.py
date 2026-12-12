@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import time
 
-from app.auth.permission_cache import (
+from eidos.auth.permission_cache import (
     _PermissionCache,
     _repo_access_key,
     permission_cache,

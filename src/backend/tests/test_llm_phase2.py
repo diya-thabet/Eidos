@@ -13,8 +13,8 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from app.main import app
-from app.storage.database import get_db
+from eidos.main import app
+from eidos.storage.database import get_db
 from tests.conftest import (
     create_tables,
     drop_tables,
@@ -34,7 +34,7 @@ async def setup_db():
 
 @pytest_asyncio.fixture
 async def client():
-    with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
+    with patch("eidos.api.repos.run_ingestion", new_callable=AsyncMock):
         transport = ASGITransport(app=app)
         async with AsyncClient(transport=transport, base_url="http://test") as ac:
             yield ac
@@ -98,7 +98,7 @@ class TestListAllModels:
                 return mock_fanar_resp
             return mock_openai_resp
 
-        with patch("app.api.llm_providers.httpx.AsyncClient") as mock_cls:
+        with patch("eidos.api.llm_providers.httpx.AsyncClient") as mock_cls:
             instance = AsyncMock()
             instance.get = _mock_get
             mock_cls.return_value.__aenter__ = AsyncMock(return_value=instance)
@@ -129,7 +129,7 @@ class TestListAllModels:
             resp.raise_for_status = lambda: None
             return resp
 
-        with patch("app.api.llm_providers.httpx.AsyncClient") as mock_cls:
+        with patch("eidos.api.llm_providers.httpx.AsyncClient") as mock_cls:
             instance = AsyncMock()
             instance.get = _mock_get
             mock_cls.return_value.__aenter__ = AsyncMock(return_value=instance)
@@ -167,7 +167,7 @@ class TestListAllModels:
         async def _mock_get(*a, **kw):
             return mock_resp
 
-        with patch("app.api.llm_providers.httpx.AsyncClient") as mock_cls:
+        with patch("eidos.api.llm_providers.httpx.AsyncClient") as mock_cls:
             instance = AsyncMock()
             instance.get = _mock_get
             mock_cls.return_value.__aenter__ = AsyncMock(return_value=instance)
@@ -208,7 +208,7 @@ class TestListProviderModels:
         async def _mock_get(*a, **kw):
             return mock_resp
 
-        with patch("app.api.llm_providers.httpx.AsyncClient") as mock_cls:
+        with patch("eidos.api.llm_providers.httpx.AsyncClient") as mock_cls:
             instance = AsyncMock()
             instance.get = _mock_get
             mock_cls.return_value.__aenter__ = AsyncMock(return_value=instance)
@@ -238,7 +238,7 @@ class TestListProviderModels:
         async def _mock_get(*a, **kw):
             raise Exception("Connection refused")
 
-        with patch("app.api.llm_providers.httpx.AsyncClient") as mock_cls:
+        with patch("eidos.api.llm_providers.httpx.AsyncClient") as mock_cls:
             instance = AsyncMock()
             instance.get = _mock_get
             mock_cls.return_value.__aenter__ = AsyncMock(return_value=instance)
@@ -263,7 +263,7 @@ class TestDirectChat:
         pid = await _create_provider(client)
         await client.post(f"/admin/llm-providers/{pid}/set-default")
 
-        with patch("app.api.llm_providers.create_llm_client") as mock_create:
+        with patch("eidos.api.llm_providers.create_llm_client") as mock_create:
             mock_llm = AsyncMock()
             mock_llm.chat.return_value = "Hello! I can help with code."
             mock_create.return_value = mock_llm
@@ -287,7 +287,7 @@ class TestDirectChat:
             client, name="Ollama", base_url="http://localhost:11434/v1", model="llama3"
         )
 
-        with patch("app.api.llm_providers.create_llm_client") as mock_create:
+        with patch("eidos.api.llm_providers.create_llm_client") as mock_create:
             mock_llm = AsyncMock()
             mock_llm.chat.return_value = "Ollama response"
             mock_create.return_value = mock_llm
@@ -309,7 +309,7 @@ class TestDirectChat:
         pid = await _create_provider(client)
         await client.post(f"/admin/llm-providers/{pid}/set-default")
 
-        with patch("app.api.llm_providers.create_llm_client") as mock_create:
+        with patch("eidos.api.llm_providers.create_llm_client") as mock_create:
             mock_llm = AsyncMock()
             mock_llm.chat.return_value = "Sadiq response"
             mock_create.return_value = mock_llm
@@ -333,7 +333,7 @@ class TestDirectChat:
         pid = await _create_provider(client)
         await client.post(f"/admin/llm-providers/{pid}/set-default")
 
-        with patch("app.api.llm_providers.create_llm_client") as mock_create:
+        with patch("eidos.api.llm_providers.create_llm_client") as mock_create:
             mock_llm = AsyncMock()
             mock_llm.chat.return_value = "Code review result"
             mock_create.return_value = mock_llm
@@ -355,7 +355,7 @@ class TestDirectChat:
 
     @pytest.mark.asyncio
     async def test_chat_no_provider_configured(self, client):
-        with patch("app.api.llm_providers.settings") as ms:
+        with patch("eidos.api.llm_providers.settings") as ms:
             ms.llm_base_url = ""
 
             resp = await client.post(
@@ -373,7 +373,7 @@ class TestDirectChat:
         pid = await _create_provider(client)
         await client.post(f"/admin/llm-providers/{pid}/set-default")
 
-        with patch("app.api.llm_providers.create_llm_client") as mock_create:
+        with patch("eidos.api.llm_providers.create_llm_client") as mock_create:
             mock_llm = AsyncMock()
             mock_llm.chat.side_effect = Exception("LLM timeout")
             mock_create.return_value = mock_llm
@@ -405,7 +405,7 @@ class TestDirectChat:
         pid = resp.json()["id"]
         await client.post(f"/admin/llm-providers/{pid}/set-default")
 
-        with patch("app.api.llm_providers.create_llm_client") as mock_create:
+        with patch("eidos.api.llm_providers.create_llm_client") as mock_create:
             mock_llm = AsyncMock()
             mock_llm.chat.return_value = "ok"
             mock_create.return_value = mock_llm
@@ -445,7 +445,7 @@ class TestAPIKeyAutoValidation:
         async def _mock_get(*a, **kw):
             return mock_resp
 
-        with patch("app.api.llm_providers.httpx.AsyncClient") as mock_cls:
+        with patch("eidos.api.llm_providers.httpx.AsyncClient") as mock_cls:
             instance = AsyncMock()
             instance.get = _mock_get
             mock_cls.return_value.__aenter__ = AsyncMock(return_value=instance)
@@ -466,7 +466,7 @@ class TestAPIKeyAutoValidation:
         async def _mock_get(*a, **kw):
             raise Exception("401 Unauthorized")
 
-        with patch("app.api.llm_providers.httpx.AsyncClient") as mock_cls:
+        with patch("eidos.api.llm_providers.httpx.AsyncClient") as mock_cls:
             instance = AsyncMock()
             instance.get = _mock_get
             mock_cls.return_value.__aenter__ = AsyncMock(return_value=instance)
@@ -516,7 +516,7 @@ class TestAPIKeyAutoValidation:
             resp.raise_for_status = lambda: None
             return resp
 
-        with patch("app.api.llm_providers.httpx.AsyncClient") as mock_cls:
+        with patch("eidos.api.llm_providers.httpx.AsyncClient") as mock_cls:
             instance = AsyncMock()
             instance.get = _mock_get
             mock_cls.return_value.__aenter__ = AsyncMock(return_value=instance)

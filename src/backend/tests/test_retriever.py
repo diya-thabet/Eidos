@@ -11,12 +11,12 @@ import pytest
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from app.indexing.embedder import HashEmbedder
-from app.indexing.indexer import COLLECTION_NAME
-from app.indexing.vector_store import InMemoryVectorStore, VectorRecord
-from app.reasoning.models import Question, QuestionType
-from app.reasoning.retriever import retrieve_context
-from app.storage.models import Base, Edge, Repo, RepoSnapshot, SnapshotStatus, Summary, Symbol
+from eidos.indexing.embedder import HashEmbedder
+from eidos.indexing.indexer import COLLECTION_NAME
+from eidos.indexing.vector_store import InMemoryVectorStore, VectorRecord
+from eidos.reasoning.models import Question, QuestionType
+from eidos.reasoning.retriever import retrieve_context
+from eidos.storage.models import Base, Edge, Repo, RepoSnapshot, SnapshotStatus, Summary, Symbol
 
 TEST_DB_URL = "sqlite+aiosqlite://"
 _engine = create_async_engine(TEST_DB_URL, echo=False)

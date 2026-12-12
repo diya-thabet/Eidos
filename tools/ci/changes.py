@@ -17,8 +17,8 @@ def _is_documentation(path: str) -> bool:
 
 # What the download tests exercise, or what could change how they run.
 _DOWNLOAD_TEST_TRIGGERS = (
-    "src/backend/app/analysis/",
-    "src/backend/app/core/ingestion.py",
+    "src/backend/eidos/analysis/",
+    "src/backend/eidos/core/ingestion.py",
     "src/backend/constraints.txt",
     "src/backend/pyproject.toml",
     "src/backend/tests/test_deep_languages.py",

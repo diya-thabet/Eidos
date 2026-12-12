@@ -5,14 +5,14 @@ Covers: README, architecture, module, flow, runbook generation,
 citation inclusion, edge cases, and empty data handling.
 """
 
-from app.docgen.generator import (
+from eidos.docgen.generator import (
     generate_architecture,
     generate_flow_doc,
     generate_module_doc,
     generate_readme,
     generate_runbook,
 )
-from app.docgen.models import DocType
+from eidos.docgen.models import DocType
 
 
 def _symbols():

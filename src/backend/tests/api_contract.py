@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from app.main import app
+from eidos.main import app
 
 RECORD = Path(__file__).resolve().parents[1] / "api-contract.json"
 
