@@ -11,4 +11,6 @@ last_updated: 2026-12-12
 
 - [history.md](history.md): what was built, in order.
 
-New work is planned in the [backlog](../07-management/backlog.md).
+- [redesign-plan.md](redesign-plan.md): **proposed** phases for the new architecture.
+
+Smaller work is in the [backlog](../07-management/backlog.md).

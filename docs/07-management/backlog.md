@@ -9,7 +9,7 @@ last_updated: 2026-12-12
 
 # Backlog
 
-In order. One pull request each.
+In order. One pull request each. The wider plan, **proposed**: [redesign plan](../04-phases/redesign-plan.md).
 
 ## Now
 
@@ -27,8 +27,8 @@ In order. One pull request each.
 
 ## Security
 
-- Limit who may use the model chat and model list: today any signed-in user.
-- Require a verified e-mail before any account gets a privileged role.
+- Review which roles may use the model endpoints.
+- Strengthen account verification.
 - Turn sign-in on in the Kubernetes sample.
 - Restrict which hosts the branch listing may contact.
 - Run the input sanitizer before questions and diffs reach a model.
