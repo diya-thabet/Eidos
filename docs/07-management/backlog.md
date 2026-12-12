@@ -20,7 +20,8 @@ Phases are in the [redesign plan](../04-phases/redesign-plan.md). Next in line:
 3. PostgreSQL only, with a migration that runs: `alembic upgrade head` crashes today (a `ForeignKey` object is
    reused in `001_initial.py`) and covers only part of the tables, with columns missing.
 4. Engine package and command line, with an import test guarding the boundary.
-5. CodeScene pull request gate, then the remaining hotspots.
+5. Speed on large repositories: health scoring and snapshot import.
+6. CodeScene pull request gate, then the remaining hotspots.
 
 ## Security
 
