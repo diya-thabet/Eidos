@@ -48,21 +48,15 @@ def upgrade() -> None:
         sa.Column("owner_id", sa.String(64), _USER_FK_SET_NULL, nullable=True),
         sa.Column("name", sa.String(256), nullable=False),
         sa.Column("url", sa.Text, nullable=False),
-        sa.Column(
-            "default_branch", sa.String(128), server_default="main", nullable=False
-        ),
-        sa.Column(
-            "git_provider", sa.String(32), server_default="github", nullable=False
-        ),
+        sa.Column("default_branch", sa.String(128), server_default="main", nullable=False),
+        sa.Column("git_provider", sa.String(32), server_default="github", nullable=False),
         sa.Column("git_token_enc", sa.Text, server_default="", nullable=False),
         sa.Column("last_indexed_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
     )
 
     # Snapshot status enum
-    snapshot_status = sa.Enum(
-        "pending", "running", "completed", "failed", name="snapshot_status"
-    )
+    snapshot_status = sa.Enum("pending", "running", "completed", "failed", name="snapshot_status")
     snapshot_status.create(op.get_bind(), checkfirst=True)
 
     # Repo Snapshots
@@ -122,9 +116,7 @@ def upgrade() -> None:
         sa.Column("tokens_used", sa.Integer, server_default="0"),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
     )
-    op.create_index(
-        "ix_usage_user_action", "usage_records", ["user_id", "action"]
-    )
+    op.create_index("ix_usage_user_action", "usage_records", ["user_id", "action"])
 
     # Symbols
     op.create_table(
@@ -145,9 +137,7 @@ def upgrade() -> None:
     )
     op.create_index("ix_symbols_snapshot_kind", "symbols", ["snapshot_id", "kind"])
     op.create_index("ix_symbols_snapshot_fq", "symbols", ["snapshot_id", "fq_name"])
-    op.create_index(
-        "ix_symbols_snapshot_file", "symbols", ["snapshot_id", "file_path"]
-    )
+    op.create_index("ix_symbols_snapshot_file", "symbols", ["snapshot_id", "file_path"])
 
     # Edges
     op.create_table(
@@ -160,15 +150,9 @@ def upgrade() -> None:
         sa.Column("file_path", sa.Text, server_default=""),
         sa.Column("line", sa.Integer, nullable=True),
     )
-    op.create_index(
-        "ix_edges_snapshot_type", "edges", ["snapshot_id", "edge_type"]
-    )
-    op.create_index(
-        "ix_edges_snapshot_source", "edges", ["snapshot_id", "source_fq_name"]
-    )
-    op.create_index(
-        "ix_edges_snapshot_target", "edges", ["snapshot_id", "target_fq_name"]
-    )
+    op.create_index("ix_edges_snapshot_type", "edges", ["snapshot_id", "edge_type"])
+    op.create_index("ix_edges_snapshot_source", "edges", ["snapshot_id", "source_fq_name"])
+    op.create_index("ix_edges_snapshot_target", "edges", ["snapshot_id", "target_fq_name"])
 
     # Summaries
     op.create_table(
@@ -180,12 +164,8 @@ def upgrade() -> None:
         sa.Column("summary_json", sa.Text, nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
     )
-    op.create_index(
-        "ix_summaries_snapshot_scope", "summaries", ["snapshot_id", "scope_type"]
-    )
-    op.create_index(
-        "ix_summaries_snapshot_id_scope_id", "summaries", ["snapshot_id", "scope_id"]
-    )
+    op.create_index("ix_summaries_snapshot_scope", "summaries", ["snapshot_id", "scope_type"])
+    op.create_index("ix_summaries_snapshot_id_scope_id", "summaries", ["snapshot_id", "scope_id"])
 
     # Reviews
     op.create_table(
@@ -213,9 +193,7 @@ def upgrade() -> None:
         sa.Column("metadata_json", sa.Text, server_default="{}"),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
     )
-    op.create_index(
-        "ix_generated_docs_snapshot", "generated_docs", ["snapshot_id"]
-    )
+    op.create_index("ix_generated_docs_snapshot", "generated_docs", ["snapshot_id"])
     op.create_index(
         "ix_generated_docs_snapshot_type",
         "generated_docs",

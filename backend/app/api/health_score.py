@@ -63,19 +63,14 @@ class HealthHistoryItem(BaseModel):
 
 async def _gather_metrics(db: AsyncSession, snapshot_id: str) -> dict[str, Any]:
     """Gather metrics from DB for health score computation."""
-    sym_result = await db.execute(
-        select(Symbol).where(Symbol.snapshot_id == snapshot_id)
-    )
+    sym_result = await db.execute(select(Symbol).where(Symbol.snapshot_id == snapshot_id))
     symbols = sym_result.scalars().all()
 
     methods = [s for s in symbols if s.kind in ("method", "constructor", "function")]
     cc_values = [s.cyclomatic_complexity or 0 for s in methods]
     avg_cc = sum(cc_values) / len(cc_values) if cc_values else 0.0
     max_cc = max(cc_values) if cc_values else 0
-    long_funcs = sum(
-        1 for s in methods
-        if (s.end_line or 0) - (s.start_line or 0) > 30
-    )
+    long_funcs = sum(1 for s in methods if (s.end_line or 0) - (s.start_line or 0) > 30)
 
     # Coverage
     cov_result = await db.execute(
@@ -149,16 +144,18 @@ async def get_health_score(
     metrics = await _gather_metrics(db, snapshot_id)
     score = compute_health_score(metrics)
 
-    cats_json = json.dumps([
-        {
-            "category": c.category,
-            "score": c.score,
-            "weight": c.weight,
-            "weighted_score": c.weighted_score,
-            "details": c.details,
-        }
-        for c in score.categories
-    ])
+    cats_json = json.dumps(
+        [
+            {
+                "category": c.category,
+                "score": c.score,
+                "weight": c.weight,
+                "weighted_score": c.weighted_score,
+                "details": c.details,
+            }
+            for c in score.categories
+        ]
+    )
 
     # Upsert
     result = await db.execute(
@@ -175,26 +172,31 @@ async def get_health_score(
         existing.error_count = score.error_count
         existing.warning_count = score.warning_count
     else:
-        db.add(HealthScoreHistory(
-            snapshot_id=snapshot_id,
-            overall=score.overall,
-            grade=score.grade,
-            category_scores_json=cats_json,
-            total_findings=score.total_findings,
-            error_count=score.error_count,
-            warning_count=score.warning_count,
-        ))
+        db.add(
+            HealthScoreHistory(
+                snapshot_id=snapshot_id,
+                overall=score.overall,
+                grade=score.grade,
+                category_scores_json=cats_json,
+                total_findings=score.total_findings,
+                error_count=score.error_count,
+                warning_count=score.warning_count,
+            )
+        )
     await db.commit()
 
     from datetime import UTC, datetime
+
     return HealthScoreOut(
         snapshot_id=snapshot_id,
         overall=score.overall,
         grade=score.grade,
         categories=[
             CategoryScoreOut(
-                category=c.category, score=c.score,
-                weight=c.weight, weighted_score=c.weighted_score,
+                category=c.category,
+                score=c.score,
+                weight=c.weight,
+                weighted_score=c.weighted_score,
                 details=c.details,
             )
             for c in score.categories

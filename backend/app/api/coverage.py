@@ -89,18 +89,20 @@ def _persist_coverage(
     existing: CoverageReport | None,
 ) -> CoverageReport:
     """Create or update a coverage report row."""
-    files_json = json.dumps([
-        {
-            "path": f.path,
-            "percent": f.percent,
-            "covered_lines": f.covered_lines,
-            "missing_lines": f.missing_lines,
-            "num_statements": f.num_statements,
-            "branch_percent": f.branch_percent,
-            "missing_line_numbers": f.missing_line_numbers,
-        }
-        for f in parsed.files
-    ])
+    files_json = json.dumps(
+        [
+            {
+                "path": f.path,
+                "percent": f.percent,
+                "covered_lines": f.covered_lines,
+                "missing_lines": f.missing_lines,
+                "num_statements": f.num_statements,
+                "branch_percent": f.branch_percent,
+                "missing_line_numbers": f.missing_line_numbers,
+            }
+            for f in parsed.files
+        ]
+    )
 
     if existing is None:
         report = CoverageReport(
@@ -146,7 +148,8 @@ async def upload_coverage(
     repo_id: str,
     snapshot_id: str,
     coverage_json: dict[str, Any] = Body(
-        ..., description="The full coverage.py JSON dict",
+        ...,
+        description="The full coverage.py JSON dict",
     ),
     db: AsyncSession = Depends(get_db),
     _snapshot: RepoSnapshot = Depends(verify_snapshot),
@@ -190,10 +193,13 @@ async def get_coverage(
     repo_id: str,
     snapshot_id: str,
     include_files: bool = Query(
-        True, description="Include per-file breakdown",
+        True,
+        description="Include per-file breakdown",
     ),
     min_percent: float | None = Query(
-        None, ge=0, le=100,
+        None,
+        ge=0,
+        le=100,
         description="Filter files with coverage below this threshold",
     ),
     db: AsyncSession = Depends(get_db),

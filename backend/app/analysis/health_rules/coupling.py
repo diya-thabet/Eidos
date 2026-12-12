@@ -59,8 +59,7 @@ class HighInstabilityRule(HealthRule):
                             f"Ca={m.afferent_coupling})"
                         ),
                         suggestion=(
-                            "Reduce outgoing dependencies or add "
-                            "abstractions for stability"
+                            "Reduce outgoing dependencies or add abstractions for stability"
                         ),
                     )
                 )
@@ -110,10 +109,7 @@ class ZoneOfPainRule(HealthRule):
     rule_name = "zone_of_pain"
     category = RuleCategory.DESIGN
     severity = Severity.ERROR
-    description = (
-        "Module in Zone of Pain: highly stable and concrete "
-        "(hard to change)"
-    )
+    description = "Module in Zone of Pain: highly stable and concrete (hard to change)"
 
     def check(self, graph: CodeGraph, config: HealthConfig) -> list[HealthFinding]:
         report = _get_report(graph)
@@ -137,8 +133,7 @@ class ZoneOfPainRule(HealthRule):
                             f"(I={m.instability:.2f}, A={m.abstractness:.2f})"
                         ),
                         suggestion=(
-                            "Add abstractions (interfaces) to make "
-                            "the module easier to extend"
+                            "Add abstractions (interfaces) to make the module easier to extend"
                         ),
                     )
                 )
@@ -150,10 +145,7 @@ class ZoneOfUselessnessRule(HealthRule):
     rule_name = "zone_of_uselessness"
     category = RuleCategory.DESIGN
     severity = Severity.INFO
-    description = (
-        "Module in Zone of Uselessness: highly abstract and unstable "
-        "(over-engineered)"
-    )
+    description = "Module in Zone of Uselessness: highly abstract and unstable (over-engineered)"
 
     def check(self, graph: CodeGraph, config: HealthConfig) -> list[HealthFinding]:
         report = _get_report(graph)
@@ -176,10 +168,7 @@ class ZoneOfUselessnessRule(HealthRule):
                             f"Uselessness "
                             f"(I={m.instability:.2f}, A={m.abstractness:.2f})"
                         ),
-                        suggestion=(
-                            "Remove unused abstractions or add "
-                            "concrete implementations"
-                        ),
+                        suggestion=("Remove unused abstractions or add concrete implementations"),
                     )
                 )
         return findings
@@ -207,10 +196,7 @@ class ModuleCycleRule(HealthRule):
                     file_path="",
                     line=0,
                     message=f"Module cycle: {chain}",
-                    suggestion=(
-                        "Break the cycle with dependency inversion "
-                        "or merge the modules"
-                    ),
+                    suggestion=("Break the cycle with dependency inversion or merge the modules"),
                 )
             )
         return findings

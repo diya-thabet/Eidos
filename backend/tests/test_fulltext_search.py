@@ -36,25 +36,50 @@ app.dependency_overrides[get_db] = override_get_db
 async def _seed_search_data() -> None:
     async with test_sessionmaker() as db:
         db.add(Repo(id="r-fts", name="fts-repo", url="https://example.com/fts"))
-        db.add(RepoSnapshot(
-            id="s-fts", repo_id="r-fts", status=SnapshotStatus.completed,
-            file_count=2,
-        ))
-        db.add(Symbol(
-            snapshot_id="s-fts", name="UserService", kind="class",
-            fq_name="app.UserService", file_path="user.py",
-            start_line=1, end_line=50, signature="class UserService:",
-        ))
-        db.add(Symbol(
-            snapshot_id="s-fts", name="OrderProcessor", kind="class",
-            fq_name="app.OrderProcessor", file_path="order.py",
-            start_line=1, end_line=30, signature="class OrderProcessor:",
-        ))
-        db.add(Symbol(
-            snapshot_id="s-fts", name="process_order", kind="method",
-            fq_name="app.OrderProcessor.process_order", file_path="order.py",
-            start_line=10, end_line=25, signature="def process_order(self, order_id):",
-        ))
+        db.add(
+            RepoSnapshot(
+                id="s-fts",
+                repo_id="r-fts",
+                status=SnapshotStatus.completed,
+                file_count=2,
+            )
+        )
+        db.add(
+            Symbol(
+                snapshot_id="s-fts",
+                name="UserService",
+                kind="class",
+                fq_name="app.UserService",
+                file_path="user.py",
+                start_line=1,
+                end_line=50,
+                signature="class UserService:",
+            )
+        )
+        db.add(
+            Symbol(
+                snapshot_id="s-fts",
+                name="OrderProcessor",
+                kind="class",
+                fq_name="app.OrderProcessor",
+                file_path="order.py",
+                start_line=1,
+                end_line=30,
+                signature="class OrderProcessor:",
+            )
+        )
+        db.add(
+            Symbol(
+                snapshot_id="s-fts",
+                name="process_order",
+                kind="method",
+                fq_name="app.OrderProcessor.process_order",
+                file_path="order.py",
+                start_line=10,
+                end_line=25,
+                signature="def process_order(self, order_id):",
+            )
+        )
         await db.commit()
 
 

@@ -64,10 +64,7 @@ def generate_dependency_graph(
     cfg = config or DiagramConfig()
 
     # Build namespace lookup
-    sym_ns: dict[str, str] = {
-        s.get("fq_name", ""): s.get("namespace", "")
-        for s in symbols
-    }
+    sym_ns: dict[str, str] = {s.get("fq_name", ""): s.get("namespace", "") for s in symbols}
 
     # Compute module-to-module edges
     ns_deps: dict[str, set[str]] = {}
@@ -86,10 +83,7 @@ def generate_dependency_graph(
     module_sizes = {m.get("name", ""): m.get("symbol_count", 0) for m in modules}
     if len(all_ns) > cfg.max_nodes:
         # Keep only modules above collapse threshold
-        significant = {
-            ns for ns in all_ns
-            if module_sizes.get(ns, 0) >= cfg.collapse_threshold
-        }
+        significant = {ns for ns in all_ns if module_sizes.get(ns, 0) >= cfg.collapse_threshold}
         if len(significant) < 3:
             significant = all_ns  # fallback
         all_ns = significant
@@ -115,9 +109,9 @@ def generate_dependency_graph(
         label = _short_name(ns)
         count = module_sizes.get(ns, 0)
         if count:
-            lines.append(f"    {node_id}[\"{label} ({count})\"]")
+            lines.append(f'    {node_id}["{label} ({count})"]')
         else:
-            lines.append(f"    {node_id}[\"{label}\"]")
+            lines.append(f'    {node_id}["{label}"]')
 
     edge_count = 0
     for src, targets in ns_deps.items():
@@ -182,10 +176,7 @@ def generate_class_diagram(
             lines.append(f"    class {name} {{")
 
         # Add methods belonging to this type
-        type_methods = [
-            m for m in methods
-            if m.get("fq_name", "").startswith(fq + ".")
-        ]
+        type_methods = [m for m in methods if m.get("fq_name", "").startswith(fq + ".")]
         for m in type_methods[:8]:  # limit methods per class
             sig = m.get("name", "")
             visibility = "+" if "public" in m.get("modifiers", "") else "-"
@@ -238,9 +229,7 @@ def generate_sequence_diagram(
     cfg = config or DiagramConfig()
 
     # Build call graph from entry point (BFS)
-    call_edges = [
-        e for e in edges if e.get("edge_type") == "calls"
-    ]
+    call_edges = [e for e in edges if e.get("edge_type") == "calls"]
     adj: dict[str, list[str]] = defaultdict(list)
     for e in call_edges:
         adj[e["source_fq_name"]].append(e["target_fq_name"])
@@ -289,9 +278,7 @@ def generate_sequence_diagram(
         if src_p == tgt_p:
             continue  # skip self-calls for clarity
         call_name = _last_part(tgt)
-        lines.append(
-            f"    {_safe_participant(src_p)}->>+{_safe_participant(tgt_p)}: {call_name}()"
-        )
+        lines.append(f"    {_safe_participant(src_p)}->>+{_safe_participant(tgt_p)}: {call_name}()")
         edge_count += 1
 
     return MermaidDiagram(
@@ -350,7 +337,7 @@ def generate_flowchart(
     lines = [f"flowchart {cfg.direction}"]
     for n, nid in sorted(node_ids.items(), key=lambda x: x[1]):
         label = _last_part(n)
-        lines.append(f"    {nid}[\"{label}\"]")
+        lines.append(f'    {nid}["{label}"]')
 
     for src, tgt in flow_edges:
         if src in node_ids and tgt in node_ids:

@@ -53,10 +53,14 @@ class PermissionUpdate(BaseModel):
     response_model=PermissionOut,
     status_code=201,
     summary="Grant a user access to a repo",
-    dependencies=[Depends(protected(
-        scope="write:repos",
-        require_repo_owner=True,
-    ))],
+    dependencies=[
+        Depends(
+            protected(
+                scope="write:repos",
+                require_repo_owner=True,
+            )
+        )
+    ],
 )
 async def grant_permission(
     repo_id: str,
@@ -115,17 +119,21 @@ async def grant_permission(
 
     # Invalidate permission cache for target user
     from app.auth.permission_cache import permission_cache
+
     permission_cache.invalidate_user(body.user_id)
 
     # Audit log
     from app.auth.audit_helpers import build_permission_change_event
-    db.add(build_permission_change_event(
-        user_id=user.id,
-        action="permission.granted",
-        resource_type="repo",
-        resource_id=repo_id,
-        metadata={"target_user": body.user_id, "level": body.level},
-    ))
+
+    db.add(
+        build_permission_change_event(
+            user_id=user.id,
+            action="permission.granted",
+            resource_type="repo",
+            resource_id=repo_id,
+            metadata={"target_user": body.user_id, "level": body.level},
+        )
+    )
     await db.commit()
 
     return PermissionOut(
@@ -208,15 +216,19 @@ async def revoke_permission(
 
     # Invalidate permission cache
     from app.auth.permission_cache import permission_cache
+
     permission_cache.invalidate_user(user_id)
 
     # Audit log
     from app.auth.audit_helpers import build_permission_change_event
-    db.add(build_permission_change_event(
-        user_id=user_id,
-        action="permission.revoked",
-        resource_type="repo",
-        resource_id=repo_id,
-        metadata={"revoked_user": user_id},
-    ))
+
+    db.add(
+        build_permission_change_event(
+            user_id=user_id,
+            action="permission.revoked",
+            resource_type="repo",
+            resource_id=repo_id,
+            metadata={"revoked_user": user_id},
+        )
+    )
     await db.commit()

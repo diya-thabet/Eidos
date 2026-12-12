@@ -52,9 +52,7 @@ class HotspotRule(HealthRule):
                         symbol_fq_name=sym.fq_name,
                         file_path=sym.file_path,
                         line=sym.start_line,
-                        message=(
-                            f"Hotspot: {churn} commits and CC={cc}"
-                        ),
+                        message=(f"Hotspot: {churn} commits and CC={cc}"),
                         suggestion=(
                             "Frequently-changed complex code is high-risk; "
                             "refactor to reduce complexity"
@@ -105,10 +103,7 @@ class StaleCodeRule(HealthRule):
                     symbol_fq_name=sym.fq_name,
                     file_path=sym.file_path,
                     line=sym.start_line,
-                    message=(
-                        f"Last modified {int(age / (24*3600))} days ago "
-                        f"with no callers"
-                    ),
+                    message=(f"Last modified {int(age / (24 * 3600))} days ago with no callers"),
                     suggestion="Consider removing if truly unused",
                 )
             )
@@ -160,8 +155,7 @@ class BusFactorRule(HealthRule):
                             f"{next(iter(authors))}"
                         ),
                         suggestion=(
-                            "Encourage code review and shared ownership "
-                            "to reduce bus factor risk"
+                            "Encourage code review and shared ownership to reduce bus factor risk"
                         ),
                     )
                 )
@@ -193,10 +187,7 @@ class RecentChurnRule(HealthRule):
                         file_path=sym.file_path,
                         line=sym.start_line,
                         message=f"{churn} commits on this function",
-                        suggestion=(
-                            "Frequently-changed code may need "
-                            "better abstraction or tests"
-                        ),
+                        suggestion=("Frequently-changed code may need better abstraction or tests"),
                     )
                 )
         return findings

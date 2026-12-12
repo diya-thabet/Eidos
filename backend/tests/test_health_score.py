@@ -33,7 +33,6 @@ app.dependency_overrides[get_db] = override_get_db
 
 
 class TestComputeHealthScore:
-
     def test_perfect_score(self):
         metrics = {
             "avg_cyclomatic_complexity": 0,
@@ -135,30 +134,59 @@ async def setup_db():
     await create_tables()
     async for db in override_get_db():
         db.add(Repo(id="r1", name="demo", url="https://example.com"))
-        db.add(RepoSnapshot(
-            id="s1", repo_id="r1", commit_sha="abc",
-            status=SnapshotStatus.completed, file_count=3,
-        ))
-        db.add(RepoSnapshot(
-            id="s2", repo_id="r1", commit_sha="def",
-            status=SnapshotStatus.completed, file_count=5,
-        ))
+        db.add(
+            RepoSnapshot(
+                id="s1",
+                repo_id="r1",
+                commit_sha="abc",
+                status=SnapshotStatus.completed,
+                file_count=3,
+            )
+        )
+        db.add(
+            RepoSnapshot(
+                id="s2",
+                repo_id="r1",
+                commit_sha="def",
+                status=SnapshotStatus.completed,
+                file_count=5,
+            )
+        )
         # Some symbols
-        db.add(Symbol(
-            snapshot_id="s1", name="func_a", kind="method",
-            fq_name="mod.func_a", file_path="main.py",
-            start_line=1, end_line=10, cyclomatic_complexity=5,
-        ))
-        db.add(Symbol(
-            snapshot_id="s1", name="func_b", kind="method",
-            fq_name="mod.func_b", file_path="main.py",
-            start_line=15, end_line=60, cyclomatic_complexity=12,
-        ))
-        db.add(CoverageReport(
-            snapshot_id="s1", overall_percent=75.0,
-            branch_percent=60.0, covered_lines=100,
-            missing_lines=33, num_statements=133,
-        ))
+        db.add(
+            Symbol(
+                snapshot_id="s1",
+                name="func_a",
+                kind="method",
+                fq_name="mod.func_a",
+                file_path="main.py",
+                start_line=1,
+                end_line=10,
+                cyclomatic_complexity=5,
+            )
+        )
+        db.add(
+            Symbol(
+                snapshot_id="s1",
+                name="func_b",
+                kind="method",
+                fq_name="mod.func_b",
+                file_path="main.py",
+                start_line=15,
+                end_line=60,
+                cyclomatic_complexity=12,
+            )
+        )
+        db.add(
+            CoverageReport(
+                snapshot_id="s1",
+                overall_percent=75.0,
+                branch_percent=60.0,
+                covered_lines=100,
+                missing_lines=33,
+                num_statements=133,
+            )
+        )
         await db.commit()
     yield
     await drop_tables()
@@ -168,14 +196,11 @@ async def setup_db():
 async def client():
     with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
         transport = ASGITransport(app=app)
-        async with AsyncClient(
-            transport=transport, base_url="http://test"
-        ) as ac:
+        async with AsyncClient(transport=transport, base_url="http://test") as ac:
             yield ac
 
 
 class TestGetHealthScore:
-
     @pytest.mark.asyncio
     async def test_compute_score(self, client):
         resp = await client.get("/repos/r1/snapshots/s1/health-score")
@@ -222,7 +247,6 @@ class TestGetHealthScore:
 
 
 class TestHealthHistory:
-
     @pytest.mark.asyncio
     async def test_empty_history(self, client):
         resp = await client.get("/repos/r1/health-history")

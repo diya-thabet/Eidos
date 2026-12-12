@@ -49,7 +49,8 @@ class FileBlame:
 
 
 def extract_file_blame(
-    repo: git.Repo, file_path: str,
+    repo: git.Repo,
+    file_path: str,
 ) -> FileBlame | None:
     """Run git blame on a single file."""
     try:
@@ -70,18 +71,21 @@ def extract_file_blame(
             author = "unknown"
         try:
             cdate = datetime.fromtimestamp(
-                commit.committed_date, tz=UTC,
+                commit.committed_date,
+                tz=UTC,
             )
         except Exception:
             cdate = datetime(2000, 1, 1, tzinfo=UTC)
 
         for _line_text in lines_list:
-            result.lines.append(LineBlameLine(
-                line_no=line_no,
-                author=str(author),
-                committed_date=cdate,
-                commit_hex=str(commit.hexsha)[:12],
-            ))
+            result.lines.append(
+                LineBlameLine(
+                    line_no=line_no,
+                    author=str(author),
+                    committed_date=cdate,
+                    commit_hex=str(commit.hexsha)[:12],
+                )
+            )
             line_no += 1
 
     return result
@@ -157,12 +161,15 @@ def extract_blame_for_snapshot(
             continue
         for sym in syms:
             info = blame_for_range(
-                fb, sym["start_line"], sym["end_line"],
+                fb,
+                sym["start_line"],
+                sym["end_line"],
             )
             result[sym["fq_name"]] = info
 
     logger.info(
         "Blame extracted for %d symbols across %d files",
-        len(result), len(cache),
+        len(result),
+        len(cache),
     )
     return result

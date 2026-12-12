@@ -65,14 +65,24 @@ def _repo_routes() -> list[tuple[str, str]]:
 
 def _user(uid: str, role: UserRole = UserRole.user) -> User:
     return User(
-        id=uid, github_login=uid, name=uid, email=f"{uid}@example.com",
-        avatar_url="", github_token_enc="", role=role,
+        id=uid,
+        github_login=uid,
+        name=uid,
+        email=f"{uid}@example.com",
+        avatar_url="",
+        github_token_enc="",
+        role=role,
     )
 
 
 def _key(uid: str, raw: str) -> ApiKey:
     return ApiKey(
-        id=f"k-{uid}", user_id=uid, name=uid, prefix=raw[:11], scopes="*", is_active=True,
+        id=f"k-{uid}",
+        user_id=uid,
+        name=uid,
+        prefix=raw[:11],
+        scopes="*",
+        is_active=True,
         key_hash=hashlib.sha256(raw.encode()).hexdigest(),
     )
 

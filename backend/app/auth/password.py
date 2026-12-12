@@ -14,6 +14,7 @@ from base64 import b64decode, b64encode
 
 try:
     import bcrypt
+
     _HAS_BCRYPT = True
 except ImportError:
     _HAS_BCRYPT = False

@@ -16,7 +16,6 @@ from app.auth.permission_cache import (
 
 
 class TestPermissionCacheUnit:
-
     def setup_method(self):
         self.cache = _PermissionCache(ttl=2, maxsize=100)
 
@@ -83,7 +82,6 @@ class TestPermissionCacheUnit:
 
 
 class TestGlobalCache:
-
     def test_singleton_exists(self):
         assert permission_cache is not None
         assert permission_cache.stats["ttl"] == 300

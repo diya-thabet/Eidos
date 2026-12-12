@@ -75,12 +75,14 @@ def detect_call_cycles(
         files = sorted({symbol_files.get(m, "") for m in scc if m in symbol_files})
         cycle_path = _find_cycle_path(scc, callees)
 
-        report.cycles.append(CallCycle(
-            members=sorted(scc),
-            size=len(scc),
-            cycle_path=cycle_path,
-            files=[f for f in files if f],
-        ))
+        report.cycles.append(
+            CallCycle(
+                members=sorted(scc),
+                size=len(scc),
+                cycle_path=cycle_path,
+                files=[f for f in files if f],
+            )
+        )
 
     report.total_cycles = report.mutual_recursion_count
     if report.cycles:

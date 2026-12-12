@@ -22,64 +22,68 @@ from tree_sitter import Node
 # -----------------------------------------------------------------------
 
 # Branching: each adds +1 to cyclomatic complexity
-_BRANCH_TYPES: frozenset[str] = frozenset({
-    # Conditionals
-    "if_statement",
-    "if_expression",
-    "elif_clause",              # Python
-    "else_if_clause",           # Rust
-    "elif",                     # alias
-    "conditional_expression",   # ternary (C, Java, TS, C#, C++)
-    "ternary_expression",       # some grammars
-    # Loops
-    "for_statement",
-    "for_in_statement",
-    "enhanced_for_statement",   # Java for-each
-    "for_range_loop",           # Rust
-    "while_statement",
-    "do_statement",             # do-while
-    "loop_expression",          # Rust loop {}
-    # Exception handling
-    "catch_clause",
-    "except_clause",            # Python
-    "rescue",                   # Ruby (future)
-    # Pattern matching / switch
-    "switch_case",
-    "case_clause",
-    "switch_expression_arm",    # C#
-    "match_arm",                # Rust
-    "type_switch_case",         # Go
-    "expression_case",          # Go
-    "default_case",             # Go
-    "communication_case",       # Go select
-    "switch_block_statement_group",  # Java
-    "switch_label",             # Java (case: / default:)
-    # Go-specific
-    "select_statement",
-    # Short-circuit boolean operators (counted in _count_boolean_ops)
-})
+_BRANCH_TYPES: frozenset[str] = frozenset(
+    {
+        # Conditionals
+        "if_statement",
+        "if_expression",
+        "elif_clause",  # Python
+        "else_if_clause",  # Rust
+        "elif",  # alias
+        "conditional_expression",  # ternary (C, Java, TS, C#, C++)
+        "ternary_expression",  # some grammars
+        # Loops
+        "for_statement",
+        "for_in_statement",
+        "enhanced_for_statement",  # Java for-each
+        "for_range_loop",  # Rust
+        "while_statement",
+        "do_statement",  # do-while
+        "loop_expression",  # Rust loop {}
+        # Exception handling
+        "catch_clause",
+        "except_clause",  # Python
+        "rescue",  # Ruby (future)
+        # Pattern matching / switch
+        "switch_case",
+        "case_clause",
+        "switch_expression_arm",  # C#
+        "match_arm",  # Rust
+        "type_switch_case",  # Go
+        "expression_case",  # Go
+        "default_case",  # Go
+        "communication_case",  # Go select
+        "switch_block_statement_group",  # Java
+        "switch_label",  # Java (case: / default:)
+        # Go-specific
+        "select_statement",
+        # Short-circuit boolean operators (counted in _count_boolean_ops)
+    }
+)
 
 # Types that increase nesting depth (for cognitive complexity)
-_NESTING_TYPES: frozenset[str] = frozenset({
-    "if_statement",
-    "for_statement",
-    "for_in_statement",
-    "enhanced_for_statement",
-    "for_range_loop",
-    "while_statement",
-    "do_statement",
-    "loop_expression",
-    "switch_statement",
-    "switch_expression",
-    "match_expression",
-    "try_statement",
-    "try_expression",
-    "select_statement",
-    "lambda",
-    "lambda_expression",
-    "arrow_function",
-    "closure_expression",       # Rust
-})
+_NESTING_TYPES: frozenset[str] = frozenset(
+    {
+        "if_statement",
+        "for_statement",
+        "for_in_statement",
+        "enhanced_for_statement",
+        "for_range_loop",
+        "while_statement",
+        "do_statement",
+        "loop_expression",
+        "switch_statement",
+        "switch_expression",
+        "match_expression",
+        "try_statement",
+        "try_expression",
+        "select_statement",
+        "lambda",
+        "lambda_expression",
+        "arrow_function",
+        "closure_expression",  # Rust
+    }
+)
 
 # Boolean operators that add to cyclomatic complexity
 _BOOLEAN_OPS: frozenset[str] = frozenset({"&&", "||", "and", "or"})
@@ -170,10 +174,7 @@ def _cognitive_walk(node: Node, depth: int, func_name: str) -> int:
                 total += 1
 
     # Recursion detection
-    if (
-        func_name
-        and node.type in ("call_expression", "call", "invocation_expression")
-    ):
+    if func_name and node.type in ("call_expression", "call", "invocation_expression"):
         # Check if the called function name matches
         for child in node.children:
             text = _node_text(child)

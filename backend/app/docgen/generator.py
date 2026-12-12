@@ -471,7 +471,7 @@ def _module_graph_section(modules: list[dict[str, Any]]) -> DocSection:
     lines = ["```mermaid", "flowchart LR"]
     module_names = [m.get("name", "") for m in modules if m.get("name")]
     for name in module_names[:40]:
-        lines.append(f"    {_mermaid_id(name)}[\"{_escape_mermaid(name)}\"]")
+        lines.append(f'    {_mermaid_id(name)}["{_escape_mermaid(name)}"]')
     for mod in modules[:40]:
         src = mod.get("name", "")
         for dep in mod.get("dependencies", [])[:8]:
@@ -491,12 +491,11 @@ def _module_local_graph_section(module_name: str, dependencies: list[str]) -> Do
     lines = [
         "```mermaid",
         "flowchart LR",
-        f"    {_mermaid_id(module_name)}[\"{_escape_mermaid(module_name)}\"]",
+        f'    {_mermaid_id(module_name)}["{_escape_mermaid(module_name)}"]',
     ]
     for dep in sorted(dependencies)[:20]:
         lines.append(
-            f"    {_mermaid_id(module_name)} --> "
-            f"{_mermaid_id(dep)}[\"{_escape_mermaid(dep)}\"]"
+            f'    {_mermaid_id(module_name)} --> {_mermaid_id(dep)}["{_escape_mermaid(dep)}"]'
         )
     lines.append("```")
     section.body = "\n".join(lines)
@@ -514,8 +513,8 @@ def _flow_graph_section(entry_fq_name: str, callees: dict[str, list[str]]) -> Do
         for src in frontier[:12]:
             for dst in callees.get(src, [])[:6]:
                 lines.append(
-                    f"    {_mermaid_id(src)}[\"{_escape_mermaid(_short_name(src))}\"] --> "
-                    f"{_mermaid_id(dst)}[\"{_escape_mermaid(_short_name(dst))}\"]"
+                    f'    {_mermaid_id(src)}["{_escape_mermaid(_short_name(src))}"] --> '
+                    f'{_mermaid_id(dst)}["{_escape_mermaid(_short_name(dst))}"]'
                 )
                 if dst not in seen:
                     seen.add(dst)
@@ -536,8 +535,7 @@ def _edge_summary_section(edges: list[dict[str, Any]]) -> DocSection:
         section.body = "No relationships detected."
         return section
     section.body = "\n".join(
-        f"- **{edge_type}**: {count} relationships"
-        for edge_type, count in counts.most_common()
+        f"- **{edge_type}**: {count} relationships" for edge_type, count in counts.most_common()
     )
     return section
 
@@ -580,9 +578,9 @@ def generate_api_reference(
     mod_symbols = [s for s in symbols if s.get("namespace") == module_name]
     types = [s for s in mod_symbols if s.get("kind") in _TYPE_KINDS]
     functions = [
-        s for s in mod_symbols
-        if s.get("kind") in ("function", "method")
-        and "public" in s.get("modifiers", "")
+        s
+        for s in mod_symbols
+        if s.get("kind") in ("function", "method") and "public" in s.get("modifiers", "")
     ]
 
     doc = GeneratedDocument(
@@ -610,12 +608,14 @@ def generate_api_reference(
         desc = f" \u2014 {summary}" if summary else ""
         lines.append(f"### `{t['fq_name']}`\n\n**Kind**: {t.get('kind', 'class')}{desc}\n")
         lines.append(f"**Source**: `{t.get('file_path', '')}#L{t.get('start_line', 0)}`\n")
-        classes_section.citations.append(Citation(
-            file_path=t.get("file_path", ""),
-            symbol_fq_name=t["fq_name"],
-            start_line=t.get("start_line", 0),
-            end_line=t.get("end_line", 0),
-        ))
+        classes_section.citations.append(
+            Citation(
+                file_path=t.get("file_path", ""),
+                symbol_fq_name=t["fq_name"],
+                start_line=t.get("start_line", 0),
+                end_line=t.get("end_line", 0),
+            )
+        )
     classes_section.body = "\n".join(lines) if lines else "No public types."
     doc.sections.append(classes_section)
 
@@ -627,11 +627,13 @@ def generate_api_reference(
         summary = _find_summary(summaries, "symbol", f.get("fq_name", ""))
         desc = f"\n  {summary}" if summary else ""
         method_lines.append(f"- **`{sig}`**{desc}")
-        methods_section.citations.append(Citation(
-            file_path=f.get("file_path", ""),
-            symbol_fq_name=f["fq_name"],
-            start_line=f.get("start_line", 0),
-        ))
+        methods_section.citations.append(
+            Citation(
+                file_path=f.get("file_path", ""),
+                symbol_fq_name=f["fq_name"],
+                start_line=f.get("start_line", 0),
+            )
+        )
     methods_section.body = "\n".join(method_lines) if method_lines else "No public methods."
     doc.sections.append(methods_section)
 
@@ -682,10 +684,13 @@ def generate_onboarding(
 
     # Setup
     setup = DocSection(heading="Setup & Installation")
-    config_files = sorted({
-        s.get("file_path", "") for s in symbols
-        if any(k in s.get("file_path", "").lower() for k in ("config", "settings", "env"))
-    })[:5]
+    config_files = sorted(
+        {
+            s.get("file_path", "")
+            for s in symbols
+            if any(k in s.get("file_path", "").lower() for k in ("config", "settings", "env"))
+        }
+    )[:5]
     if config_files:
         setup_lines = ["Check the following configuration files:", ""]
         for cf in config_files:
@@ -704,8 +709,10 @@ def generate_onboarding(
     ]
     for m in sorted(modules, key=lambda x: x.get("symbol_count", 0), reverse=True)[:15]:
         mod_summary = _find_summary(summaries, "module", m.get("name", ""))
-        desc = (mod_summary[:60] + "...") if mod_summary and len(mod_summary) > 60 else (
-            mod_summary or ""
+        desc = (
+            (mod_summary[:60] + "...")
+            if mod_summary and len(mod_summary) > 60
+            else (mod_summary or "")
         )
         struct_lines.append(
             f"| `{m.get('name', '')}` | {m.get('file_count', 0)} | "
@@ -720,10 +727,13 @@ def generate_onboarding(
     for ep in entry_points[:10]:
         fq = ep.get("symbol_fq_name", "")
         ep_lines.append(f"- `{fq}` ({ep.get('kind', '')})")
-        ep_section.citations.append(Citation(
-            file_path=ep.get("file_path", ""), symbol_fq_name=fq,
-            start_line=ep.get("line", 0),
-        ))
+        ep_section.citations.append(
+            Citation(
+                file_path=ep.get("file_path", ""),
+                symbol_fq_name=fq,
+                start_line=ep.get("line", 0),
+            )
+        )
     ep_section.body = "\n".join(ep_lines) if ep_lines else "No entry points detected."
     doc.sections.append(ep_section)
 
@@ -797,7 +807,8 @@ def generate_changelog(
     modified_fqs = {fq for fq in common_fqs if prev_sigs.get(fq) != cur_sigs.get(fq)}
 
     breaking = [
-        s.get("fq_name", "") for s in previous_symbols
+        s.get("fq_name", "")
+        for s in previous_symbols
         if s.get("fq_name", "") in removed_fqs and "public" in s.get("modifiers", "")
     ]
 
@@ -818,11 +829,13 @@ def generate_changelog(
     added_lines = []
     for s in sorted(added_symbols, key=lambda x: x.get("fq_name", ""))[:50]:
         added_lines.append(f"- `{s.get('fq_name', '')}` ({s.get('kind', '')})")
-        added_section.citations.append(Citation(
-            file_path=s.get("file_path", ""),
-            symbol_fq_name=s.get("fq_name", ""),
-            start_line=s.get("start_line", 0),
-        ))
+        added_section.citations.append(
+            Citation(
+                file_path=s.get("file_path", ""),
+                symbol_fq_name=s.get("fq_name", ""),
+                start_line=s.get("start_line", 0),
+            )
+        )
     added_section.body = "\n".join(added_lines) if added_lines else "No new symbols."
     doc.sections.append(added_section)
 
@@ -941,9 +954,8 @@ def generate_dependency_map(
     circ_section = DocSection(heading="Circular Dependencies")
     if circular:
         circ_lines = [f"- `{a}` \u2194 `{b}`" for a, b in circular]
-        circ_section.body = (
-            "\u26a0\ufe0f Circular dependencies detected:\n\n"
-            + "\n".join(circ_lines)
+        circ_section.body = "\u26a0\ufe0f Circular dependencies detected:\n\n" + "\n".join(
+            circ_lines
         )
     else:
         circ_section.body = "\u2705 No circular dependencies detected."

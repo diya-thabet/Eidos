@@ -34,22 +34,37 @@ async def setup_db():
         db.add(Repo(id="r2", name="other", url="https://example.com/2"))
         now = datetime.now(UTC)
         # Recent snapshots
-        db.add(RepoSnapshot(
-            id="s1", repo_id="r1", commit_sha="aaa",
-            status=SnapshotStatus.completed, file_count=5,
-            created_at=now - timedelta(hours=1),
-        ))
-        db.add(RepoSnapshot(
-            id="s2", repo_id="r1", commit_sha="bbb",
-            status=SnapshotStatus.completed, file_count=8,
-            created_at=now - timedelta(hours=2),
-        ))
+        db.add(
+            RepoSnapshot(
+                id="s1",
+                repo_id="r1",
+                commit_sha="aaa",
+                status=SnapshotStatus.completed,
+                file_count=5,
+                created_at=now - timedelta(hours=1),
+            )
+        )
+        db.add(
+            RepoSnapshot(
+                id="s2",
+                repo_id="r1",
+                commit_sha="bbb",
+                status=SnapshotStatus.completed,
+                file_count=8,
+                created_at=now - timedelta(hours=2),
+            )
+        )
         # Old snapshot
-        db.add(RepoSnapshot(
-            id="s_old", repo_id="r1", commit_sha="old",
-            status=SnapshotStatus.completed, file_count=3,
-            created_at=now - timedelta(days=100),
-        ))
+        db.add(
+            RepoSnapshot(
+                id="s_old",
+                repo_id="r1",
+                commit_sha="old",
+                status=SnapshotStatus.completed,
+                file_count=3,
+                created_at=now - timedelta(days=100),
+            )
+        )
         await db.commit()
     yield
     await drop_tables()
@@ -59,19 +74,19 @@ async def setup_db():
 async def client():
     with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
         transport = ASGITransport(app=app)
-        async with AsyncClient(
-            transport=transport, base_url="http://test"
-        ) as ac:
+        async with AsyncClient(transport=transport, base_url="http://test") as ac:
             yield ac
 
 
 class TestBulkDeleteSnapshots:
-
     @pytest.mark.asyncio
     async def test_delete_multiple(self, client):
-        resp = await client.post("/repos/r1/snapshots/bulk-delete", json={
-            "snapshot_ids": ["s1", "s2"],
-        })
+        resp = await client.post(
+            "/repos/r1/snapshots/bulk-delete",
+            json={
+                "snapshot_ids": ["s1", "s2"],
+            },
+        )
         assert resp.status_code == 200
         data = resp.json()
         assert data["deleted"] == 2
@@ -79,18 +94,24 @@ class TestBulkDeleteSnapshots:
 
     @pytest.mark.asyncio
     async def test_delete_with_invalid(self, client):
-        resp = await client.post("/repos/r1/snapshots/bulk-delete", json={
-            "snapshot_ids": ["s1", "nonexistent"],
-        })
+        resp = await client.post(
+            "/repos/r1/snapshots/bulk-delete",
+            json={
+                "snapshot_ids": ["s1", "nonexistent"],
+            },
+        )
         data = resp.json()
         assert data["deleted"] == 1
         assert "nonexistent" in data["failed"]
 
     @pytest.mark.asyncio
     async def test_delete_wrong_repo(self, client):
-        resp = await client.post("/repos/r2/snapshots/bulk-delete", json={
-            "snapshot_ids": ["s1"],  # belongs to r1
-        })
+        resp = await client.post(
+            "/repos/r2/snapshots/bulk-delete",
+            json={
+                "snapshot_ids": ["s1"],  # belongs to r1
+            },
+        )
         data = resp.json()
         assert data["deleted"] == 0
         assert "s1" in data["failed"]
@@ -98,26 +119,35 @@ class TestBulkDeleteSnapshots:
     @pytest.mark.asyncio
     async def test_delete_max_100(self, client):
         ids = [f"x{i}" for i in range(101)]
-        resp = await client.post("/repos/r1/snapshots/bulk-delete", json={
-            "snapshot_ids": ids,
-        })
+        resp = await client.post(
+            "/repos/r1/snapshots/bulk-delete",
+            json={
+                "snapshot_ids": ids,
+            },
+        )
         assert resp.status_code == 400
 
     @pytest.mark.asyncio
     async def test_delete_repo_not_found(self, client):
-        resp = await client.post("/repos/bad/snapshots/bulk-delete", json={
-            "snapshot_ids": ["s1"],
-        })
+        resp = await client.post(
+            "/repos/bad/snapshots/bulk-delete",
+            json={
+                "snapshot_ids": ["s1"],
+            },
+        )
         assert resp.status_code == 404
 
 
 class TestBulkTagSnapshots:
-
     @pytest.mark.asyncio
     async def test_tag_multiple(self, client):
-        resp = await client.post("/repos/r1/snapshots/bulk-tag", json={
-            "snapshot_ids": ["s1", "s2"], "tag": "release",
-        })
+        resp = await client.post(
+            "/repos/r1/snapshots/bulk-tag",
+            json={
+                "snapshot_ids": ["s1", "s2"],
+                "tag": "release",
+            },
+        )
         assert resp.status_code == 200
         data = resp.json()
         assert data["tagged"] == 2
@@ -125,37 +155,57 @@ class TestBulkTagSnapshots:
 
     @pytest.mark.asyncio
     async def test_tag_skips_duplicates(self, client):
-        await client.post("/repos/r1/snapshots/bulk-tag", json={
-            "snapshot_ids": ["s1"], "tag": "prod",
-        })
-        resp = await client.post("/repos/r1/snapshots/bulk-tag", json={
-            "snapshot_ids": ["s1", "s2"], "tag": "prod",
-        })
+        await client.post(
+            "/repos/r1/snapshots/bulk-tag",
+            json={
+                "snapshot_ids": ["s1"],
+                "tag": "prod",
+            },
+        )
+        resp = await client.post(
+            "/repos/r1/snapshots/bulk-tag",
+            json={
+                "snapshot_ids": ["s1", "s2"],
+                "tag": "prod",
+            },
+        )
         data = resp.json()
         assert data["tagged"] == 1  # only s2
         assert data["skipped"] == 1  # s1 already tagged
 
     @pytest.mark.asyncio
     async def test_tag_invalid_snapshot(self, client):
-        resp = await client.post("/repos/r1/snapshots/bulk-tag", json={
-            "snapshot_ids": ["bad"], "tag": "x",
-        })
+        resp = await client.post(
+            "/repos/r1/snapshots/bulk-tag",
+            json={
+                "snapshot_ids": ["bad"],
+                "tag": "x",
+            },
+        )
         data = resp.json()
         assert data["tagged"] == 0
         assert data["skipped"] == 1
 
     @pytest.mark.asyncio
     async def test_tag_empty_rejected(self, client):
-        resp = await client.post("/repos/r1/snapshots/bulk-tag", json={
-            "snapshot_ids": ["s1"], "tag": "",
-        })
+        resp = await client.post(
+            "/repos/r1/snapshots/bulk-tag",
+            json={
+                "snapshot_ids": ["s1"],
+                "tag": "",
+            },
+        )
         assert resp.status_code == 400
 
     @pytest.mark.asyncio
     async def test_tag_normalized(self, client):
-        await client.post("/repos/r1/snapshots/bulk-tag", json={
-            "snapshot_ids": ["s1"], "tag": " RELEASE ",
-        })
+        await client.post(
+            "/repos/r1/snapshots/bulk-tag",
+            json={
+                "snapshot_ids": ["s1"],
+                "tag": " RELEASE ",
+            },
+        )
         # Verify via tags endpoint
         resp = await client.get("/repos/r1/snapshots/s1/tags")
         tags = [t["tag"] for t in resp.json()]
@@ -163,7 +213,6 @@ class TestBulkTagSnapshots:
 
 
 class TestDeleteOlderThan:
-
     @pytest.mark.asyncio
     async def test_delete_old(self, client):
         resp = await client.delete("/repos/r1/snapshots/older-than/30")
@@ -186,21 +235,26 @@ class TestDeleteOlderThan:
 
 
 class TestBulkDeleteRepos:
-
     @pytest.mark.asyncio
     async def test_delete_repos(self, client):
-        resp = await client.post("/repos/bulk-delete", json={
-            "repo_ids": ["r1", "r2"],
-        })
+        resp = await client.post(
+            "/repos/bulk-delete",
+            json={
+                "repo_ids": ["r1", "r2"],
+            },
+        )
         assert resp.status_code == 200
         data = resp.json()
         assert data["deleted"] == 2
 
     @pytest.mark.asyncio
     async def test_delete_with_invalid(self, client):
-        resp = await client.post("/repos/bulk-delete", json={
-            "repo_ids": ["r1", "nonexistent"],
-        })
+        resp = await client.post(
+            "/repos/bulk-delete",
+            json={
+                "repo_ids": ["r1", "nonexistent"],
+            },
+        )
         data = resp.json()
         assert data["deleted"] == 1
         assert "nonexistent" in data["failed"]
@@ -208,7 +262,10 @@ class TestBulkDeleteRepos:
     @pytest.mark.asyncio
     async def test_delete_max_50(self, client):
         ids = [f"x{i}" for i in range(51)]
-        resp = await client.post("/repos/bulk-delete", json={
-            "repo_ids": ids,
-        })
+        resp = await client.post(
+            "/repos/bulk-delete",
+            json={
+                "repo_ids": ids,
+            },
+        )
         assert resp.status_code == 400

@@ -52,50 +52,81 @@ async def _seed() -> None:
         await db.flush()
 
         # Symbols
-        db.add(Symbol(
-            snapshot_id="s-port", kind="class", name="OrderService",
-            fq_name="App.OrderService", file_path="Order.cs",
-            start_line=1, end_line=50, namespace="App",
-            signature="public class OrderService", modifiers="public",
-        ))
-        db.add(Symbol(
-            snapshot_id="s-port", kind="method", name="PlaceOrder",
-            fq_name="App.OrderService.PlaceOrder", file_path="Order.cs",
-            start_line=10, end_line=25, namespace="App",
-            parent_fq_name="App.OrderService",
-            signature="public void PlaceOrder(Order o)", modifiers="public",
-            return_type="void",
-        ))
+        db.add(
+            Symbol(
+                snapshot_id="s-port",
+                kind="class",
+                name="OrderService",
+                fq_name="App.OrderService",
+                file_path="Order.cs",
+                start_line=1,
+                end_line=50,
+                namespace="App",
+                signature="public class OrderService",
+                modifiers="public",
+            )
+        )
+        db.add(
+            Symbol(
+                snapshot_id="s-port",
+                kind="method",
+                name="PlaceOrder",
+                fq_name="App.OrderService.PlaceOrder",
+                file_path="Order.cs",
+                start_line=10,
+                end_line=25,
+                namespace="App",
+                parent_fq_name="App.OrderService",
+                signature="public void PlaceOrder(Order o)",
+                modifiers="public",
+                return_type="void",
+            )
+        )
 
         # Edge
-        db.add(Edge(
-            snapshot_id="s-port",
-            source_fq_name="App.OrderService.PlaceOrder",
-            target_fq_name="App.OrderService",
-            edge_type="calls", file_path="Order.cs", line=15,
-        ))
+        db.add(
+            Edge(
+                snapshot_id="s-port",
+                source_fq_name="App.OrderService.PlaceOrder",
+                target_fq_name="App.OrderService",
+                edge_type="calls",
+                file_path="Order.cs",
+                line=15,
+            )
+        )
 
         # Summary
-        db.add(Summary(
-            snapshot_id="s-port", scope_type="symbol",
-            scope_id="App.OrderService",
-            summary_json='{"purpose": "Handles orders"}',
-        ))
+        db.add(
+            Summary(
+                snapshot_id="s-port",
+                scope_type="symbol",
+                scope_id="App.OrderService",
+                summary_json='{"purpose": "Handles orders"}',
+            )
+        )
 
         # Doc
-        db.add(GeneratedDoc(
-            snapshot_id="s-port", doc_type="readme",
-            title="Order Service", scope_id="App.OrderService",
-            markdown="# Order Service\n\nHandles orders.",
-        ))
+        db.add(
+            GeneratedDoc(
+                snapshot_id="s-port",
+                doc_type="readme",
+                title="Order Service",
+                scope_id="App.OrderService",
+                markdown="# Order Service\n\nHandles orders.",
+            )
+        )
 
         # Evaluation
-        db.add(Evaluation(
-            snapshot_id="s-port", scope="snapshot",
-            overall_score=0.85, overall_severity="low",
-            checks_json='[{"name":"c1","passed":true}]',
-            summary="Good",
-        ))
+        db.add(
+            Evaluation(
+                snapshot_id="s-port",
+                scope="snapshot",
+                overall_score=0.85,
+                overall_severity="low",
+                checks_json='[{"name":"c1","passed":true}]',
+                summary="Good",
+            )
+        )
 
         # Import target repo (no snapshots)
         db.add(Repo(id="r-target", name="target-repo", url="https://example.com/target"))
@@ -268,9 +299,7 @@ class TestImportPortable:
         snap_id = resp.json()["snapshot_id"]
 
         # Check symbols via API
-        sym_resp = await client.get(
-            f"/repos/r-target/snapshots/{snap_id}/symbols?kind=class"
-        )
+        sym_resp = await client.get(f"/repos/r-target/snapshots/{snap_id}/symbols?kind=class")
         assert sym_resp.status_code == 200
         items = sym_resp.json()["items"]
         assert len(items) == 1
@@ -285,9 +314,7 @@ class TestImportPortable:
         )
         snap_id = resp.json()["snapshot_id"]
 
-        edge_resp = await client.get(
-            f"/repos/r-target/snapshots/{snap_id}/edges?edge_type=calls"
-        )
+        edge_resp = await client.get(f"/repos/r-target/snapshots/{snap_id}/edges?edge_type=calls")
         assert edge_resp.status_code == 200
         assert edge_resp.json()["total"] == 1
 
@@ -339,10 +366,14 @@ class TestImportPortable:
 
     @pytest.mark.asyncio
     async def test_import_future_schema_rejected(self, client: AsyncClient):
-        payload = gzip.compress(json.dumps({
-            "schema_version": 999,
-            "metadata": {"commit_sha": "", "file_count": 0},
-        }).encode())
+        payload = gzip.compress(
+            json.dumps(
+                {
+                    "schema_version": 999,
+                    "metadata": {"commit_sha": "", "file_count": 0},
+                }
+            ).encode()
+        )
         resp = await client.post(
             "/repos/r-target/import",
             files={"file": ("future.eidos", payload, "application/gzip")},
@@ -372,9 +403,7 @@ class TestRoundTrip:
 
         # Compare symbols
         orig = await client.get("/repos/r-port/snapshots/s-port/symbols")
-        restored = await client.get(
-            f"/repos/r-target/snapshots/{new_snap_id}/symbols"
-        )
+        restored = await client.get(f"/repos/r-target/snapshots/{new_snap_id}/symbols")
         orig_names = sorted(s["fq_name"] for s in orig.json()["items"])
         rest_names = sorted(s["fq_name"] for s in restored.json()["items"])
         assert orig_names == rest_names
@@ -388,12 +417,8 @@ class TestRoundTrip:
         )
         new_snap_id = import_resp.json()["snapshot_id"]
 
-        orig_overview = await client.get(
-            "/repos/r-port/snapshots/s-port/overview"
-        )
-        rest_overview = await client.get(
-            f"/repos/r-target/snapshots/{new_snap_id}/overview"
-        )
+        orig_overview = await client.get("/repos/r-port/snapshots/s-port/overview")
+        rest_overview = await client.get(f"/repos/r-target/snapshots/{new_snap_id}/overview")
         assert orig_overview.json()["total_symbols"] == rest_overview.json()["total_symbols"]
         assert orig_overview.json()["total_edges"] == rest_overview.json()["total_edges"]
 
@@ -406,9 +431,7 @@ class TestRoundTrip:
         )
         new_snap_id = import_resp.json()["snapshot_id"]
 
-        orig = await client.get(
-            "/repos/r-port/snapshots/s-port/summaries?scope_type=symbol"
-        )
+        orig = await client.get("/repos/r-port/snapshots/s-port/summaries?scope_type=symbol")
         restored = await client.get(
             f"/repos/r-target/snapshots/{new_snap_id}/summaries?scope_type=symbol"
         )
@@ -424,9 +447,7 @@ class TestRoundTrip:
         new_snap_id = import_resp.json()["snapshot_id"]
 
         orig = await client.get("/repos/r-port/snapshots/s-port/docs")
-        restored = await client.get(
-            f"/repos/r-target/snapshots/{new_snap_id}/docs"
-        )
+        restored = await client.get(f"/repos/r-target/snapshots/{new_snap_id}/docs")
         assert len(orig.json()) == len(restored.json())
         assert orig.json()[0]["title"] == restored.json()[0]["title"]
 

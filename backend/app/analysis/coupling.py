@@ -36,16 +36,16 @@ class ModuleMetrics:
     method_count: int = 0
 
     # Coupling
-    afferent_coupling: int = 0   # Ca: incoming deps
-    efferent_coupling: int = 0   # Ce: outgoing deps
-    instability: float = 0.0     # Ce / (Ca + Ce)
-    abstractness: float = 0.0    # abstract / total classes
-    distance: float = 0.0        # |A + I - 1|
+    afferent_coupling: int = 0  # Ca: incoming deps
+    efferent_coupling: int = 0  # Ce: outgoing deps
+    instability: float = 0.0  # Ce / (Ca + Ce)
+    abstractness: float = 0.0  # abstract / total classes
+    distance: float = 0.0  # |A + I - 1|
 
     # Cohesion
-    intra_edges: int = 0         # edges within the module
-    inter_edges: int = 0         # edges crossing module boundary
-    cohesion: float = 0.0        # intra / (intra + inter)
+    intra_edges: int = 0  # edges within the module
+    inter_edges: int = 0  # edges crossing module boundary
+    cohesion: float = 0.0  # intra / (intra + inter)
 
     # Dependencies
     depends_on: list[str] = field(default_factory=list)
@@ -70,7 +70,8 @@ def analyze_coupling(graph: CodeGraph) -> CouplingReport:
     mod_data = _count_module_symbols(graph, sym_to_mod)
     _apply_file_counts(graph, mod_data)
     afferent, efferent, intra, inter = _compute_edge_metrics(
-        graph, sym_to_mod,
+        graph,
+        sym_to_mod,
     )
     _compute_derived_metrics(mod_data, afferent, efferent, intra, inter)
     cycles = _detect_cycles(efferent)
@@ -82,13 +83,16 @@ def analyze_coupling(graph: CodeGraph) -> CouplingReport:
         modules=modules,
         dependency_cycles=cycles,
         avg_instability=round(
-            sum(m.instability for m in modules) / n if n else 0.0, 3,
+            sum(m.instability for m in modules) / n if n else 0.0,
+            3,
         ),
         avg_cohesion=round(
-            sum(m.cohesion for m in modules) / n if n else 0.0, 3,
+            sum(m.cohesion for m in modules) / n if n else 0.0,
+            3,
         ),
         avg_distance=round(
-            sum(m.distance for m in modules) / n if n else 0.0, 3,
+            sum(m.distance for m in modules) / n if n else 0.0,
+            3,
         ),
     )
 
@@ -103,7 +107,8 @@ def _assign_modules(graph: CodeGraph) -> dict[str, str]:
 
 
 def _count_module_symbols(
-    graph: CodeGraph, sym_to_mod: dict[str, str],
+    graph: CodeGraph,
+    sym_to_mod: dict[str, str],
 ) -> dict[str, ModuleMetrics]:
     """Count symbols per module."""
     mod_data: dict[str, ModuleMetrics] = {}
@@ -118,23 +123,25 @@ def _count_module_symbols(
         if sym.kind in (SymbolKind.METHOD, SymbolKind.CONSTRUCTOR):
             m.method_count += 1
         if sym.kind in (
-            SymbolKind.CLASS, SymbolKind.STRUCT,
-            SymbolKind.ENUM, SymbolKind.RECORD,
+            SymbolKind.CLASS,
+            SymbolKind.STRUCT,
+            SymbolKind.ENUM,
+            SymbolKind.RECORD,
         ):
             m.class_count += 1
         if sym.kind == SymbolKind.INTERFACE:
             m.abstract_count += 1
             m.class_count += 1
         if "abstract" in (
-            sym.modifiers if isinstance(sym.modifiers, str)
-            else ",".join(sym.modifiers)
+            sym.modifiers if isinstance(sym.modifiers, str) else ",".join(sym.modifiers)
         ):
             m.abstract_count += 1
     return mod_data
 
 
 def _apply_file_counts(
-    graph: CodeGraph, mod_data: dict[str, ModuleMetrics],
+    graph: CodeGraph,
+    mod_data: dict[str, ModuleMetrics],
 ) -> None:
     """Apply file counts from graph.modules."""
     for gm in graph.modules.values():
@@ -143,10 +150,13 @@ def _apply_file_counts(
 
 
 def _compute_edge_metrics(
-    graph: CodeGraph, sym_to_mod: dict[str, str],
+    graph: CodeGraph,
+    sym_to_mod: dict[str, str],
 ) -> tuple[
-    dict[str, set[str]], dict[str, set[str]],
-    dict[str, int], dict[str, int],
+    dict[str, set[str]],
+    dict[str, set[str]],
+    dict[str, int],
+    dict[str, int],
 ]:
     """Compute afferent, efferent, intra, and inter edge counts."""
     afferent: dict[str, set[str]] = defaultdict(set)
@@ -203,14 +213,8 @@ def _compute_derived_metrics(
         m.afferent_coupling = len(afferent.get(mod, set()))
         m.efferent_coupling = len(efferent.get(mod, set()))
         total_coupling = m.afferent_coupling + m.efferent_coupling
-        m.instability = (
-            m.efferent_coupling / total_coupling
-            if total_coupling > 0 else 0.0
-        )
-        m.abstractness = (
-            m.abstract_count / m.class_count
-            if m.class_count > 0 else 0.0
-        )
+        m.instability = m.efferent_coupling / total_coupling if total_coupling > 0 else 0.0
+        m.abstractness = m.abstract_count / m.class_count if m.class_count > 0 else 0.0
         m.distance = abs(m.abstractness + m.instability - 1.0)
         total_edges = intra.get(mod, 0) + inter.get(mod, 0)
         m.intra_edges = intra.get(mod, 0)

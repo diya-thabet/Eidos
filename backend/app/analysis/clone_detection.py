@@ -66,14 +66,30 @@ class CloneReport:
 # -----------------------------------------------------------------------
 
 # Node types to SKIP (they carry semantic content, not structure)
-_SKIP_TYPES = frozenset({
-    "identifier", "type_identifier", "field_identifier",
-    "property_identifier", "shorthand_property_identifier",
-    "string", "string_literal", "template_string",
-    "number", "integer", "float", "true", "false", "none", "null",
-    "comment", "line_comment", "block_comment", "doc_comment",
-    "escape_sequence",
-})
+_SKIP_TYPES = frozenset(
+    {
+        "identifier",
+        "type_identifier",
+        "field_identifier",
+        "property_identifier",
+        "shorthand_property_identifier",
+        "string",
+        "string_literal",
+        "template_string",
+        "number",
+        "integer",
+        "float",
+        "true",
+        "false",
+        "none",
+        "null",
+        "comment",
+        "line_comment",
+        "block_comment",
+        "doc_comment",
+        "escape_sequence",
+    }
+)
 
 # Minimum function size (lines) to consider for clone detection
 MIN_FUNC_LINES = 5
@@ -128,16 +144,20 @@ def statement_windows(node: Node, window_size: int = WINDOW_SIZE) -> list[str]:
         if child.is_named and child.type not in _SKIP_TYPES:
             parts: list[str] = []
             _collect_structure(child, parts)
-            stmts.append(hashlib.md5(  # noqa: S324
-                "|".join(parts).encode(),
-            ).hexdigest()[:8])
+            stmts.append(
+                hashlib.md5(  # noqa: S324
+                    "|".join(parts).encode(),
+                ).hexdigest()[:8]
+            )
 
     if len(stmts) < window_size:
         # If fewer statements than window, hash them all as one window
         if stmts:
-            return [hashlib.md5(  # noqa: S324
-                "".join(stmts).encode(),
-            ).hexdigest()[:8]]
+            return [
+                hashlib.md5(  # noqa: S324
+                    "".join(stmts).encode(),
+                ).hexdigest()[:8]
+            ]
         return []
 
     windows: list[str] = []
@@ -151,8 +171,11 @@ def _find_body(node: Node) -> Node | None:
     """Find the body/block child of a function node."""
     for child in node.children:
         if child.type in (
-            "block", "statement_block", "function_body",
-            "method_body", "compound_statement",
+            "block",
+            "statement_block",
+            "function_body",
+            "method_body",
+            "compound_statement",
         ):
             return child
     # Fallback: return the node itself if it has named children
@@ -212,8 +235,7 @@ def detect_clones(
                 exact_fqs.add(m.fq_name)
 
         candidates = [
-            f for f in functions
-            if f.fq_name not in exact_fqs and f.fq_name in windows_map
+            f for f in functions if f.fq_name not in exact_fqs and f.fq_name in windows_map
         ]
 
         # O(n^2) but only on non-exact-clone functions with windows

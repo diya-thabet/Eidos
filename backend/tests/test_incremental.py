@@ -46,15 +46,19 @@ async def _seed_completed_snapshot(
     """Seed a completed snapshot with files, symbols, and edges."""
     async with test_sessionmaker() as db:
         db.add(Repo(id=repo_id, name="incr-test", url="https://example.com/inc"))
-        db.add(RepoSnapshot(
-            id=snapshot_id, repo_id=repo_id, status=SnapshotStatus.completed,
-            file_count=len(files or []),
-        ))
-        for f in (files or []):
+        db.add(
+            RepoSnapshot(
+                id=snapshot_id,
+                repo_id=repo_id,
+                status=SnapshotStatus.completed,
+                file_count=len(files or []),
+            )
+        )
+        for f in files or []:
             db.add(File(snapshot_id=snapshot_id, **f))
-        for s in (symbols or []):
+        for s in symbols or []:
             db.add(Symbol(snapshot_id=snapshot_id, **s))
-        for e in (edges or []):
+        for e in edges or []:
             db.add(Edge(snapshot_id=snapshot_id, **e))
         await db.commit()
 
@@ -77,10 +81,12 @@ class TestComputeChangedFiles:
 
     @pytest.mark.asyncio
     async def test_unchanged_files_excluded(self):
-        await _seed_completed_snapshot(files=[
-            {"path": "a.py", "hash": "h1", "language": "python", "size_bytes": 100},
-            {"path": "b.py", "hash": "h2", "language": "python", "size_bytes": 200},
-        ])
+        await _seed_completed_snapshot(
+            files=[
+                {"path": "a.py", "hash": "h1", "language": "python", "size_bytes": 100},
+                {"path": "b.py", "hash": "h2", "language": "python", "size_bytes": 200},
+            ]
+        )
         current = [
             {"path": "a.py", "hash": "h1", "language": "python", "size_bytes": 100},  # same
             {"path": "b.py", "hash": "h2", "language": "python", "size_bytes": 200},  # same
@@ -92,10 +98,12 @@ class TestComputeChangedFiles:
 
     @pytest.mark.asyncio
     async def test_changed_file_detected(self):
-        await _seed_completed_snapshot(files=[
-            {"path": "a.py", "hash": "h1", "language": "python", "size_bytes": 100},
-            {"path": "b.py", "hash": "h2", "language": "python", "size_bytes": 200},
-        ])
+        await _seed_completed_snapshot(
+            files=[
+                {"path": "a.py", "hash": "h1", "language": "python", "size_bytes": 100},
+                {"path": "b.py", "hash": "h2", "language": "python", "size_bytes": 200},
+            ]
+        )
         current = [
             {"path": "a.py", "hash": "h1", "language": "python", "size_bytes": 100},  # same
             {"path": "b.py", "hash": "CHANGED", "language": "python", "size_bytes": 250},
@@ -107,9 +115,11 @@ class TestComputeChangedFiles:
 
     @pytest.mark.asyncio
     async def test_new_file_detected(self):
-        await _seed_completed_snapshot(files=[
-            {"path": "a.py", "hash": "h1", "language": "python", "size_bytes": 100},
-        ])
+        await _seed_completed_snapshot(
+            files=[
+                {"path": "a.py", "hash": "h1", "language": "python", "size_bytes": 100},
+            ]
+        )
         current = [
             {"path": "a.py", "hash": "h1", "language": "python", "size_bytes": 100},
             {"path": "new.py", "hash": "h3", "language": "python", "size_bytes": 50},
@@ -121,9 +131,11 @@ class TestComputeChangedFiles:
 
     @pytest.mark.asyncio
     async def test_all_files_changed(self):
-        await _seed_completed_snapshot(files=[
-            {"path": "a.py", "hash": "h1", "language": "python", "size_bytes": 100},
-        ])
+        await _seed_completed_snapshot(
+            files=[
+                {"path": "a.py", "hash": "h1", "language": "python", "size_bytes": 100},
+            ]
+        )
         current = [
             {"path": "a.py", "hash": "DIFFERENT", "language": "python", "size_bytes": 100},
         ]
@@ -133,9 +145,11 @@ class TestComputeChangedFiles:
 
     @pytest.mark.asyncio
     async def test_empty_current_files(self):
-        await _seed_completed_snapshot(files=[
-            {"path": "a.py", "hash": "h1", "language": "python", "size_bytes": 100},
-        ])
+        await _seed_completed_snapshot(
+            files=[
+                {"path": "a.py", "hash": "h1", "language": "python", "size_bytes": 100},
+            ]
+        )
         async with test_sessionmaker() as db:
             changed, prev_id = await compute_changed_files(db, "r-inc", [])
         assert len(changed) == 0
@@ -147,32 +161,49 @@ class TestCopyUnchangedSymbols:
         await _seed_completed_snapshot(
             symbols=[
                 {
-                    "name": "Foo", "kind": "class", "fq_name": "a.Foo",
-                    "file_path": "a.py", "start_line": 1, "end_line": 10,
+                    "name": "Foo",
+                    "kind": "class",
+                    "fq_name": "a.Foo",
+                    "file_path": "a.py",
+                    "start_line": 1,
+                    "end_line": 10,
                 },
                 {
-                    "name": "Bar", "kind": "class", "fq_name": "b.Bar",
-                    "file_path": "b.py", "start_line": 1, "end_line": 10,
+                    "name": "Bar",
+                    "kind": "class",
+                    "fq_name": "b.Bar",
+                    "file_path": "b.py",
+                    "start_line": 1,
+                    "end_line": 10,
                 },
             ],
             edges=[
                 {
-                    "source_fq_name": "a.Foo", "target_fq_name": "b.Bar",
-                    "edge_type": "calls", "file_path": "a.py",
+                    "source_fq_name": "a.Foo",
+                    "target_fq_name": "b.Bar",
+                    "edge_type": "calls",
+                    "file_path": "a.py",
                 },
             ],
         )
         # Create a new snapshot
         async with test_sessionmaker() as db:
-            db.add(RepoSnapshot(
-                id="s-new", repo_id="r-inc", status=SnapshotStatus.running,
-            ))
+            db.add(
+                RepoSnapshot(
+                    id="s-new",
+                    repo_id="r-inc",
+                    status=SnapshotStatus.running,
+                )
+            )
             await db.commit()
 
         # Copy symbols from unchanged files (only b.py changed)
         async with test_sessionmaker() as db:
             sym_copied, edge_copied = await copy_unchanged_symbols(
-                db, "s-prev", "s-new", changed_file_paths={"b.py"},
+                db,
+                "s-prev",
+                "s-new",
+                changed_file_paths={"b.py"},
             )
             await db.commit()
 
@@ -186,20 +217,31 @@ class TestCopyUnchangedSymbols:
         await _seed_completed_snapshot(
             symbols=[
                 {
-                    "name": "Foo", "kind": "class", "fq_name": "a.Foo",
-                    "file_path": "a.py", "start_line": 1, "end_line": 10,
+                    "name": "Foo",
+                    "kind": "class",
+                    "fq_name": "a.Foo",
+                    "file_path": "a.py",
+                    "start_line": 1,
+                    "end_line": 10,
                 },
             ],
         )
         async with test_sessionmaker() as db:
-            db.add(RepoSnapshot(
-                id="s-new2", repo_id="r-inc", status=SnapshotStatus.running,
-            ))
+            db.add(
+                RepoSnapshot(
+                    id="s-new2",
+                    repo_id="r-inc",
+                    status=SnapshotStatus.running,
+                )
+            )
             await db.commit()
 
         async with test_sessionmaker() as db:
             sym_copied, edge_copied = await copy_unchanged_symbols(
-                db, "s-prev", "s-new2", changed_file_paths={"a.py"},
+                db,
+                "s-prev",
+                "s-new2",
+                changed_file_paths={"a.py"},
             )
         assert sym_copied == 0
         assert edge_copied == 0
@@ -209,23 +251,38 @@ class TestCopyUnchangedSymbols:
         await _seed_completed_snapshot(
             symbols=[
                 {
-                    "name": "Foo", "kind": "class", "fq_name": "a.Foo",
-                    "file_path": "a.py", "start_line": 1, "end_line": 10,
+                    "name": "Foo",
+                    "kind": "class",
+                    "fq_name": "a.Foo",
+                    "file_path": "a.py",
+                    "start_line": 1,
+                    "end_line": 10,
                 },
                 {
-                    "name": "Bar", "kind": "class", "fq_name": "b.Bar",
-                    "file_path": "b.py", "start_line": 1, "end_line": 10,
+                    "name": "Bar",
+                    "kind": "class",
+                    "fq_name": "b.Bar",
+                    "file_path": "b.py",
+                    "start_line": 1,
+                    "end_line": 10,
                 },
             ],
         )
         async with test_sessionmaker() as db:
-            db.add(RepoSnapshot(
-                id="s-new3", repo_id="r-inc", status=SnapshotStatus.running,
-            ))
+            db.add(
+                RepoSnapshot(
+                    id="s-new3",
+                    repo_id="r-inc",
+                    status=SnapshotStatus.running,
+                )
+            )
             await db.commit()
 
         async with test_sessionmaker() as db:
             sym_copied, _ = await copy_unchanged_symbols(
-                db, "s-prev", "s-new3", changed_file_paths=set(),
+                db,
+                "s-prev",
+                "s-new3",
+                changed_file_paths=set(),
             )
         assert sym_copied == 2

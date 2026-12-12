@@ -69,19 +69,19 @@ class ApiKey(Base):
     __tablename__ = "api_keys"
 
     id: Mapped[str] = mapped_column(String(24), primary_key=True)
-    user_id: Mapped[str] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
-    )
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     name: Mapped[str] = mapped_column(String(128), nullable=False)
     key_hash: Mapped[str] = mapped_column(String(128), nullable=False)
     prefix: Mapped[str] = mapped_column(String(12), nullable=False)
     scopes: Mapped[str] = mapped_column(Text, default="*")  # Comma-separated
     is_active: Mapped[bool] = mapped_column(default=True)
     expires_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True,
+        DateTime(timezone=True),
+        nullable=True,
     )
     last_used_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True,
+        DateTime(timezone=True),
+        nullable=True,
     )
     usage_count: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(
@@ -169,22 +169,23 @@ class SymbolNote(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     snapshot_id: Mapped[str] = mapped_column(
-        ForeignKey("repo_snapshots.id", ondelete="CASCADE"), nullable=False,
+        ForeignKey("repo_snapshots.id", ondelete="CASCADE"),
+        nullable=False,
     )
     symbol_fq_name: Mapped[str] = mapped_column(Text, nullable=False)
     note: Mapped[str] = mapped_column(Text, nullable=False, default="")
     author: Mapped[str] = mapped_column(String(256), default="")
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(UTC),
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(UTC),
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
         onupdate=lambda: datetime.now(UTC),
     )
 
-    __table_args__ = (
-        Index("ix_symbol_notes_snapshot_fq", "snapshot_id", "symbol_fq_name"),
-    )
+    __table_args__ = (Index("ix_symbol_notes_snapshot_fq", "snapshot_id", "symbol_fq_name"),)
 
 
 class CoverageReport(Base):
@@ -195,7 +196,8 @@ class CoverageReport(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     snapshot_id: Mapped[str] = mapped_column(
         ForeignKey("repo_snapshots.id", ondelete="CASCADE"),
-        nullable=False, unique=True,
+        nullable=False,
+        unique=True,
     )
     overall_percent: Mapped[float] = mapped_column(default=0.0)
     branch_percent: Mapped[float] = mapped_column(default=0.0)
@@ -207,12 +209,11 @@ class CoverageReport(Base):
     file_count: Mapped[int] = mapped_column(default=0)
     files_json: Mapped[str] = mapped_column(Text, default="[]")  # Per-file summary list
     uploaded_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(UTC),
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
     )
 
-    __table_args__ = (
-        Index("ix_coverage_snapshot", "snapshot_id"),
-    )
+    __table_args__ = (Index("ix_coverage_snapshot", "snapshot_id"),)
 
 
 class QualityGate(Base):
@@ -222,22 +223,23 @@ class QualityGate(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     repo_id: Mapped[str] = mapped_column(
-        ForeignKey("repos.id", ondelete="CASCADE"), nullable=False,
+        ForeignKey("repos.id", ondelete="CASCADE"),
+        nullable=False,
     )
     name: Mapped[str] = mapped_column(String(256), nullable=False)
     config_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(UTC),
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(UTC),
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
         onupdate=lambda: datetime.now(UTC),
     )
 
-    __table_args__ = (
-        Index("ix_quality_gates_repo", "repo_id"),
-    )
+    __table_args__ = (Index("ix_quality_gates_repo", "repo_id"),)
 
 
 class QualityGateResult(Base):
@@ -247,21 +249,22 @@ class QualityGateResult(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     gate_id: Mapped[int] = mapped_column(
-        ForeignKey("quality_gates.id", ondelete="CASCADE"), nullable=False,
+        ForeignKey("quality_gates.id", ondelete="CASCADE"),
+        nullable=False,
     )
     snapshot_id: Mapped[str] = mapped_column(
-        ForeignKey("repo_snapshots.id", ondelete="CASCADE"), nullable=False,
+        ForeignKey("repo_snapshots.id", ondelete="CASCADE"),
+        nullable=False,
     )
     status: Mapped[str] = mapped_column(String(16), nullable=False)  # "passed" | "failed"
     violations_json: Mapped[str] = mapped_column(Text, default="[]")
     summary: Mapped[str] = mapped_column(Text, default="")
     evaluated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(UTC),
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
     )
 
-    __table_args__ = (
-        Index("ix_gate_results_snapshot", "snapshot_id", "gate_id"),
-    )
+    __table_args__ = (Index("ix_gate_results_snapshot", "snapshot_id", "gate_id"),)
 
 
 class SnapshotTag(Base):
@@ -271,12 +274,14 @@ class SnapshotTag(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     snapshot_id: Mapped[str] = mapped_column(
-        ForeignKey("repo_snapshots.id", ondelete="CASCADE"), nullable=False,
+        ForeignKey("repo_snapshots.id", ondelete="CASCADE"),
+        nullable=False,
     )
     tag: Mapped[str] = mapped_column(String(128), nullable=False)
     created_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(UTC),
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
     )
 
     __table_args__ = (
@@ -293,7 +298,8 @@ class HealthScoreHistory(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     snapshot_id: Mapped[str] = mapped_column(
         ForeignKey("repo_snapshots.id", ondelete="CASCADE"),
-        nullable=False, unique=True,
+        nullable=False,
+        unique=True,
     )
     overall: Mapped[float] = mapped_column(default=0.0)
     grade: Mapped[str] = mapped_column(String(2), default="F")
@@ -302,12 +308,11 @@ class HealthScoreHistory(Base):
     error_count: Mapped[int] = mapped_column(Integer, default=0)
     warning_count: Mapped[int] = mapped_column(Integer, default=0)
     computed_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(UTC),
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
     )
 
-    __table_args__ = (
-        Index("ix_health_scores_snapshot", "snapshot_id"),
-    )
+    __table_args__ = (Index("ix_health_scores_snapshot", "snapshot_id"),)
 
 
 class HealthFindingPersisted(Base):
@@ -317,7 +322,8 @@ class HealthFindingPersisted(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     snapshot_id: Mapped[str] = mapped_column(
-        ForeignKey("repo_snapshots.id", ondelete="CASCADE"), nullable=False,
+        ForeignKey("repo_snapshots.id", ondelete="CASCADE"),
+        nullable=False,
     )
     symbol_fq_name: Mapped[str] = mapped_column(Text, default="")
     rule_id: Mapped[str] = mapped_column(String(32), nullable=False)
@@ -346,15 +352,18 @@ class RepoPermission(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     repo_id: Mapped[str] = mapped_column(
-        ForeignKey("repos.id", ondelete="CASCADE"), nullable=False,
+        ForeignKey("repos.id", ondelete="CASCADE"),
+        nullable=False,
     )
     user_id: Mapped[str] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"), nullable=False,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
     )
     level: Mapped[str] = mapped_column(String(16), nullable=False, default="viewer")
     granted_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
     granted_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(UTC),
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
     )
 
     __table_args__ = (
@@ -379,7 +388,8 @@ class Team(Base):
     description: Mapped[str] = mapped_column(Text, default="")
     created_by: Mapped[str] = mapped_column(String(48), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(UTC),
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
     )
 
     members = relationship("TeamMember", back_populates="team", cascade="all, delete-orphan")
@@ -392,14 +402,17 @@ class TeamMember(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     team_id: Mapped[str] = mapped_column(
-        ForeignKey("teams.id", ondelete="CASCADE"), nullable=False,
+        ForeignKey("teams.id", ondelete="CASCADE"),
+        nullable=False,
     )
     user_id: Mapped[str] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"), nullable=False,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
     )
     role: Mapped[str] = mapped_column(String(16), default="member")
     joined_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(UTC),
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
     )
 
     team = relationship("Team", back_populates="members")
@@ -417,15 +430,18 @@ class TeamRepoAccess(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     team_id: Mapped[str] = mapped_column(
-        ForeignKey("teams.id", ondelete="CASCADE"), nullable=False,
+        ForeignKey("teams.id", ondelete="CASCADE"),
+        nullable=False,
     )
     repo_id: Mapped[str] = mapped_column(
-        ForeignKey("repos.id", ondelete="CASCADE"), nullable=False,
+        ForeignKey("repos.id", ondelete="CASCADE"),
+        nullable=False,
     )
     level: Mapped[str] = mapped_column(String(16), default="viewer")
     granted_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
     granted_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(UTC),
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
     )
 
     __table_args__ = (
@@ -441,7 +457,8 @@ class AuditEvent(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     timestamp: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(UTC),
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
     )
     user_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
     user_email: Mapped[str] = mapped_column(String(256), default="")
@@ -547,7 +564,8 @@ class Symbol(Base):
     cognitive_complexity: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     last_author: Mapped[str] = mapped_column(String(256), default="", server_default="")
     last_modified_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True,
+        DateTime(timezone=True),
+        nullable=True,
     )
     author_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     commit_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")

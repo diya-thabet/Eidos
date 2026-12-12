@@ -54,9 +54,7 @@ async def get_contributors(
     This gives accurate attribution � every author who wrote any line in a
     symbol gets credit proportional to their contribution.
     """
-    result = await db.execute(
-        select(Symbol).where(Symbol.snapshot_id == snapshot_id)
-    )
+    result = await db.execute(select(Symbol).where(Symbol.snapshot_id == snapshot_id))
     symbols = list(result.scalars().all())
 
     author_data: dict[str, dict[str, Any]] = defaultdict(
@@ -120,9 +118,7 @@ async def get_contributors(
             # to avoid over-counting when multiple authors share a symbol).
             if not has_hashes and (s.commit_count or 0) > 0:
                 for a in [a for a in authors_map if a]:
-                    author_data[a]["commit_hexes"].add(
-                        f"_legacy_{s.fq_name}"
-                    )
+                    author_data[a]["commit_hexes"].add(f"_legacy_{s.fq_name}")
         elif s.last_author:
             # Fallback for symbols without authors_json (old data)
             author = s.last_author
@@ -207,8 +203,7 @@ async def get_hotspots(
 ) -> HotspotsReport:
     """Functions sorted by risk = commit_count * complexity."""
     result = await db.execute(
-        select(Symbol)
-        .where(
+        select(Symbol).where(
             Symbol.snapshot_id == snapshot_id,
             Symbol.kind.in_(["method", "constructor"]),
         )
@@ -222,19 +217,21 @@ async def get_hotspots(
         risk = churn * cc
         if risk == 0:
             continue
-        items.append(HotspotItem(
-            fq_name=s.fq_name,
-            name=s.name,
-            file_path=s.file_path,
-            start_line=s.start_line,
-            end_line=s.end_line,
-            cyclomatic_complexity=cc,
-            cognitive_complexity=s.cognitive_complexity or 0,
-            commit_count=churn,
-            author_count=s.author_count or 0,
-            last_author=s.last_author or "",
-            risk_score=float(risk),
-        ))
+        items.append(
+            HotspotItem(
+                fq_name=s.fq_name,
+                name=s.name,
+                file_path=s.file_path,
+                start_line=s.start_line,
+                end_line=s.end_line,
+                cyclomatic_complexity=cc,
+                cognitive_complexity=s.cognitive_complexity or 0,
+                commit_count=churn,
+                author_count=s.author_count or 0,
+                last_author=s.last_author or "",
+                risk_score=float(risk),
+            )
+        )
 
     items.sort(key=lambda i: i.risk_score, reverse=True)
     items = items[:limit]

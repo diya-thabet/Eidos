@@ -54,10 +54,12 @@ def _configure_logging() -> None:
             from pythonjsonlogger.json import JsonFormatter
 
             handler = logging.StreamHandler()
-            handler.setFormatter(JsonFormatter(
-                fmt="%(asctime)s %(name)s %(levelname)s %(message)s",
-                rename_fields={"asctime": "timestamp", "levelname": "level"},
-            ))
+            handler.setFormatter(
+                JsonFormatter(
+                    fmt="%(asctime)s %(name)s %(levelname)s %(message)s",
+                    rename_fields={"asctime": "timestamp", "levelname": "level"},
+                )
+            )
             logging.root.handlers = [handler]
             logging.root.setLevel(logging.INFO)
         except ImportError:
@@ -88,13 +90,9 @@ def _sqlite_add_missing_columns(connection: Any) -> None:
         result = connection.execute(text("PRAGMA table_info(symbols)"))
         cols = {row[1] for row in result.fetchall()}
         if "source_code" not in cols:
-            connection.execute(
-                text("ALTER TABLE symbols ADD COLUMN source_code TEXT DEFAULT ''")
-            )
+            connection.execute(text("ALTER TABLE symbols ADD COLUMN source_code TEXT DEFAULT ''"))
         if "authors_json" not in cols:
-            connection.execute(
-                text("ALTER TABLE symbols ADD COLUMN authors_json TEXT DEFAULT ''")
-            )
+            connection.execute(text("ALTER TABLE symbols ADD COLUMN authors_json TEXT DEFAULT ''"))
 
         result = connection.execute(text("PRAGMA table_info(repo_snapshots)"))
         snap_cols = {row[1] for row in result.fetchall()}
@@ -107,9 +105,7 @@ def _sqlite_add_missing_columns(connection: Any) -> None:
         result = connection.execute(text("PRAGMA table_info(users)"))
         user_cols = {row[1] for row in result.fetchall()}
         if "password_hash" not in user_cols:
-            connection.execute(
-                text("ALTER TABLE users ADD COLUMN password_hash TEXT DEFAULT ''")
-            )
+            connection.execute(text("ALTER TABLE users ADD COLUMN password_hash TEXT DEFAULT ''"))
         if "auth_provider" not in user_cols:
             connection.execute(
                 text("ALTER TABLE users ADD COLUMN auth_provider TEXT DEFAULT 'github'")
@@ -138,9 +134,7 @@ async def lifespan(app: FastAPI) -> Any:
             await _run_alembic_upgrade(alembic_cfg)
             logger.info("Alembic migrations applied successfully")
     except Exception:
-        logger.warning(
-            "Could not run migrations on startup; falling back to create_all"
-        )
+        logger.warning("Could not run migrations on startup; falling back to create_all")
         try:
             async with engine.begin() as conn:
                 await conn.run_sync(Base.metadata.create_all)
@@ -332,16 +326,32 @@ async def get_settings() -> Any:
 async def update_settings(body: dict[str, Any]) -> Any:
     """Update runtime settings. Only specific fields are mutable."""
     mutable = {
-        "llm_base_url", "llm_api_key", "llm_model", "llm_temperature",
-        "llm_max_tokens", "llm_timeout", "openai_api_key",
-        "auth_enabled", "jwt_expire_seconds",
-        "github_client_id", "github_client_secret", "github_redirect_uri",
-        "google_client_id", "google_client_secret", "google_redirect_uri",
+        "llm_base_url",
+        "llm_api_key",
+        "llm_model",
+        "llm_temperature",
+        "llm_max_tokens",
+        "llm_timeout",
+        "openai_api_key",
+        "auth_enabled",
+        "jwt_expire_seconds",
+        "github_client_id",
+        "github_client_secret",
+        "github_redirect_uri",
+        "google_client_id",
+        "google_client_secret",
+        "google_redirect_uri",
         "superadmin_email",
-        "rate_limit_enabled", "rate_limit_per_second", "rate_limit_burst",
-        "cors_origins", "webhook_secret", "repos_data_dir",
-        "delete_clones_after_indexing", "db_echo",
-        "qdrant_url", "redis_url",
+        "rate_limit_enabled",
+        "rate_limit_per_second",
+        "rate_limit_burst",
+        "cors_origins",
+        "webhook_secret",
+        "repos_data_dir",
+        "delete_clones_after_indexing",
+        "db_echo",
+        "qdrant_url",
+        "redis_url",
     }
     updated = []
     for key, val in body.items():

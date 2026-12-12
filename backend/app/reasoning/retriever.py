@@ -29,9 +29,29 @@ MAX_EDGES = 30
 MAX_CODE_SNIPPETS = 8
 MAX_SNIPPET_CHARS = 1200
 STOPWORDS = {
-    "the", "and", "for", "with", "what", "when", "where", "which", "how",
-    "does", "this", "that", "would", "break", "change", "explain", "about",
-    "code", "class", "method", "function", "system", "overall",
+    "the",
+    "and",
+    "for",
+    "with",
+    "what",
+    "when",
+    "where",
+    "which",
+    "how",
+    "does",
+    "this",
+    "that",
+    "would",
+    "break",
+    "change",
+    "explain",
+    "about",
+    "code",
+    "class",
+    "method",
+    "function",
+    "system",
+    "overall",
 }
 
 
@@ -61,9 +81,7 @@ async def retrieve_context(
     if question.target_symbol:
         ctx.symbols = await _lookup_symbol(db, question.snapshot_id, question.target_symbol)
     else:
-        ctx.symbols = await _search_symbols_from_question(
-            db, question.snapshot_id, question.text
-        )
+        ctx.symbols = await _search_symbols_from_question(db, question.snapshot_id, question.text)
         if ctx.symbols:
             question.target_symbol = ctx.symbols[0]["fq_name"]
 
@@ -259,8 +277,7 @@ async def _search_symbols_from_question(
 
 def _symbol_question_score(symbol: dict[str, Any], terms: list[str]) -> int:
     text = " ".join(
-        str(symbol.get(k, ""))
-        for k in ("fq_name", "name", "file_path", "signature", "namespace")
+        str(symbol.get(k, "")) for k in ("fq_name", "name", "file_path", "signature", "namespace")
     ).lower()
     score = 0
     symbol_name = str(symbol.get("name", "")).lower()
@@ -355,9 +372,7 @@ async def _get_overview_symbols(
         return symbols
 
     result = await db.execute(
-        select(Symbol)
-        .where(Symbol.snapshot_id == snapshot_id)
-        .limit(MAX_GRAPH_SYMBOLS)
+        select(Symbol).where(Symbol.snapshot_id == snapshot_id).limit(MAX_GRAPH_SYMBOLS)
     )
     return [_symbol_to_dict(sym) for sym in result.scalars().all()]
 
@@ -368,9 +383,7 @@ async def _get_snapshot_summaries(
 ) -> list[dict[str, Any]]:
     """Fetch available summaries as fallback RAG context."""
     result = await db.execute(
-        select(Summary)
-        .where(Summary.snapshot_id == snapshot_id)
-        .limit(MAX_VECTOR_RESULTS)
+        select(Summary).where(Summary.snapshot_id == snapshot_id).limit(MAX_VECTOR_RESULTS)
     )
     summaries = []
     for row in result.scalars().all():

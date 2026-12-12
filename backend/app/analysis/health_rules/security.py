@@ -10,7 +10,7 @@ from app.analysis.code_health import HealthConfig, HealthFinding, HealthRule, Ru
 from app.analysis.graph_builder import CodeGraph
 from app.analysis.models import SymbolKind
 
-__all__ = ['HardcodedSecretRule', 'SqlInjectionRiskRule', 'InsecureFieldRule']
+__all__ = ["HardcodedSecretRule", "SqlInjectionRiskRule", "InsecureFieldRule"]
 
 
 class HardcodedSecretRule(HealthRule):
@@ -60,7 +60,6 @@ class HardcodedSecretRule(HealthRule):
 # ==================================================================
 
 
-
 class SqlInjectionRiskRule(HealthRule):
     rule_id = "SEC002"
     rule_name = "sql_injection_risk"
@@ -100,7 +99,6 @@ class SqlInjectionRiskRule(HealthRule):
         return findings
 
 
-
 class InsecureFieldRule(HealthRule):
     rule_id = "SEC003"
     rule_name = "insecure_field"
@@ -135,4 +133,3 @@ class InsecureFieldRule(HealthRule):
                     )
                     break
         return findings
-

@@ -55,7 +55,6 @@ class HighFanOutRule(HealthRule):
         return findings
 
 
-
 class HighFanInRule(HealthRule):
     rule_id = "CX002"
     rule_name = "high_fan_in"
@@ -82,7 +81,6 @@ class HighFanInRule(HealthRule):
                     )
                 )
         return findings
-
 
 
 class TooManyChildrenRule(HealthRule):
@@ -120,7 +118,6 @@ class TooManyChildrenRule(HealthRule):
 # ==================================================================
 
 
-
 class CouplingBetweenObjectsRule(HealthRule):
     rule_id = "MT001"
     rule_name = "high_coupling"
@@ -155,7 +152,6 @@ class CouplingBetweenObjectsRule(HealthRule):
                     )
                 )
         return findings
-
 
 
 class LackOfCohesionRule(HealthRule):
@@ -209,7 +205,6 @@ class LackOfCohesionRule(HealthRule):
                         )
                     )
         return findings
-
 
 
 class ComplexityDensityRule(HealthRule):
@@ -377,8 +372,7 @@ class VeryHighCognitiveRule(HealthRule):
                         line=sym.start_line,
                         message=f"Cognitive complexity is {cog} (max {threshold})",
                         suggestion=(
-                            "This function is extremely hard to understand; "
-                            "refactor urgently"
+                            "This function is extremely hard to understand; refactor urgently"
                         ),
                     )
                 )
@@ -412,13 +406,8 @@ class ComplexityPerLineRule(HealthRule):
                         symbol_fq_name=sym.fq_name,
                         file_path=sym.file_path,
                         line=sym.start_line,
-                        message=(
-                            f"CC/LOC ratio is {ratio:.2f} ({cc} branches in {loc} lines)"
-                        ),
+                        message=(f"CC/LOC ratio is {ratio:.2f} ({cc} branches in {loc} lines)"),
                         suggestion="Nearly every line is a branch; simplify the logic",
                     )
                 )
         return findings
-
-
-

@@ -167,15 +167,11 @@ async def llm_status(
     _user: User = Depends(get_current_user),
 ) -> Any:
     """Return the current LLM configuration status."""
-    result = await db.execute(
-        select(LLMProvider).where(LLMProvider.is_default.is_(True))
-    )
+    result = await db.execute(select(LLMProvider).where(LLMProvider.is_default.is_(True)))
     default = result.scalar_one_or_none()
 
     # Count active providers
-    active_result = await db.execute(
-        select(LLMProvider).where(LLMProvider.is_active.is_(True))
-    )
+    active_result = await db.execute(select(LLMProvider).where(LLMProvider.is_active.is_(True)))
     active_count = len(active_result.scalars().all())
 
     if default:
@@ -221,9 +217,7 @@ async def list_all_models(
 
     Calls each provider's /models endpoint in parallel and merges results.
     """
-    result = await db.execute(
-        select(LLMProvider).where(LLMProvider.is_active.is_(True))
-    )
+    result = await db.execute(select(LLMProvider).where(LLMProvider.is_active.is_(True)))
     providers = result.scalars().all()
 
     if not providers:
@@ -244,23 +238,26 @@ async def list_all_models(
         url = f"{p.base_url}/models"
         try:
             async with httpx.AsyncClient(
-                    timeout=min(p.timeout, 15), verify=not p.skip_tls_verify,
-                ) as client:
+                timeout=min(p.timeout, 15),
+                verify=not p.skip_tls_verify,
+            ) as client:
                 resp = await client.get(url, headers=headers)
                 resp.raise_for_status()
                 data = resp.json()
                 models = []
                 if "data" in data:
                     for m in data["data"]:
-                        models.append({
-                            "id": m.get("id", m.get("name", "")),
-                            "provider_id": p.id,
-                            "provider_name": p.name,
-                            "is_default": (
-                                m.get("id", "") == p.default_model
-                                or m.get("name", "") == p.default_model
-                            ),
-                        })
+                        models.append(
+                            {
+                                "id": m.get("id", m.get("name", "")),
+                                "provider_id": p.id,
+                                "provider_name": p.name,
+                                "is_default": (
+                                    m.get("id", "") == p.default_model
+                                    or m.get("name", "") == p.default_model
+                                ),
+                            }
+                        )
                 return {"provider": p.name, "status": "ok", "models": models}
         except Exception as e:
             logger.debug("Failed to fetch models from %s: %s", p.name, e)
@@ -325,23 +322,25 @@ async def list_provider_models(
     url = f"{provider.base_url}/models"
     try:
         async with httpx.AsyncClient(
-                timeout=provider.timeout,
-                verify=not provider.skip_tls_verify,
-            ) as client:
+            timeout=provider.timeout,
+            verify=not provider.skip_tls_verify,
+        ) as client:
             resp = await client.get(url, headers=headers)
             resp.raise_for_status()
             data = resp.json()
             models = []
             if "data" in data:
                 for m in data["data"]:
-                    models.append({
-                        "id": m.get("id", m.get("name", "")),
-                        "owned_by": m.get("owned_by", ""),
-                        "is_default": (
-                            m.get("id", "") == provider.default_model
-                            or m.get("name", "") == provider.default_model
-                        ),
-                    })
+                    models.append(
+                        {
+                            "id": m.get("id", m.get("name", "")),
+                            "owned_by": m.get("owned_by", ""),
+                            "is_default": (
+                                m.get("id", "") == provider.default_model
+                                or m.get("name", "") == provider.default_model
+                            ),
+                        }
+                    )
             return {
                 "status": "ok",
                 "provider": provider.name,
@@ -510,9 +509,9 @@ async def test_provider(
     url = f"{provider.base_url}/models"
     try:
         async with httpx.AsyncClient(
-                timeout=provider.timeout,
-                verify=not provider.skip_tls_verify,
-            ) as client:
+            timeout=provider.timeout,
+            verify=not provider.skip_tls_verify,
+        ) as client:
             resp = await client.get(url, headers=headers)
             resp.raise_for_status()
             data = resp.json()

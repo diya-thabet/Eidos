@@ -40,7 +40,6 @@ app.dependency_overrides[get_db] = override_get_db
 
 
 class TestGateEvaluator:
-
     def test_all_checks_pass(self):
         config = {"max_errors": 5, "max_warnings": 10}
         metrics = {"error_count": 2, "warning_count": 3}
@@ -140,7 +139,6 @@ class TestGateEvaluator:
 
 
 class TestParseGateConfig:
-
     def test_valid_json(self):
         assert parse_gate_config('{"max_errors": 5}') == {"max_errors": 5}
 
@@ -168,25 +166,49 @@ async def setup_db():
     await create_tables()
     async for db in override_get_db():
         db.add(Repo(id="r1", name="demo", url="https://example.com"))
-        db.add(RepoSnapshot(
-            id="s1", repo_id="r1", commit_sha="abc",
-            status=SnapshotStatus.completed, file_count=3,
-        ))
-        db.add(Symbol(
-            snapshot_id="s1", name="func_a", kind="method",
-            fq_name="mod.func_a", file_path="main.py",
-            start_line=1, end_line=50, cyclomatic_complexity=15,
-        ))
-        db.add(Symbol(
-            snapshot_id="s1", name="func_b", kind="method",
-            fq_name="mod.func_b", file_path="main.py",
-            start_line=55, end_line=60, cyclomatic_complexity=3,
-        ))
-        db.add(CoverageReport(
-            snapshot_id="s1", overall_percent=75.0,
-            branch_percent=60.0, covered_lines=100,
-            missing_lines=33, num_statements=133,
-        ))
+        db.add(
+            RepoSnapshot(
+                id="s1",
+                repo_id="r1",
+                commit_sha="abc",
+                status=SnapshotStatus.completed,
+                file_count=3,
+            )
+        )
+        db.add(
+            Symbol(
+                snapshot_id="s1",
+                name="func_a",
+                kind="method",
+                fq_name="mod.func_a",
+                file_path="main.py",
+                start_line=1,
+                end_line=50,
+                cyclomatic_complexity=15,
+            )
+        )
+        db.add(
+            Symbol(
+                snapshot_id="s1",
+                name="func_b",
+                kind="method",
+                fq_name="mod.func_b",
+                file_path="main.py",
+                start_line=55,
+                end_line=60,
+                cyclomatic_complexity=3,
+            )
+        )
+        db.add(
+            CoverageReport(
+                snapshot_id="s1",
+                overall_percent=75.0,
+                branch_percent=60.0,
+                covered_lines=100,
+                missing_lines=33,
+                num_statements=133,
+            )
+        )
         await db.commit()
     yield
     await drop_tables()
@@ -196,20 +218,20 @@ async def setup_db():
 async def client():
     with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
         transport = ASGITransport(app=app)
-        async with AsyncClient(
-            transport=transport, base_url="http://test"
-        ) as ac:
+        async with AsyncClient(transport=transport, base_url="http://test") as ac:
             yield ac
 
 
 class TestCreateGate:
-
     @pytest.mark.asyncio
     async def test_create(self, client):
-        resp = await client.post("/repos/r1/quality-gates", json={
-            "name": "CI Gate",
-            "config": {"max_errors": 0, "min_coverage_percent": 80},
-        })
+        resp = await client.post(
+            "/repos/r1/quality-gates",
+            json={
+                "name": "CI Gate",
+                "config": {"max_errors": 0, "min_coverage_percent": 80},
+            },
+        )
         assert resp.status_code == 201
         data = resp.json()
         assert data["name"] == "CI Gate"
@@ -219,22 +241,27 @@ class TestCreateGate:
 
     @pytest.mark.asyncio
     async def test_create_minimal(self, client):
-        resp = await client.post("/repos/r1/quality-gates", json={
-            "name": "Empty Gate",
-        })
+        resp = await client.post(
+            "/repos/r1/quality-gates",
+            json={
+                "name": "Empty Gate",
+            },
+        )
         assert resp.status_code == 201
         assert resp.json()["config"] == {}
 
     @pytest.mark.asyncio
     async def test_create_404_unknown_repo(self, client):
-        resp = await client.post("/repos/unknown/quality-gates", json={
-            "name": "test",
-        })
+        resp = await client.post(
+            "/repos/unknown/quality-gates",
+            json={
+                "name": "test",
+            },
+        )
         assert resp.status_code == 404
 
 
 class TestListGates:
-
     @pytest.mark.asyncio
     async def test_list_empty(self, client):
         resp = await client.get("/repos/r1/quality-gates")
@@ -250,24 +277,35 @@ class TestListGates:
 
     @pytest.mark.asyncio
     async def test_list_active_only(self, client):
-        await client.post("/repos/r1/quality-gates", json={
-            "name": "Active", "is_active": True,
-        })
-        await client.post("/repos/r1/quality-gates", json={
-            "name": "Inactive", "is_active": False,
-        })
+        await client.post(
+            "/repos/r1/quality-gates",
+            json={
+                "name": "Active",
+                "is_active": True,
+            },
+        )
+        await client.post(
+            "/repos/r1/quality-gates",
+            json={
+                "name": "Inactive",
+                "is_active": False,
+            },
+        )
         resp = await client.get("/repos/r1/quality-gates?active_only=true")
         assert len(resp.json()) == 1
         assert resp.json()[0]["name"] == "Active"
 
 
 class TestGetGate:
-
     @pytest.mark.asyncio
     async def test_get(self, client):
-        create = await client.post("/repos/r1/quality-gates", json={
-            "name": "My Gate", "config": {"max_errors": 3},
-        })
+        create = await client.post(
+            "/repos/r1/quality-gates",
+            json={
+                "name": "My Gate",
+                "config": {"max_errors": 3},
+            },
+        )
         gate_id = create.json()["id"]
         resp = await client.get(f"/repos/r1/quality-gates/{gate_id}")
         assert resp.status_code == 200
@@ -280,56 +318,79 @@ class TestGetGate:
 
 
 class TestUpdateGate:
-
     @pytest.mark.asyncio
     async def test_update_name(self, client):
-        create = await client.post("/repos/r1/quality-gates", json={
-            "name": "Old",
-        })
+        create = await client.post(
+            "/repos/r1/quality-gates",
+            json={
+                "name": "Old",
+            },
+        )
         gate_id = create.json()["id"]
-        resp = await client.patch(f"/repos/r1/quality-gates/{gate_id}", json={
-            "name": "New",
-        })
+        resp = await client.patch(
+            f"/repos/r1/quality-gates/{gate_id}",
+            json={
+                "name": "New",
+            },
+        )
         assert resp.status_code == 200
         assert resp.json()["name"] == "New"
 
     @pytest.mark.asyncio
     async def test_update_config(self, client):
-        create = await client.post("/repos/r1/quality-gates", json={
-            "name": "G", "config": {"max_errors": 5},
-        })
+        create = await client.post(
+            "/repos/r1/quality-gates",
+            json={
+                "name": "G",
+                "config": {"max_errors": 5},
+            },
+        )
         gate_id = create.json()["id"]
-        resp = await client.patch(f"/repos/r1/quality-gates/{gate_id}", json={
-            "config": {"max_errors": 0, "max_warnings": 10},
-        })
+        resp = await client.patch(
+            f"/repos/r1/quality-gates/{gate_id}",
+            json={
+                "config": {"max_errors": 0, "max_warnings": 10},
+            },
+        )
         assert resp.json()["config"] == {"max_errors": 0, "max_warnings": 10}
 
     @pytest.mark.asyncio
     async def test_update_active_status(self, client):
-        create = await client.post("/repos/r1/quality-gates", json={
-            "name": "G",
-        })
+        create = await client.post(
+            "/repos/r1/quality-gates",
+            json={
+                "name": "G",
+            },
+        )
         gate_id = create.json()["id"]
-        resp = await client.patch(f"/repos/r1/quality-gates/{gate_id}", json={
-            "is_active": False,
-        })
+        resp = await client.patch(
+            f"/repos/r1/quality-gates/{gate_id}",
+            json={
+                "is_active": False,
+            },
+        )
         assert resp.json()["is_active"] is False
 
     @pytest.mark.asyncio
     async def test_update_404(self, client):
-        resp = await client.patch("/repos/r1/quality-gates/999", json={
-            "name": "x",
-        })
+        resp = await client.patch(
+            "/repos/r1/quality-gates/999",
+            json={
+                "name": "x",
+            },
+        )
         assert resp.status_code == 404
 
 
 class TestDeleteGate:
-
     @pytest.mark.asyncio
     async def test_delete(self, client):
-        create = await client.post("/repos/r1/quality-gates", json={
-            "name": "Del",
-        })
+        create = await client.post(
+            "/repos/r1/quality-gates",
+            json={
+                "name": "Del",
+            },
+        )
         gate_id = create.json()["id"]
         resp = await client.delete(f"/repos/r1/quality-gates/{gate_id}")
         assert resp.status_code == 204
@@ -344,15 +405,18 @@ class TestDeleteGate:
 
 
 class TestEvaluateGate:
-
     @pytest.mark.asyncio
     async def test_evaluate_passes(self, client):
-        create = await client.post("/repos/r1/quality-gates", json={
-            "name": "Lenient", "config": {
-                "max_max_cyclomatic_complexity": 50,
-                "max_long_functions": 10,
+        create = await client.post(
+            "/repos/r1/quality-gates",
+            json={
+                "name": "Lenient",
+                "config": {
+                    "max_max_cyclomatic_complexity": 50,
+                    "max_long_functions": 10,
+                },
             },
-        })
+        )
         gate_id = create.json()["id"]
         resp = await client.post(
             f"/repos/r1/snapshots/s1/evaluate-gate/{gate_id}",
@@ -365,12 +429,16 @@ class TestEvaluateGate:
 
     @pytest.mark.asyncio
     async def test_evaluate_fails(self, client):
-        create = await client.post("/repos/r1/quality-gates", json={
-            "name": "Strict", "config": {
-                "max_max_cyclomatic_complexity": 5,
-                "min_coverage_percent": 90,
+        create = await client.post(
+            "/repos/r1/quality-gates",
+            json={
+                "name": "Strict",
+                "config": {
+                    "max_max_cyclomatic_complexity": 5,
+                    "min_coverage_percent": 90,
+                },
             },
-        })
+        )
         gate_id = create.json()["id"]
         resp = await client.post(
             f"/repos/r1/snapshots/s1/evaluate-gate/{gate_id}",
@@ -383,9 +451,13 @@ class TestEvaluateGate:
 
     @pytest.mark.asyncio
     async def test_evaluate_coverage_check(self, client):
-        create = await client.post("/repos/r1/quality-gates", json={
-            "name": "Cov", "config": {"min_coverage_percent": 70},
-        })
+        create = await client.post(
+            "/repos/r1/quality-gates",
+            json={
+                "name": "Cov",
+                "config": {"min_coverage_percent": 70},
+            },
+        )
         gate_id = create.json()["id"]
         resp = await client.post(
             f"/repos/r1/snapshots/s1/evaluate-gate/{gate_id}",
@@ -396,9 +468,12 @@ class TestEvaluateGate:
 
     @pytest.mark.asyncio
     async def test_evaluate_empty_config(self, client):
-        create = await client.post("/repos/r1/quality-gates", json={
-            "name": "Empty",
-        })
+        create = await client.post(
+            "/repos/r1/quality-gates",
+            json={
+                "name": "Empty",
+            },
+        )
         gate_id = create.json()["id"]
         resp = await client.post(
             f"/repos/r1/snapshots/s1/evaluate-gate/{gate_id}",
@@ -409,9 +484,12 @@ class TestEvaluateGate:
 
     @pytest.mark.asyncio
     async def test_evaluate_404_snapshot(self, client):
-        create = await client.post("/repos/r1/quality-gates", json={
-            "name": "G",
-        })
+        create = await client.post(
+            "/repos/r1/quality-gates",
+            json={
+                "name": "G",
+            },
+        )
         gate_id = create.json()["id"]
         resp = await client.post(
             f"/repos/r1/snapshots/bad/evaluate-gate/{gate_id}",
@@ -427,9 +505,13 @@ class TestEvaluateGate:
 
     @pytest.mark.asyncio
     async def test_evaluate_returns_check_details(self, client):
-        create = await client.post("/repos/r1/quality-gates", json={
-            "name": "Detail", "config": {"max_long_functions": 0},
-        })
+        create = await client.post(
+            "/repos/r1/quality-gates",
+            json={
+                "name": "Detail",
+                "config": {"max_long_functions": 0},
+            },
+        )
         gate_id = create.json()["id"]
         resp = await client.post(
             f"/repos/r1/snapshots/s1/evaluate-gate/{gate_id}",
@@ -443,7 +525,6 @@ class TestEvaluateGate:
 
 
 class TestGateSchema:
-
     @pytest.mark.asyncio
     async def test_schema_endpoint(self, client):
         resp = await client.get("/repos/quality-gates/schema")

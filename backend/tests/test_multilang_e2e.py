@@ -207,8 +207,10 @@ class TestOfflineParsing:
         # Should find files in the target language
         lang_files = [f for f in data["files"] if f["language"] == lang]
         all_count = len(data["files"])
-        print(f"\n  [{lang}] {repo_def['name']}: {all_count} total files, "
-              f"{len(lang_files)} {lang} files, SHA={data['sha'][:8]}")
+        print(
+            f"\n  [{lang}] {repo_def['name']}: {all_count} total files, "
+            f"{len(lang_files)} {lang} files, SHA={data['sha'][:8]}"
+        )
         assert len(lang_files) > 0, f"No {lang} files found in {repo_def['name']}"
 
     def test_symbols_found(self, repo_def: dict):
@@ -260,7 +262,8 @@ class TestOfflineParsing:
             pytest.skip(f"{repo_def['language']} may not have classes")
         data = _get_repo(repo_def)
         classes = [
-            s for s in data["graph"].symbols.values()
+            s
+            for s in data["graph"].symbols.values()
             if s.kind.value in ("class", "interface", "struct", "enum")
         ]
         print(f"\n  [{repo_def['language']}] Class-like symbols: {len(classes)}")
@@ -274,7 +277,8 @@ class TestOfflineParsing:
             pytest.skip(f"{repo_def['language']} may not have methods")
         data = _get_repo(repo_def)
         methods = [
-            s for s in data["graph"].symbols.values()
+            s
+            for s in data["graph"].symbols.values()
             if s.kind.value in ("method", "function", "constructor")
         ]
         print(f"\n  [{repo_def['language']}] Methods/functions: {len(methods)}")
@@ -306,42 +310,60 @@ class TestAPIWithRealData:
 
         # Seed via the same session the API uses
         async for db in override_get_db():
-            db.add(Repo(
-                id=self.repo_id, name=repo_def["name"], url=repo_def["url"],
-            ))
-            db.add(RepoSnapshot(
-                id=self.snapshot_id, repo_id=self.repo_id,
-                commit_sha=data["sha"],
-                status=SnapshotStatus.completed,
-                file_count=len(data["files"]),
-            ))
+            db.add(
+                Repo(
+                    id=self.repo_id,
+                    name=repo_def["name"],
+                    url=repo_def["url"],
+                )
+            )
+            db.add(
+                RepoSnapshot(
+                    id=self.snapshot_id,
+                    repo_id=self.repo_id,
+                    commit_sha=data["sha"],
+                    status=SnapshotStatus.completed,
+                    file_count=len(data["files"]),
+                )
+            )
             for f in data["files"]:
-                db.add(File(
-                    snapshot_id=self.snapshot_id, path=f["path"],
-                    language=f["language"], hash=f["hash"],
-                    size_bytes=f["size_bytes"],
-                ))
+                db.add(
+                    File(
+                        snapshot_id=self.snapshot_id,
+                        path=f["path"],
+                        language=f["language"],
+                        hash=f["hash"],
+                        size_bytes=f["size_bytes"],
+                    )
+                )
             for sym in data["graph"].symbols.values():
-                db.add(Symbol(
-                    snapshot_id=self.snapshot_id,
-                    kind=sym.kind.value, name=sym.name,
-                    fq_name=sym.fq_name, file_path=sym.file_path,
-                    start_line=sym.start_line, end_line=sym.end_line,
-                    namespace=sym.namespace or "",
-                    parent_fq_name=sym.parent_fq_name or "",
-                    signature=sym.signature or "",
-                    modifiers=",".join(sym.modifiers) if sym.modifiers else "",
-                    return_type=sym.return_type or "",
-                ))
+                db.add(
+                    Symbol(
+                        snapshot_id=self.snapshot_id,
+                        kind=sym.kind.value,
+                        name=sym.name,
+                        fq_name=sym.fq_name,
+                        file_path=sym.file_path,
+                        start_line=sym.start_line,
+                        end_line=sym.end_line,
+                        namespace=sym.namespace or "",
+                        parent_fq_name=sym.parent_fq_name or "",
+                        signature=sym.signature or "",
+                        modifiers=",".join(sym.modifiers) if sym.modifiers else "",
+                        return_type=sym.return_type or "",
+                    )
+                )
             for edge in data["graph"].edges:
-                db.add(EdgeModel(
-                    snapshot_id=self.snapshot_id,
-                    source_fq_name=edge.source_fq_name,
-                    target_fq_name=edge.target_fq_name,
-                    edge_type=edge.edge_type.value,
-                    file_path=edge.file_path or "",
-                    line=edge.line,
-                ))
+                db.add(
+                    EdgeModel(
+                        snapshot_id=self.snapshot_id,
+                        source_fq_name=edge.source_fq_name,
+                        target_fq_name=edge.target_fq_name,
+                        edge_type=edge.edge_type.value,
+                        file_path=edge.file_path or "",
+                        line=edge.line,
+                    )
+                )
             await db.commit()
 
         yield
@@ -351,17 +373,13 @@ class TestAPIWithRealData:
     async def client(self):
         with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
             transport = ASGITransport(app=app)
-            async with AsyncClient(
-                transport=transport, base_url="http://test"
-            ) as ac:
+            async with AsyncClient(transport=transport, base_url="http://test") as ac:
                 yield ac
 
     @pytest.mark.asyncio
     async def test_symbols_api(self, repo_def, client):
         """GET /symbols returns real symbols from the parsed repo."""
-        resp = await client.get(
-            f"/repos/{self.repo_id}/snapshots/{self.snapshot_id}/symbols"
-        )
+        resp = await client.get(f"/repos/{self.repo_id}/snapshots/{self.snapshot_id}/symbols")
         assert resp.status_code == 200
         data = resp.json()
         assert len(data["items"]) > 0
@@ -371,9 +389,7 @@ class TestAPIWithRealData:
     @pytest.mark.asyncio
     async def test_edges_api(self, repo_def, client):
         """GET /edges returns relationships."""
-        resp = await client.get(
-            f"/repos/{self.repo_id}/snapshots/{self.snapshot_id}/edges"
-        )
+        resp = await client.get(f"/repos/{self.repo_id}/snapshots/{self.snapshot_id}/edges")
         assert resp.status_code == 200
         data = resp.json()
         print(f"\n  [{repo_def['id']}] API edges: {data['total']}")
@@ -381,14 +397,14 @@ class TestAPIWithRealData:
     @pytest.mark.asyncio
     async def test_overview_api(self, repo_def, client):
         """GET /overview returns correct stats."""
-        resp = await client.get(
-            f"/repos/{self.repo_id}/snapshots/{self.snapshot_id}/overview"
-        )
+        resp = await client.get(f"/repos/{self.repo_id}/snapshots/{self.snapshot_id}/overview")
         assert resp.status_code == 200
         data = resp.json()
-        print(f"\n  [{repo_def['id']}] Overview: "
-              f"symbols={data['total_symbols']}, "
-              f"edges={data['total_edges']}")
+        print(
+            f"\n  [{repo_def['id']}] Overview: "
+            f"symbols={data['total_symbols']}, "
+            f"edges={data['total_edges']}"
+        )
         assert data["total_symbols"] > 0
 
     @pytest.mark.asyncio
@@ -408,8 +424,7 @@ class TestAPIWithRealData:
         )
         assert resp.status_code == 200
         data = resp.json()
-        print(f"\n  [{repo_def['id']}] Search '{query}': "
-              f"{data['total']} results")
+        print(f"\n  [{repo_def['id']}] Search '{query}': {data['total']} results")
         assert data["total"] > 0
 
     @pytest.mark.asyncio
@@ -427,21 +442,17 @@ class TestAPIWithRealData:
             params={"q": query},
         )
         assert resp.status_code == 200
-        print(f"\n  [{repo_def['id']}] Fulltext '{query}': "
-              f"{resp.json()['total']} results")
+        print(f"\n  [{repo_def['id']}] Fulltext '{query}': {resp.json()['total']} results")
 
     @pytest.mark.asyncio
     async def test_health_api(self, repo_def, client):
         """POST /health runs code health rules on real data."""
-        resp = await client.post(
-            f"/repos/{self.repo_id}/snapshots/{self.snapshot_id}/health"
-        )
+        resp = await client.post(f"/repos/{self.repo_id}/snapshots/{self.snapshot_id}/health")
         assert resp.status_code == 200
         data = resp.json()
         score = data.get("overall_score", 0)
         findings = data.get("findings", [])
-        print(f"\n  [{repo_def['id']}] Health: score={score}/100, "
-              f"findings={len(findings)}")
+        print(f"\n  [{repo_def['id']}] Health: score={score}/100, findings={len(findings)}")
         assert 0 <= score <= 100
 
     @pytest.mark.asyncio
@@ -459,23 +470,21 @@ class TestAPIWithRealData:
     @pytest.mark.asyncio
     async def test_export_json_api(self, repo_def, client):
         """GET /export returns all analysis data."""
-        resp = await client.get(
-            f"/repos/{self.repo_id}/snapshots/{self.snapshot_id}/export"
-        )
+        resp = await client.get(f"/repos/{self.repo_id}/snapshots/{self.snapshot_id}/export")
         assert resp.status_code == 200
         data = resp.json()
         assert len(data["symbols"]) > 0
-        print(f"\n  [{repo_def['id']}] Export: "
-              f"{len(data['symbols'])} symbols, "
-              f"{len(data['edges'])} edges")
+        print(
+            f"\n  [{repo_def['id']}] Export: "
+            f"{len(data['symbols'])} symbols, "
+            f"{len(data['edges'])} edges"
+        )
 
     @pytest.mark.asyncio
     async def test_portable_round_trip(self, repo_def, client):
         """Export .eidos, import back, verify counts match."""
         # Export
-        resp = await client.get(
-            f"/repos/{self.repo_id}/snapshots/{self.snapshot_id}/portable"
-        )
+        resp = await client.get(f"/repos/{self.repo_id}/snapshots/{self.snapshot_id}/portable")
         assert resp.status_code == 200
         eidos_bytes = resp.content
 
@@ -487,8 +496,7 @@ class TestAPIWithRealData:
         # Import
         resp2 = await client.post(
             f"/repos/{self.repo_id}/import",
-            files={"file": ("test.eidos", BytesIO(eidos_bytes),
-                            "application/gzip")},
+            files={"file": ("test.eidos", BytesIO(eidos_bytes), "application/gzip")},
         )
         assert resp2.status_code == 201
         imported = resp2.json()
@@ -496,8 +504,9 @@ class TestAPIWithRealData:
         # Verify counts match
         assert imported["symbols_imported"] == orig_syms
         assert imported["edges_imported"] == orig_edges
-        print(f"\n  [{repo_def['id']}] Portable round-trip: "
-              f"{orig_syms} symbols, {orig_edges} edges")
+        print(
+            f"\n  [{repo_def['id']}] Portable round-trip: {orig_syms} symbols, {orig_edges} edges"
+        )
 
     @pytest.mark.asyncio
     async def test_ask_question(self, repo_def, client):
@@ -508,15 +517,12 @@ class TestAPIWithRealData:
         )
         assert resp.status_code == 200
         data = resp.json()
-        print(f"\n  [{repo_def['id']}] Ask: confidence="
-              f"{data.get('confidence', 'N/A')}")
+        print(f"\n  [{repo_def['id']}] Ask: confidence={data.get('confidence', 'N/A')}")
 
     @pytest.mark.asyncio
     async def test_generate_docs(self, repo_def, client):
         """POST /docs generates documentation."""
-        resp = await client.post(
-            f"/repos/{self.repo_id}/snapshots/{self.snapshot_id}/docs"
-        )
+        resp = await client.post(f"/repos/{self.repo_id}/snapshots/{self.snapshot_id}/docs")
         assert resp.status_code in (200, 201)
         data = resp.json()
         doc_count = data.get("total_docs", len(data.get("docs", [])))

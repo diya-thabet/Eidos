@@ -19,6 +19,7 @@ def _get_parent_class(fq_name: str, graph: CodeGraph) -> str:
     parts = fq_name.rsplit(".", 1)
     return parts[0] if len(parts) > 1 else ""
 
+
 __all__ = [
     "CircularDependencyRule",
     "OrphanClassRule",
@@ -74,7 +75,6 @@ class CircularDependencyRule(HealthRule):
         return findings
 
 
-
 class OrphanClassRule(HealthRule):
     rule_id = "DS002"
     rule_name = "orphan_class"
@@ -115,7 +115,6 @@ class OrphanClassRule(HealthRule):
 # ==================================================================
 
 
-
 class DeadMethodRule(HealthRule):
     rule_id = "SM001"
     rule_name = "dead_method"
@@ -146,7 +145,6 @@ class DeadMethodRule(HealthRule):
                     )
                 )
         return findings
-
 
 
 class FeatureEnvyRule(HealthRule):
@@ -196,7 +194,6 @@ class FeatureEnvyRule(HealthRule):
         return findings
 
 
-
 class DataClassSmellRule(HealthRule):
     rule_id = "SM003"
     rule_name = "data_class"
@@ -240,7 +237,6 @@ class DataClassSmellRule(HealthRule):
         return findings
 
 
-
 class ShotgunSurgeryRule(HealthRule):
     rule_id = "SM004"
     rule_name = "shotgun_surgery"
@@ -279,7 +275,6 @@ class ShotgunSurgeryRule(HealthRule):
                     )
                 )
         return findings
-
 
 
 class MiddleManRule(HealthRule):
@@ -330,7 +325,6 @@ class MiddleManRule(HealthRule):
         return findings
 
 
-
 class SpeculativeGeneralityRule(HealthRule):
     rule_id = "SM006"
     rule_name = "speculative_generality"
@@ -365,7 +359,6 @@ class SpeculativeGeneralityRule(HealthRule):
                     )
                 )
         return findings
-
 
 
 class LazyClassRule(HealthRule):
@@ -409,7 +402,6 @@ class LazyClassRule(HealthRule):
 # ==================================================================
 
 
-
 class ModuleTangleRule(HealthRule):
     rule_id = "AR001"
     rule_name = "module_tangle"
@@ -450,6 +442,3 @@ class ModuleTangleRule(HealthRule):
                             )
                         )
         return findings
-
-
-

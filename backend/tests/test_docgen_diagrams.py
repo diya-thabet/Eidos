@@ -23,27 +23,141 @@ from app.docgen.diagrams import (
 # ---------------------------------------------------------------------------
 
 SYMBOLS = [
-    {"fq_name": "app.auth.AuthService", "name": "AuthService", "kind": "class", "namespace": "app.auth", "file_path": "app/auth/service.py", "start_line": 10, "end_line": 50, "signature": "class AuthService", "modifiers": "public"},
-    {"fq_name": "app.auth.AuthService.authenticate", "name": "authenticate", "kind": "method", "namespace": "app.auth", "file_path": "app/auth/service.py", "start_line": 15, "end_line": 30, "signature": "def authenticate()", "modifiers": "public"},
-    {"fq_name": "app.auth.AuthService._validate", "name": "_validate", "kind": "method", "namespace": "app.auth", "file_path": "app/auth/service.py", "start_line": 32, "end_line": 40, "signature": "def _validate()", "modifiers": "private"},
-    {"fq_name": "app.auth.Token", "name": "Token", "kind": "class", "namespace": "app.auth", "file_path": "app/auth/models.py", "start_line": 1, "end_line": 10, "signature": "class Token", "modifiers": "public"},
-    {"fq_name": "app.storage.UserRepo", "name": "UserRepo", "kind": "class", "namespace": "app.storage", "file_path": "app/storage/repo.py", "start_line": 5, "end_line": 40, "signature": "class UserRepo", "modifiers": "public"},
-    {"fq_name": "app.storage.UserRepo.get_by_id", "name": "get_by_id", "kind": "method", "namespace": "app.storage", "file_path": "app/storage/repo.py", "start_line": 10, "end_line": 20, "signature": "def get_by_id()", "modifiers": "public"},
-    {"fq_name": "app.api.Router", "name": "Router", "kind": "class", "namespace": "app.api", "file_path": "app/api/router.py", "start_line": 1, "end_line": 30, "signature": "class Router", "modifiers": "public"},
-    {"fq_name": "app.api.Router.handle", "name": "handle", "kind": "method", "namespace": "app.api", "file_path": "app/api/router.py", "start_line": 5, "end_line": 15, "signature": "def handle()", "modifiers": "public"},
+    {
+        "fq_name": "app.auth.AuthService",
+        "name": "AuthService",
+        "kind": "class",
+        "namespace": "app.auth",
+        "file_path": "app/auth/service.py",
+        "start_line": 10,
+        "end_line": 50,
+        "signature": "class AuthService",
+        "modifiers": "public",
+    },
+    {
+        "fq_name": "app.auth.AuthService.authenticate",
+        "name": "authenticate",
+        "kind": "method",
+        "namespace": "app.auth",
+        "file_path": "app/auth/service.py",
+        "start_line": 15,
+        "end_line": 30,
+        "signature": "def authenticate()",
+        "modifiers": "public",
+    },
+    {
+        "fq_name": "app.auth.AuthService._validate",
+        "name": "_validate",
+        "kind": "method",
+        "namespace": "app.auth",
+        "file_path": "app/auth/service.py",
+        "start_line": 32,
+        "end_line": 40,
+        "signature": "def _validate()",
+        "modifiers": "private",
+    },
+    {
+        "fq_name": "app.auth.Token",
+        "name": "Token",
+        "kind": "class",
+        "namespace": "app.auth",
+        "file_path": "app/auth/models.py",
+        "start_line": 1,
+        "end_line": 10,
+        "signature": "class Token",
+        "modifiers": "public",
+    },
+    {
+        "fq_name": "app.storage.UserRepo",
+        "name": "UserRepo",
+        "kind": "class",
+        "namespace": "app.storage",
+        "file_path": "app/storage/repo.py",
+        "start_line": 5,
+        "end_line": 40,
+        "signature": "class UserRepo",
+        "modifiers": "public",
+    },
+    {
+        "fq_name": "app.storage.UserRepo.get_by_id",
+        "name": "get_by_id",
+        "kind": "method",
+        "namespace": "app.storage",
+        "file_path": "app/storage/repo.py",
+        "start_line": 10,
+        "end_line": 20,
+        "signature": "def get_by_id()",
+        "modifiers": "public",
+    },
+    {
+        "fq_name": "app.api.Router",
+        "name": "Router",
+        "kind": "class",
+        "namespace": "app.api",
+        "file_path": "app/api/router.py",
+        "start_line": 1,
+        "end_line": 30,
+        "signature": "class Router",
+        "modifiers": "public",
+    },
+    {
+        "fq_name": "app.api.Router.handle",
+        "name": "handle",
+        "kind": "method",
+        "namespace": "app.api",
+        "file_path": "app/api/router.py",
+        "start_line": 5,
+        "end_line": 15,
+        "signature": "def handle()",
+        "modifiers": "public",
+    },
 ]
 
 EDGES = [
-    {"source_fq_name": "app.api.Router.handle", "target_fq_name": "app.auth.AuthService.authenticate", "edge_type": "calls"},
-    {"source_fq_name": "app.auth.AuthService.authenticate", "target_fq_name": "app.storage.UserRepo.get_by_id", "edge_type": "calls"},
-    {"source_fq_name": "app.auth.AuthService.authenticate", "target_fq_name": "app.auth.AuthService._validate", "edge_type": "calls"},
-    {"source_fq_name": "app.auth.Token", "target_fq_name": "app.auth.AuthService", "edge_type": "inherits"},
+    {
+        "source_fq_name": "app.api.Router.handle",
+        "target_fq_name": "app.auth.AuthService.authenticate",
+        "edge_type": "calls",
+    },
+    {
+        "source_fq_name": "app.auth.AuthService.authenticate",
+        "target_fq_name": "app.storage.UserRepo.get_by_id",
+        "edge_type": "calls",
+    },
+    {
+        "source_fq_name": "app.auth.AuthService.authenticate",
+        "target_fq_name": "app.auth.AuthService._validate",
+        "edge_type": "calls",
+    },
+    {
+        "source_fq_name": "app.auth.Token",
+        "target_fq_name": "app.auth.AuthService",
+        "edge_type": "inherits",
+    },
 ]
 
 MODULES = [
-    {"name": "app.auth", "symbol_count": 4, "file_count": 2, "files": ["app/auth/service.py", "app/auth/models.py"], "dependencies": ["app.storage"]},
-    {"name": "app.storage", "symbol_count": 2, "file_count": 1, "files": ["app/storage/repo.py"], "dependencies": []},
-    {"name": "app.api", "symbol_count": 2, "file_count": 1, "files": ["app/api/router.py"], "dependencies": ["app.auth"]},
+    {
+        "name": "app.auth",
+        "symbol_count": 4,
+        "file_count": 2,
+        "files": ["app/auth/service.py", "app/auth/models.py"],
+        "dependencies": ["app.storage"],
+    },
+    {
+        "name": "app.storage",
+        "symbol_count": 2,
+        "file_count": 1,
+        "files": ["app/storage/repo.py"],
+        "dependencies": [],
+    },
+    {
+        "name": "app.api",
+        "symbol_count": 2,
+        "file_count": 1,
+        "files": ["app/api/router.py"],
+        "dependencies": ["app.auth"],
+    },
 ]
 
 
@@ -53,7 +167,6 @@ MODULES = [
 
 
 class TestDependencyGraph:
-
     def test_generates_graph_type(self):
         d = generate_dependency_graph(MODULES, EDGES, SYMBOLS)
         assert d.diagram_type == DiagramType.DEPENDENCY_GRAPH
@@ -102,7 +215,6 @@ class TestDependencyGraph:
 
 
 class TestClassDiagram:
-
     def test_generates_class_type(self):
         d = generate_class_diagram("app.auth", SYMBOLS, EDGES)
         assert d.diagram_type == DiagramType.CLASS_DIAGRAM
@@ -148,7 +260,6 @@ class TestClassDiagram:
 
 
 class TestSequenceDiagram:
-
     def test_generates_sequence_type(self):
         d = generate_sequence_diagram("app.api.Router.handle", SYMBOLS, EDGES)
         assert d.diagram_type == DiagramType.SEQUENCE
@@ -196,7 +307,6 @@ class TestSequenceDiagram:
 
 
 class TestFlowchart:
-
     def test_generates_flowchart_type(self):
         d = generate_flowchart("app.api.Router.handle", EDGES)
         assert d.diagram_type == DiagramType.FLOWCHART
@@ -239,7 +349,6 @@ class TestFlowchart:
 
 
 class TestERDiagram:
-
     def test_generates_er_type(self):
         d = generate_er_diagram(SYMBOLS, EDGES)
         assert d.diagram_type == DiagramType.ER_DIAGRAM
@@ -274,7 +383,6 @@ class TestERDiagram:
 
 
 class TestMermaidDiagramModel:
-
     def test_to_markdown_wraps_in_code_block(self):
         d = MermaidDiagram(
             diagram_type=DiagramType.FLOWCHART,

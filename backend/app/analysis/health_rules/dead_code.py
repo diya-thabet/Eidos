@@ -44,10 +44,7 @@ class UnreachableFunctionRule(HealthRule):
                     symbol_fq_name=ds.fq_name,
                     file_path=ds.file_path,
                     line=ds.start_line,
-                    message=(
-                        f"Function '{ds.name}' is unreachable from "
-                        f"any entry point"
-                    ),
+                    message=(f"Function '{ds.name}' is unreachable from any entry point"),
                     suggestion="Remove or connect to an active code path",
                 )
             )
@@ -75,8 +72,7 @@ class UnreachableClassRule(HealthRule):
                     file_path=ds.file_path,
                     line=ds.start_line,
                     message=(
-                        f"{ds.kind.title()} '{ds.name}' is never "
-                        f"referenced from reachable code"
+                        f"{ds.kind.title()} '{ds.name}' is never referenced from reachable code"
                     ),
                     suggestion="Remove if unused or add to active code path",
                 )
@@ -135,10 +131,7 @@ class DeadImportRule(HealthRule):
                     symbol_fq_name=di.target,
                     file_path=di.source_file,
                     line=di.line,
-                    message=(
-                        f"Import of '{di.target}' is dead "
-                        f"(target is unreachable)"
-                    ),
+                    message=(f"Import of '{di.target}' is dead (target is unreachable)"),
                     suggestion="Remove the import statement",
                 )
             )

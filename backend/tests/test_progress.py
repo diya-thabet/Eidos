@@ -29,13 +29,19 @@ async def _seed() -> None:
         db.add(repo)
 
         # Pending snapshot (no progress yet)
-        db.add(RepoSnapshot(
-            id="s-pending", repo_id="r-prog", status=SnapshotStatus.pending,
-        ))
+        db.add(
+            RepoSnapshot(
+                id="s-pending",
+                repo_id="r-prog",
+                status=SnapshotStatus.pending,
+            )
+        )
 
         # Running snapshot (mid-ingestion)
         snap_running = RepoSnapshot(
-            id="s-running", repo_id="r-prog", status=SnapshotStatus.running,
+            id="s-running",
+            repo_id="r-prog",
+            status=SnapshotStatus.running,
         )
         snap_running.progress_percent = 50
         snap_running.progress_message = "Parsing ASTs..."
@@ -43,7 +49,9 @@ async def _seed() -> None:
 
         # Completed snapshot
         snap_done = RepoSnapshot(
-            id="s-done", repo_id="r-prog", status=SnapshotStatus.completed,
+            id="s-done",
+            repo_id="r-prog",
+            status=SnapshotStatus.completed,
             file_count=42,
         )
         snap_done.progress_percent = 100
@@ -52,7 +60,9 @@ async def _seed() -> None:
 
         # Failed snapshot
         snap_fail = RepoSnapshot(
-            id="s-fail", repo_id="r-prog", status=SnapshotStatus.failed,
+            id="s-fail",
+            repo_id="r-prog",
+            status=SnapshotStatus.failed,
             error_message="Git clone failed",
         )
         snap_fail.progress_percent = 5

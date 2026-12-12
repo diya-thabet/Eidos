@@ -64,8 +64,8 @@ MAX_UPLOAD_BYTES = 200 * 1024 * 1024
 
 # ---------------------------------------------------------------------------
 
-class ImportResponse(BaseModel):
 
+class ImportResponse(BaseModel):
     """Response after importing a portable snapshot."""
 
     snapshot_id: str
@@ -78,30 +78,27 @@ class ImportResponse(BaseModel):
     evaluations_imported: int
     message: str
 
+
 # ---------------------------------------------------------------------------
 
 # Export endpoint
 
 # ---------------------------------------------------------------------------
 
-@router.get(
 
+@router.get(
     "/{repo_id}/snapshots/{snapshot_id}/portable",
     summary="Export snapshot as a portable .eidos file",
     description="Downloads a gzip-compressed JSON file containing all analysis data.",
     response_class=Response,
     responses={200: {"content": {"application/gzip": {}}}},
 )
-
 async def export_portable(
-
     repo_id: str,
     snapshot_id: str,
     db: AsyncSession = Depends(get_db),
     snap: RepoSnapshot = Depends(verify_snapshot),
-
 ) -> Response:
-
     """
     Export a complete snapshot as a portable ``.eidos`` file.
     The file is gzip-compressed JSON containing all analysis data:
@@ -123,14 +120,15 @@ async def export_portable(
         },
     )
 
+
 # ---------------------------------------------------------------------------
 
 # Import endpoint
 
 # ---------------------------------------------------------------------------
 
-@router.post(
 
+@router.post(
     "/{repo_id}/import",
     response_model=ImportResponse,
     status_code=201,
@@ -138,15 +136,11 @@ async def export_portable(
     description="Upload a .eidos file to restore a snapshot without re-running ingestion.",
     dependencies=[Depends(require_scope("write:repos"))],
 )
-
 async def import_portable(
-
     repo_id: str,
     file: UploadFile,
     db: AsyncSession = Depends(get_db),
-
 ) -> Any:
-
     """
     Import a ``.eidos`` file and create a new snapshot with all analysis data.
     The repo must already exist.  A new snapshot is created with status
@@ -175,11 +169,13 @@ async def import_portable(
         message="Snapshot restored successfully",
     )
 
+
 # ---------------------------------------------------------------------------
 
 # Validation helpers
 
 # ---------------------------------------------------------------------------
+
 
 async def _validate_and_parse_upload(file: UploadFile) -> dict[str, Any]:
     """Read, decompress, parse, and validate an uploaded .eidos file."""
@@ -227,18 +223,15 @@ async def _validate_and_parse_upload(file: UploadFile) -> dict[str, Any]:
     result: dict[str, Any] = payload
     return result
 
+
 # ---------------------------------------------------------------------------
 
 # Export: per-entity serializers
 
 # ---------------------------------------------------------------------------
 
-async def _build_export_payload(
 
-    db: AsyncSession, snap: RepoSnapshot
-
-) -> dict[str, Any]:
-
+async def _build_export_payload(db: AsyncSession, snap: RepoSnapshot) -> dict[str, Any]:
     """Serialize a snapshot into a dict ready for JSON compression."""
     sid = snap.id
     result: dict[str, Any] = {
@@ -258,6 +251,7 @@ async def _build_export_payload(
     }
     return result
 
+
 async def _export_files(db: AsyncSession, sid: str) -> list[dict[str, Any]]:
     result = await db.execute(select(File).where(File.snapshot_id == sid))
     return [
@@ -265,13 +259,18 @@ async def _export_files(db: AsyncSession, sid: str) -> list[dict[str, Any]]:
         for f in result.scalars().all()
     ]
 
+
 async def _export_symbols(db: AsyncSession, sid: str) -> list[dict[str, Any]]:
     result = await db.execute(select(Symbol).where(Symbol.snapshot_id == sid))
     symbols = []
     for s in result.scalars().all():
         sym: dict[str, Any] = {
-            "n": s.name, "k": s.kind, "fq": s.fq_name,
-            "fp": s.file_path, "sl": s.start_line, "el": s.end_line,
+            "n": s.name,
+            "k": s.kind,
+            "fq": s.fq_name,
+            "fp": s.file_path,
+            "sl": s.start_line,
+            "el": s.end_line,
         }
         if s.namespace:
             sym["ns"] = s.namespace
@@ -286,6 +285,7 @@ async def _export_symbols(db: AsyncSession, sid: str) -> list[dict[str, Any]]:
         symbols.append(sym)
     return symbols
 
+
 async def _export_edges(db: AsyncSession, sid: str) -> list[dict[str, Any]]:
     result = await db.execute(select(Edge).where(Edge.snapshot_id == sid))
     edges = []
@@ -298,6 +298,7 @@ async def _export_edges(db: AsyncSession, sid: str) -> list[dict[str, Any]]:
         edges.append(edge)
     return edges
 
+
 async def _export_summaries(db: AsyncSession, sid: str) -> list[dict[str, Any]]:
     result = await db.execute(select(Summary).where(Summary.snapshot_id == sid))
     return [
@@ -305,26 +306,34 @@ async def _export_summaries(db: AsyncSession, sid: str) -> list[dict[str, Any]]:
         for s in result.scalars().all()
     ]
 
+
 async def _export_docs(db: AsyncSession, sid: str) -> list[dict[str, Any]]:
     result = await db.execute(select(GeneratedDoc).where(GeneratedDoc.snapshot_id == sid))
     return [
         {
-            "doc_type": d.doc_type, "scope_id": d.scope_id, "title": d.title,
-            "markdown": d.markdown, "llm_narrative": d.llm_narrative or "",
+            "doc_type": d.doc_type,
+            "scope_id": d.scope_id,
+            "title": d.title,
+            "markdown": d.markdown,
+            "llm_narrative": d.llm_narrative or "",
         }
         for d in result.scalars().all()
     ]
+
 
 async def _export_evaluations(db: AsyncSession, sid: str) -> list[dict[str, Any]]:
     result = await db.execute(select(Evaluation).where(Evaluation.snapshot_id == sid))
     return [
         {
-            "scope": ev.scope, "overall_score": ev.overall_score,
+            "scope": ev.scope,
+            "overall_score": ev.overall_score,
             "overall_severity": ev.overall_severity,
-            "checks_json": ev.checks_json, "summary": ev.summary,
+            "checks_json": ev.checks_json,
+            "summary": ev.summary,
         }
         for ev in result.scalars().all()
     ]
+
 
 # ---------------------------------------------------------------------------
 
@@ -332,23 +341,23 @@ async def _export_evaluations(db: AsyncSession, sid: str) -> list[dict[str, Any]
 
 # ---------------------------------------------------------------------------
 
+
 async def _restore_snapshot(
-
     db: AsyncSession, repo_id: str, payload: dict[str, Any]
-
 ) -> dict[str, Any]:
-
     """Create a new snapshot and populate it from an import payload."""
     meta = payload["metadata"]
     snapshot_id = uuid.uuid4().hex[:12]
 
-    db.add(RepoSnapshot(
-        id=snapshot_id,
-        repo_id=repo_id,
-        commit_sha=meta.get("commit_sha") or None,
-        status=SnapshotStatus.completed,
-        file_count=meta.get("file_count", 0),
-    ))
+    db.add(
+        RepoSnapshot(
+            id=snapshot_id,
+            repo_id=repo_id,
+            commit_sha=meta.get("commit_sha") or None,
+            status=SnapshotStatus.completed,
+            file_count=meta.get("file_count", 0),
+        )
+    )
     await db.flush()
 
     counts = {
@@ -366,59 +375,92 @@ async def _restore_snapshot(
 
 def _import_files(db: AsyncSession, sid: str, data: list[dict[str, Any]]) -> int:
     for f in data:
-        db.add(File(
-            snapshot_id=sid, path=f["path"], language=f.get("language"),
-            hash=f.get("hash", ""), size_bytes=f.get("size_bytes", 0),
-        ))
+        db.add(
+            File(
+                snapshot_id=sid,
+                path=f["path"],
+                language=f.get("language"),
+                hash=f.get("hash", ""),
+                size_bytes=f.get("size_bytes", 0),
+            )
+        )
     return len(data)
 
 
 def _import_symbols(db: AsyncSession, sid: str, data: list[dict[str, Any]]) -> int:
     for s in data:
-        db.add(Symbol(
-            snapshot_id=sid, name=s["n"], kind=s["k"], fq_name=s["fq"],
-            file_path=s["fp"], start_line=s["sl"], end_line=s["el"],
-            namespace=s.get("ns", ""), parent_fq_name=s.get("p"),
-            signature=s.get("sig", ""), modifiers=s.get("mod", ""),
-            return_type=s.get("rt", ""),
-        ))
+        db.add(
+            Symbol(
+                snapshot_id=sid,
+                name=s["n"],
+                kind=s["k"],
+                fq_name=s["fq"],
+                file_path=s["fp"],
+                start_line=s["sl"],
+                end_line=s["el"],
+                namespace=s.get("ns", ""),
+                parent_fq_name=s.get("p"),
+                signature=s.get("sig", ""),
+                modifiers=s.get("mod", ""),
+                return_type=s.get("rt", ""),
+            )
+        )
     return len(data)
 
 
 def _import_edges(db: AsyncSession, sid: str, data: list[dict[str, Any]]) -> int:
     for e in data:
-        db.add(Edge(
-            snapshot_id=sid, source_fq_name=e["s"], target_fq_name=e["t"],
-            edge_type=e["tp"], file_path=e.get("fp", ""), line=e.get("ln"),
-        ))
+        db.add(
+            Edge(
+                snapshot_id=sid,
+                source_fq_name=e["s"],
+                target_fq_name=e["t"],
+                edge_type=e["tp"],
+                file_path=e.get("fp", ""),
+                line=e.get("ln"),
+            )
+        )
     return len(data)
 
 
 def _import_summaries(db: AsyncSession, sid: str, data: list[dict[str, Any]]) -> int:
     for s in data:
-        db.add(Summary(
-            snapshot_id=sid, scope_type=s["scope_type"],
-            scope_id=s["scope_id"], summary_json=s["json"],
-        ))
+        db.add(
+            Summary(
+                snapshot_id=sid,
+                scope_type=s["scope_type"],
+                scope_id=s["scope_id"],
+                summary_json=s["json"],
+            )
+        )
     return len(data)
 
 
 def _import_docs(db: AsyncSession, sid: str, data: list[dict[str, Any]]) -> int:
     for d in data:
-        db.add(GeneratedDoc(
-            snapshot_id=sid, doc_type=d["doc_type"], scope_id=d.get("scope_id", ""),
-            title=d["title"], markdown=d["markdown"],
-            llm_narrative=d.get("llm_narrative", ""),
-        ))
+        db.add(
+            GeneratedDoc(
+                snapshot_id=sid,
+                doc_type=d["doc_type"],
+                scope_id=d.get("scope_id", ""),
+                title=d["title"],
+                markdown=d["markdown"],
+                llm_narrative=d.get("llm_narrative", ""),
+            )
+        )
     return len(data)
 
 
 def _import_evaluations(db: AsyncSession, sid: str, data: list[dict[str, Any]]) -> int:
     for ev in data:
-        db.add(Evaluation(
-            snapshot_id=sid, scope=ev.get("scope", "snapshot"),
-            overall_score=ev.get("overall_score", 0.0),
-            overall_severity=ev.get("overall_severity", "pass"),
-            checks_json=ev.get("checks_json", "[]"), summary=ev.get("summary", ""),
-        ))
+        db.add(
+            Evaluation(
+                snapshot_id=sid,
+                scope=ev.get("scope", "snapshot"),
+                overall_score=ev.get("overall_score", 0.0),
+                overall_severity=ev.get("overall_severity", "pass"),
+                checks_json=ev.get("checks_json", "[]"),
+                summary=ev.get("summary", ""),
+            )
+        )
     return len(data)

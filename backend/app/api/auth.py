@@ -374,7 +374,9 @@ async def create_api_key(
         description="Comma-separated scopes (e.g. 'read:repos,read:analysis'). '*' = full access.",
     ),
     expires_in_days: int | None = Query(
-        default=None, ge=1, le=365,
+        default=None,
+        ge=1,
+        le=365,
         description="Key expires after N days. Null = never expires.",
     ),
     user: User = Depends(get_current_user),
@@ -405,17 +407,20 @@ async def create_api_key(
     expires_at = None
     if expires_in_days:
         from datetime import UTC, datetime
+
         expires_at = datetime.now(UTC) + timedelta(days=expires_in_days)
 
-    db.add(ApiKey(
-        id=key_id,
-        user_id=user.id,
-        name=name,
-        key_hash=key_hash,
-        prefix=prefix,
-        scopes=",".join(scope_list),
-        expires_at=expires_at,
-    ))
+    db.add(
+        ApiKey(
+            id=key_id,
+            user_id=user.id,
+            name=name,
+            key_hash=key_hash,
+            prefix=prefix,
+            scopes=",".join(scope_list),
+            expires_at=expires_at,
+        )
+    )
     await db.commit()
 
     return {
@@ -474,9 +479,7 @@ async def revoke_api_key(
     """Revoke (deactivate) an API key."""
     from app.storage.models import ApiKey
 
-    result = await db.execute(
-        select(ApiKey).where(ApiKey.id == key_id, ApiKey.user_id == user.id)
-    )
+    result = await db.execute(select(ApiKey).where(ApiKey.id == key_id, ApiKey.user_id == user.id))
     key = result.scalar_one_or_none()
     if key is None:
         raise HTTPException(status_code=404, detail="API key not found")
@@ -494,4 +497,5 @@ async def revoke_api_key(
 async def list_scopes() -> Any:
     """Return the scope catalog."""
     from app.auth.scopes import SCOPES
+
     return {"scopes": SCOPES}

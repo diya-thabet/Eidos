@@ -61,7 +61,6 @@ def _make_docs_set() -> list[GeneratedDocument]:
 
 
 class TestHTMLRenderer:
-
     def test_produces_valid_html(self):
         doc = _make_doc()
         html = render_html(doc)
@@ -124,7 +123,6 @@ class TestHTMLRenderer:
 
 
 class TestDocusaurus:
-
     def test_renders_frontmatter(self):
         doc = _make_doc(DocType.ARCHITECTURE, "Architecture")
         result = render_docusaurus(doc)
@@ -176,7 +174,6 @@ class TestDocusaurus:
 
 
 class TestConfluence:
-
     def test_produces_xhtml(self):
         doc = _make_doc()
         result = render_confluence(doc)
@@ -207,7 +204,6 @@ class TestConfluence:
 
 
 class TestGitHubWiki:
-
     def test_renders_markdown(self):
         doc = _make_doc()
         result = render_github_wiki(doc)
@@ -239,16 +235,17 @@ class TestGitHubWiki:
 
 
 class TestFormatSelection:
-
     def test_all_formats_importable(self):
         from app.docgen.formats.confluence import render_confluence
         from app.docgen.formats.docusaurus import render_docusaurus
         from app.docgen.formats.github_wiki import render_github_wiki
         from app.docgen.formats.html_renderer import render_html
+
         assert all([render_html, render_docusaurus, render_confluence, render_github_wiki])
 
     def test_markdown_still_works(self):
         from app.docgen.renderer import render_markdown
+
         doc = _make_doc()
         md = render_markdown(doc)
         assert "# Test Doc" in md

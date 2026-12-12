@@ -96,5 +96,3 @@ async def list_evaluations(
             )
         )
     return evals
-
-

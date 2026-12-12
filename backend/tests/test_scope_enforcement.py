@@ -30,43 +30,69 @@ async def setup_db():
     await drop_tables()
     await create_tables()
     async for db in override_get_db():
-        db.add(User(
-            id="u1", github_login="testuser", name="Test",
-            email="test@example.com", avatar_url="", github_token_enc="",
-            role=UserRole.superadmin,
-        ))
+        db.add(
+            User(
+                id="u1",
+                github_login="testuser",
+                name="Test",
+                email="test@example.com",
+                avatar_url="",
+                github_token_enc="",
+                role=UserRole.superadmin,
+            )
+        )
         db.add(Repo(id="r1", name="demo", url="https://example.com", owner_id="u1"))
-        db.add(RepoSnapshot(
-            id="s1", repo_id="r1", commit_sha="abc",
-            status=SnapshotStatus.completed, file_count=3,
-        ))
+        db.add(
+            RepoSnapshot(
+                id="s1",
+                repo_id="r1",
+                commit_sha="abc",
+                status=SnapshotStatus.completed,
+                file_count=3,
+            )
+        )
 
         # Read-only key (read:repos, read:analysis only)
         raw_ro = "eidos_readonly_scope_test_key_1"
-        db.add(ApiKey(
-            id="key_ro", user_id="u1", name="ReadOnly",
-            key_hash=hashlib.sha256(raw_ro.encode()).hexdigest(),
-            prefix="eidos_reado", scopes="read:repos,read:analysis",
-            is_active=True,
-        ))
+        db.add(
+            ApiKey(
+                id="key_ro",
+                user_id="u1",
+                name="ReadOnly",
+                key_hash=hashlib.sha256(raw_ro.encode()).hexdigest(),
+                prefix="eidos_reado",
+                scopes="read:repos,read:analysis",
+                is_active=True,
+            )
+        )
 
         # Write key (write:repos, write:snapshots, delete:snapshots)
         raw_wr = "eidos_write_scope_test_key_222"
-        db.add(ApiKey(
-            id="key_wr", user_id="u1", name="WriteKey",
-            key_hash=hashlib.sha256(raw_wr.encode()).hexdigest(),
-            prefix="eidos_write", scopes="write:repos,write:snapshots,delete:snapshots",
-            is_active=True,
-        ))
+        db.add(
+            ApiKey(
+                id="key_wr",
+                user_id="u1",
+                name="WriteKey",
+                key_hash=hashlib.sha256(raw_wr.encode()).hexdigest(),
+                prefix="eidos_write",
+                scopes="write:repos,write:snapshots,delete:snapshots",
+                is_active=True,
+            )
+        )
 
         # Full access key
         raw_full = "eidos_full_scope_test_key_3333"
-        db.add(ApiKey(
-            id="key_full", user_id="u1", name="FullKey",
-            key_hash=hashlib.sha256(raw_full.encode()).hexdigest(),
-            prefix="eidos_full_", scopes="*",
-            is_active=True,
-        ))
+        db.add(
+            ApiKey(
+                id="key_full",
+                user_id="u1",
+                name="FullKey",
+                key_hash=hashlib.sha256(raw_full.encode()).hexdigest(),
+                prefix="eidos_full_",
+                scopes="*",
+                is_active=True,
+            )
+        )
 
         await db.commit()
     yield
@@ -80,9 +106,7 @@ async def client():
     settings.auth_enabled = True
     with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
         transport = ASGITransport(app=app)
-        async with AsyncClient(
-            transport=transport, base_url="http://test"
-        ) as ac:
+        async with AsyncClient(transport=transport, base_url="http://test") as ac:
             yield ac
     settings.auth_enabled = original
 
@@ -103,7 +127,8 @@ class TestReadOnlyKeyRestrictions:
     @pytest.mark.asyncio
     async def test_cannot_create_repo(self, client):
         resp = await client.post(
-            "/repos", json={"name": "x", "url": "http://x"},
+            "/repos",
+            json={"name": "x", "url": "http://x"},
             headers={"X-API-Key": RO_KEY},
         )
         assert resp.status_code == 403
@@ -112,14 +137,16 @@ class TestReadOnlyKeyRestrictions:
     @pytest.mark.asyncio
     async def test_cannot_delete_repo(self, client):
         resp = await client.delete(
-            "/repos/r1", headers={"X-API-Key": RO_KEY},
+            "/repos/r1",
+            headers={"X-API-Key": RO_KEY},
         )
         assert resp.status_code == 403
 
     @pytest.mark.asyncio
     async def test_cannot_ingest(self, client):
         resp = await client.post(
-            "/repos/r1/ingest", json={"url": "http://x"},
+            "/repos/r1/ingest",
+            json={"url": "http://x"},
             headers={"X-API-Key": RO_KEY},
         )
         assert resp.status_code == 403
@@ -140,7 +167,8 @@ class TestWriteKeyPermissions:
     @pytest.mark.asyncio
     async def test_can_create_repo(self, client):
         resp = await client.post(
-            "/repos", json={"name": "new", "url": "http://new"},
+            "/repos",
+            json={"name": "new", "url": "http://new"},
             headers={"X-API-Key": WR_KEY},
         )
         assert resp.status_code == 201
@@ -157,7 +185,8 @@ class TestWriteKeyPermissions:
     async def test_cannot_read_repos(self, client):
         # This key doesn't have read:repos
         resp = await client.get(
-            "/repos", headers={"X-API-Key": WR_KEY},
+            "/repos",
+            headers={"X-API-Key": WR_KEY},
         )
         assert resp.status_code == 403
 
@@ -181,7 +210,8 @@ class TestFullAccessKey:
     @pytest.mark.asyncio
     async def test_can_create_repo(self, client):
         resp = await client.post(
-            "/repos", json={"name": "full", "url": "http://full"},
+            "/repos",
+            json={"name": "full", "url": "http://full"},
             headers={"X-API-Key": FULL_KEY},
         )
         assert resp.status_code == 201
@@ -197,7 +227,8 @@ class TestFullAccessKey:
     @pytest.mark.asyncio
     async def test_can_delete_repo(self, client):
         resp = await client.delete(
-            "/repos/r1", headers={"X-API-Key": FULL_KEY},
+            "/repos/r1",
+            headers={"X-API-Key": FULL_KEY},
         )
         assert resp.status_code == 204
 

@@ -43,21 +43,38 @@ app.dependency_overrides[get_db] = override_get_db
 
 
 class TestCSVGenerator:
-
     def test_generates_valid_zip(self):
         symbols = [
-            {"fq_name": "app.main", "name": "main", "kind": "method",
-             "file_path": "main.py", "start_line": 1, "end_line": 10,
-             "namespace": "app"},
+            {
+                "fq_name": "app.main",
+                "name": "main",
+                "kind": "method",
+                "file_path": "main.py",
+                "start_line": 1,
+                "end_line": 10,
+                "namespace": "app",
+            },
         ]
         edges = [
-            {"source_fq_name": "app.main", "target_fq_name": "app.helper",
-             "edge_type": "calls", "file_path": "main.py", "line": 5},
+            {
+                "source_fq_name": "app.main",
+                "target_fq_name": "app.helper",
+                "edge_type": "calls",
+                "file_path": "main.py",
+                "line": 5,
+            },
         ]
         findings = [
-            {"rule_id": "CC001", "rule_name": "test", "category": "complexity",
-             "severity": "warning", "symbol_fq_name": "app.main",
-             "file_path": "main.py", "line": 1, "message": "too complex"},
+            {
+                "rule_id": "CC001",
+                "rule_name": "test",
+                "category": "complexity",
+                "severity": "warning",
+                "symbol_fq_name": "app.main",
+                "file_path": "main.py",
+                "line": 1,
+                "message": "too complex",
+            },
         ]
         data = generate_csv_zip(symbols, edges, findings)
         assert isinstance(data, bytes)
@@ -71,8 +88,14 @@ class TestCSVGenerator:
 
     def test_csv_content_correct(self):
         symbols = [
-            {"fq_name": "a.b", "name": "b", "kind": "method",
-             "file_path": "a.py", "start_line": 1, "end_line": 5},
+            {
+                "fq_name": "a.b",
+                "name": "b",
+                "kind": "method",
+                "file_path": "a.py",
+                "start_line": 1,
+                "end_line": 5,
+            },
         ]
         data = generate_csv_zip(symbols, [], [])
 
@@ -86,8 +109,12 @@ class TestCSVGenerator:
 
     def test_includes_dependencies(self):
         deps = [
-            {"name": "flask", "version": "2.0", "ecosystem": "pypi",
-             "manifest_file": "requirements.txt"},
+            {
+                "name": "flask",
+                "version": "2.0",
+                "ecosystem": "pypi",
+                "manifest_file": "requirements.txt",
+            },
         ]
         data = generate_csv_zip([], [], [], dependencies=deps)
 
@@ -118,8 +145,14 @@ class TestCSVGenerator:
 
     def test_multiple_symbols(self):
         symbols = [
-            {"fq_name": f"ns.f{i}", "name": f"f{i}", "kind": "method",
-             "file_path": "a.py", "start_line": i, "end_line": i + 5}
+            {
+                "fq_name": f"ns.f{i}",
+                "name": f"f{i}",
+                "kind": "method",
+                "file_path": "a.py",
+                "start_line": i,
+                "end_line": i + 5,
+            }
             for i in range(10)
         ]
         data = generate_csv_zip(symbols, [], [])
@@ -135,12 +168,16 @@ class TestCSVGenerator:
 
 
 class TestSARIFGenerator:
-
     def test_valid_sarif_structure(self):
         findings = [
-            {"rule_id": "CC001", "rule_name": "high_cc",
-             "severity": "warning", "file_path": "main.py",
-             "line": 10, "message": "Complexity too high"},
+            {
+                "rule_id": "CC001",
+                "rule_name": "high_cc",
+                "severity": "warning",
+                "file_path": "main.py",
+                "line": 10,
+                "message": "Complexity too high",
+            },
         ]
         sarif = generate_sarif(findings)
         assert sarif["version"] == "2.1.0"
@@ -155,10 +192,20 @@ class TestSARIFGenerator:
 
     def test_sarif_results(self):
         findings = [
-            {"rule_id": "CC001", "severity": "error",
-             "file_path": "a.py", "line": 5, "message": "bad"},
-            {"rule_id": "CC002", "severity": "info",
-             "file_path": "b.py", "line": 10, "message": "ok"},
+            {
+                "rule_id": "CC001",
+                "severity": "error",
+                "file_path": "a.py",
+                "line": 5,
+                "message": "bad",
+            },
+            {
+                "rule_id": "CC002",
+                "severity": "info",
+                "file_path": "b.py",
+                "line": 10,
+                "message": "ok",
+            },
         ]
         sarif = generate_sarif(findings)
         results = sarif["runs"][0]["results"]
@@ -169,8 +216,7 @@ class TestSARIFGenerator:
 
     def test_sarif_locations(self):
         findings = [
-            {"rule_id": "X", "file_path": "src/main.py",
-             "line": 42, "message": "test"},
+            {"rule_id": "X", "file_path": "src/main.py", "line": 42, "message": "test"},
         ]
         sarif = generate_sarif(findings)
         loc = sarif["runs"][0]["results"][0]["locations"][0]
@@ -186,8 +232,12 @@ class TestSARIFGenerator:
 
     def test_sarif_with_rules_meta(self):
         meta = [
-            {"rule_id": "CC001", "rule_name": "high_cc",
-             "description": "Too complex", "severity": "warning"},
+            {
+                "rule_id": "CC001",
+                "rule_name": "high_cc",
+                "description": "Too complex",
+                "severity": "warning",
+            },
         ]
         findings = [
             {"rule_id": "CC001", "message": "test", "severity": "warning"},
@@ -203,8 +253,7 @@ class TestSARIFGenerator:
 
     def test_sarif_is_json_serializable(self):
         findings = [
-            {"rule_id": "X", "file_path": "a.py",
-             "line": 1, "message": "test"},
+            {"rule_id": "X", "file_path": "a.py", "line": 1, "message": "test"},
         ]
         sarif = generate_sarif(findings)
         text = json.dumps(sarif)
@@ -217,12 +266,14 @@ class TestSARIFGenerator:
 
 
 class TestMarkdownGenerator:
-
     def test_markdown_structure(self):
         md = generate_markdown_report(
-            snapshot_id="s1", repo_name="my-repo",
-            symbol_count=100, file_count=20,
-            edge_count=50, health_findings=[],
+            snapshot_id="s1",
+            repo_name="my-repo",
+            symbol_count=100,
+            file_count=20,
+            edge_count=50,
+            health_findings=[],
         )
         assert "# Code Health Report: my-repo" in md
         assert "s1" in md
@@ -231,11 +282,21 @@ class TestMarkdownGenerator:
 
     def test_markdown_findings(self):
         findings = [
-            {"rule_id": "CC001", "severity": "warning",
-             "file_path": "main.py", "line": 5, "message": "test msg"},
+            {
+                "rule_id": "CC001",
+                "severity": "warning",
+                "file_path": "main.py",
+                "line": 5,
+                "message": "test msg",
+            },
         ]
         md = generate_markdown_report(
-            "s1", "repo", 10, 2, 5, findings,
+            "s1",
+            "repo",
+            10,
+            2,
+            5,
+            findings,
         )
         assert "CC001" in md
         assert "warning" in md
@@ -253,11 +314,21 @@ class TestMarkdownGenerator:
 
     def test_markdown_top_complex(self):
         top = [
-            {"fq_name": "app.complex_fn", "file_path": "a.py",
-             "cyclomatic_complexity": 25, "cognitive_complexity": 30},
+            {
+                "fq_name": "app.complex_fn",
+                "file_path": "a.py",
+                "cyclomatic_complexity": 25,
+                "cognitive_complexity": 30,
+            },
         ]
         md = generate_markdown_report(
-            "s1", "r", 10, 2, 5, [], top_complex=top,
+            "s1",
+            "r",
+            10,
+            2,
+            5,
+            [],
+            top_complex=top,
         )
         assert "app.complex_fn" in md
         assert "25" in md
@@ -265,13 +336,25 @@ class TestMarkdownGenerator:
     def test_markdown_dependencies(self):
         deps = [{"name": "flask"}]
         md = generate_markdown_report(
-            "s1", "r", 0, 0, 0, [], dependencies=deps,
+            "s1",
+            "r",
+            0,
+            0,
+            0,
+            [],
+            dependencies=deps,
         )
         assert "Dependencies" in md
 
     def test_markdown_clones(self):
         md = generate_markdown_report(
-            "s1", "r", 0, 0, 0, [], clone_count=5,
+            "s1",
+            "r",
+            0,
+            0,
+            0,
+            [],
+            clone_count=5,
         )
         assert "Code clones" in md
         assert "5" in md
@@ -282,8 +365,13 @@ class TestMarkdownGenerator:
 
     def test_markdown_truncates_findings(self):
         findings = [
-            {"rule_id": f"R{i}", "severity": "info",
-             "file_path": "a.py", "line": i, "message": f"msg{i}"}
+            {
+                "rule_id": f"R{i}",
+                "severity": "info",
+                "file_path": "a.py",
+                "line": i,
+                "message": f"msg{i}",
+            }
             for i in range(50)
         ]
         md = generate_markdown_report("s1", "r", 0, 0, 0, findings)
@@ -301,32 +389,57 @@ async def setup():
     await create_tables()
     async for db in override_get_db():
         db.add(Repo(id="r1", name="demo", url="https://example.com"))
-        db.add(RepoSnapshot(
-            id="s1", repo_id="r1", commit_sha="abc",
-            status=SnapshotStatus.completed, file_count=2,
-        ))
-        db.add(File(
-            snapshot_id="s1", path="main.py",
-            language="python", hash="h1", size_bytes=100,
-        ))
-        db.add(Symbol(
-            snapshot_id="s1", name="complex_func", kind="method",
-            fq_name="app.complex_func", file_path="main.py",
-            start_line=1, end_line=50,
-            cyclomatic_complexity=20,
-            cognitive_complexity=25,
-        ))
-        db.add(Symbol(
-            snapshot_id="s1", name="simple_func", kind="method",
-            fq_name="app.simple_func", file_path="main.py",
-            start_line=55, end_line=60,
-        ))
-        db.add(Edge(
-            snapshot_id="s1",
-            source_fq_name="app.complex_func",
-            target_fq_name="app.simple_func",
-            edge_type="calls", file_path="main.py",
-        ))
+        db.add(
+            RepoSnapshot(
+                id="s1",
+                repo_id="r1",
+                commit_sha="abc",
+                status=SnapshotStatus.completed,
+                file_count=2,
+            )
+        )
+        db.add(
+            File(
+                snapshot_id="s1",
+                path="main.py",
+                language="python",
+                hash="h1",
+                size_bytes=100,
+            )
+        )
+        db.add(
+            Symbol(
+                snapshot_id="s1",
+                name="complex_func",
+                kind="method",
+                fq_name="app.complex_func",
+                file_path="main.py",
+                start_line=1,
+                end_line=50,
+                cyclomatic_complexity=20,
+                cognitive_complexity=25,
+            )
+        )
+        db.add(
+            Symbol(
+                snapshot_id="s1",
+                name="simple_func",
+                kind="method",
+                fq_name="app.simple_func",
+                file_path="main.py",
+                start_line=55,
+                end_line=60,
+            )
+        )
+        db.add(
+            Edge(
+                snapshot_id="s1",
+                source_fq_name="app.complex_func",
+                target_fq_name="app.simple_func",
+                edge_type="calls",
+                file_path="main.py",
+            )
+        )
         await db.commit()
     yield
     await drop_tables()
@@ -336,14 +449,11 @@ async def setup():
 async def client():
     with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
         transport = ASGITransport(app=app)
-        async with AsyncClient(
-            transport=transport, base_url="http://test"
-        ) as ac:
+        async with AsyncClient(transport=transport, base_url="http://test") as ac:
             yield ac
 
 
 class TestCSVExportAPI:
-
     @pytest.mark.asyncio
     async def test_csv_endpoint(self, client):
         resp = await client.get("/repos/r1/snapshots/s1/export/csv")
@@ -380,7 +490,6 @@ class TestCSVExportAPI:
 
 
 class TestSARIFExportAPI:
-
     @pytest.mark.asyncio
     async def test_sarif_endpoint(self, client):
         resp = await client.get("/repos/r1/snapshots/s1/export/sarif")
@@ -402,7 +511,6 @@ class TestSARIFExportAPI:
 
 
 class TestMarkdownExportAPI:
-
     @pytest.mark.asyncio
     async def test_markdown_endpoint(self, client):
         resp = await client.get("/repos/r1/snapshots/s1/export/markdown")
@@ -411,17 +519,13 @@ class TestMarkdownExportAPI:
 
     @pytest.mark.asyncio
     async def test_markdown_content(self, client):
-        text = (await client.get(
-            "/repos/r1/snapshots/s1/export/markdown"
-        )).text
+        text = (await client.get("/repos/r1/snapshots/s1/export/markdown")).text
         assert "Code Health Report" in text
         assert "demo" in text
 
     @pytest.mark.asyncio
     async def test_markdown_has_findings(self, client):
-        text = (await client.get(
-            "/repos/r1/snapshots/s1/export/markdown"
-        )).text
+        text = (await client.get("/repos/r1/snapshots/s1/export/markdown")).text
         assert "CC001" in text
 
     @pytest.mark.asyncio
@@ -431,14 +535,18 @@ class TestMarkdownExportAPI:
 
 
 class TestExportEdgeCases:
-
     @pytest.mark.asyncio
     async def test_empty_snapshot_csv(self, client):
         async for db in override_get_db():
-            db.add(RepoSnapshot(
-                id="s2", repo_id="r1", commit_sha="def",
-                status=SnapshotStatus.completed, file_count=0,
-            ))
+            db.add(
+                RepoSnapshot(
+                    id="s2",
+                    repo_id="r1",
+                    commit_sha="def",
+                    status=SnapshotStatus.completed,
+                    file_count=0,
+                )
+            )
             await db.commit()
         resp = await client.get("/repos/r1/snapshots/s2/export/csv")
         assert resp.status_code == 200
@@ -450,10 +558,15 @@ class TestExportEdgeCases:
     @pytest.mark.asyncio
     async def test_empty_snapshot_sarif(self, client):
         async for db in override_get_db():
-            db.add(RepoSnapshot(
-                id="s3", repo_id="r1", commit_sha="ghi",
-                status=SnapshotStatus.completed, file_count=0,
-            ))
+            db.add(
+                RepoSnapshot(
+                    id="s3",
+                    repo_id="r1",
+                    commit_sha="ghi",
+                    status=SnapshotStatus.completed,
+                    file_count=0,
+                )
+            )
             await db.commit()
         resp = await client.get("/repos/r1/snapshots/s3/export/sarif")
         assert resp.status_code == 200
@@ -462,10 +575,15 @@ class TestExportEdgeCases:
     @pytest.mark.asyncio
     async def test_empty_snapshot_markdown(self, client):
         async for db in override_get_db():
-            db.add(RepoSnapshot(
-                id="s4", repo_id="r1", commit_sha="jkl",
-                status=SnapshotStatus.completed, file_count=0,
-            ))
+            db.add(
+                RepoSnapshot(
+                    id="s4",
+                    repo_id="r1",
+                    commit_sha="jkl",
+                    status=SnapshotStatus.completed,
+                    file_count=0,
+                )
+            )
             await db.commit()
         resp = await client.get("/repos/r1/snapshots/s4/export/markdown")
         assert resp.status_code == 200

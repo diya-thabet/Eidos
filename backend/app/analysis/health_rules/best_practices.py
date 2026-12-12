@@ -9,7 +9,7 @@ from __future__ import annotations
 from app.analysis.code_health import HealthConfig, HealthFinding, HealthRule, RuleCategory, Severity
 from app.analysis.graph_builder import CodeGraph
 
-__all__ = ['LargeFileRule', 'UnusedImportRule', 'DeepNamespaceRule']
+__all__ = ["LargeFileRule", "UnusedImportRule", "DeepNamespaceRule"]
 
 
 class LargeFileRule(HealthRule):
@@ -40,7 +40,6 @@ class LargeFileRule(HealthRule):
                     )
                 )
         return findings
-
 
 
 class UnusedImportRule(HealthRule):
@@ -75,7 +74,6 @@ class UnusedImportRule(HealthRule):
 # ==================================================================
 
 
-
 class DeepNamespaceRule(HealthRule):
     rule_id = "AR002"
     rule_name = "deep_namespace"
@@ -106,6 +104,3 @@ class DeepNamespaceRule(HealthRule):
                         )
                     )
         return findings
-
-
-

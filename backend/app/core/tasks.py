@@ -50,15 +50,27 @@ async def run_ingestion(snapshot_id: str) -> None:
             git_token = _resolve_git_token(repo)
 
             dest, resolved_sha = await _clone_phase(
-                _progress, repo, snapshot, git_token,
+                _progress,
+                repo,
+                snapshot,
+                git_token,
             )
             snapshot.commit_count = await asyncio.to_thread(count_repo_commits, dest)
             await db.commit()
             file_entries = await _scan_phase(
-                _progress, db, snapshot_id, snapshot, dest,
+                _progress,
+                db,
+                snapshot_id,
+                snapshot,
+                dest,
             )
             graph = await _analyze_phase(
-                _progress, db, snapshot_id, repo, dest, file_entries,
+                _progress,
+                db,
+                snapshot_id,
+                repo,
+                dest,
+                file_entries,
             )
             await _blame_phase(db, snapshot_id, dest, graph)
             await _progress(70, "Generating summaries...")
@@ -80,8 +92,12 @@ async def run_ingestion(snapshot_id: str) -> None:
             logger.info(
                 "Ingestion complete: snapshot=%s, files=%d, "
                 "symbols=%d, edges=%d, summaries=%d, sha=%s",
-                snapshot_id, len(file_entries), len(graph.symbols),
-                len(graph.edges), total_summaries, resolved_sha,
+                snapshot_id,
+                len(file_entries),
+                len(graph.symbols),
+                len(graph.edges),
+                total_summaries,
+                resolved_sha,
             )
             cleanup_clone(repo.id, snapshot_id)
 
@@ -105,66 +121,89 @@ def _resolve_git_token(repo: Repo) -> str:
 
 
 async def _clone_phase(
-    progress: Any, repo: Repo, snapshot: RepoSnapshot, git_token: str,
+    progress: Any,
+    repo: Repo,
+    snapshot: RepoSnapshot,
+    git_token: str,
 ) -> tuple[Path, str]:
     """Clone the repo and return (dest_path, resolved_sha)."""
     await progress(5, "Cloning repository...")
     dest = repo_clone_path(repo.id, snapshot.id)
     resolved_sha = await asyncio.to_thread(
-        clone_repo, repo.url, repo.default_branch,
-        dest, snapshot.commit_sha, git_token,
+        clone_repo,
+        repo.url,
+        repo.default_branch,
+        dest,
+        snapshot.commit_sha,
+        git_token,
     )
     snapshot.commit_sha = resolved_sha
     return dest, resolved_sha
 
 
 async def _scan_phase(
-    progress: Any, db: AsyncSession, snapshot_id: str,
-    snapshot: RepoSnapshot, dest: Path,
+    progress: Any,
+    db: AsyncSession,
+    snapshot_id: str,
+    snapshot: RepoSnapshot,
+    dest: Path,
 ) -> list[dict[str, Any]]:
     """Scan files and persist File records."""
     await progress(15, "Scanning files...")
     file_entries = await asyncio.to_thread(scan_files, dest)
     for entry in file_entries:
-        db.add(File(
-            snapshot_id=snapshot_id,
-            path=entry["path"],
-            language=entry["language"],
-            hash=entry["hash"],
-            size_bytes=entry["size_bytes"],
-        ))
+        db.add(
+            File(
+                snapshot_id=snapshot_id,
+                path=entry["path"],
+                language=entry["language"],
+                hash=entry["hash"],
+                size_bytes=entry["size_bytes"],
+            )
+        )
     snapshot.file_count = len(file_entries)
     await progress(25, f"Scanned {len(file_entries)} files. Parsing ASTs...")
     return file_entries
 
 
 async def _analyze_phase(
-    progress: Any, db: AsyncSession, snapshot_id: str,
-    repo: Repo, dest: Path, file_entries: list[dict[str, Any]],
+    progress: Any,
+    db: AsyncSession,
+    snapshot_id: str,
+    repo: Repo,
+    dest: Path,
+    file_entries: list[dict[str, Any]],
 ) -> Any:
     """Run AST analysis and persist the code graph."""
     changed_files, prev_snapshot_id = await compute_changed_files(
-        db, repo.id, file_entries,
+        db,
+        repo.id,
+        file_entries,
     )
     graph = await asyncio.to_thread(analyze_snapshot_files, dest, changed_files)
     await progress(
         50,
-        f"Parsed {len(graph.symbols)} symbols, "
-        f"{len(graph.edges)} edges. Persisting graph...",
+        f"Parsed {len(graph.symbols)} symbols, {len(graph.edges)} edges. Persisting graph...",
     )
     await persist_graph(db, snapshot_id, graph, dest)
 
     if prev_snapshot_id:
         changed_paths = {f["path"] for f in changed_files}
         await copy_unchanged_symbols(
-            db, prev_snapshot_id, snapshot_id, changed_paths,
+            db,
+            prev_snapshot_id,
+            snapshot_id,
+            changed_paths,
         )
     await progress(65, "Graph persisted. Extracting blame data...")
     return graph
 
 
 async def _blame_phase(
-    db: AsyncSession, snapshot_id: str, dest: Path, graph: Any,
+    db: AsyncSession,
+    snapshot_id: str,
+    dest: Path,
+    graph: Any,
 ) -> None:
     """Extract git blame data and persist to symbols (non-fatal)."""
     try:
@@ -182,7 +221,9 @@ async def _blame_phase(
             for s in graph.symbols.values()
         ]
         blame_map = await asyncio.to_thread(
-            extract_blame_for_snapshot, dest, sym_dicts,
+            extract_blame_for_snapshot,
+            dest,
+            sym_dicts,
         )
         if blame_map:
             for fq_name, info in blame_map.items():

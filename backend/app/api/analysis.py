@@ -418,17 +418,19 @@ async def get_complexity_metrics(
         cog = s.cognitive_complexity or 0
         if cc < min_cc:
             continue
-        items.append(ComplexityItem(
-            fq_name=s.fq_name,
-            name=s.name,
-            kind=s.kind,
-            file_path=s.file_path,
-            start_line=s.start_line,
-            end_line=s.end_line,
-            lines=s.end_line - s.start_line + 1,
-            cyclomatic_complexity=cc,
-            cognitive_complexity=cog,
-        ))
+        items.append(
+            ComplexityItem(
+                fq_name=s.fq_name,
+                name=s.name,
+                kind=s.kind,
+                file_path=s.file_path,
+                start_line=s.start_line,
+                end_line=s.end_line,
+                lines=s.end_line - s.start_line + 1,
+                cyclomatic_complexity=cc,
+                cognitive_complexity=cog,
+            )
+        )
 
     total = len(items)
     avg_cc = sum(i.cyclomatic_complexity for i in items) / total if total else 0

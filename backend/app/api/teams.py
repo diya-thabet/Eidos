@@ -110,8 +110,11 @@ async def create_team(
     await db.refresh(team)
 
     return TeamOut(
-        id=team.id, name=team.name, description=team.description,
-        created_by=team.created_by, created_at=team.created_at.isoformat(),
+        id=team.id,
+        name=team.name,
+        description=team.description,
+        created_by=team.created_by,
+        created_at=team.created_at.isoformat(),
         member_count=1,
     )
 
@@ -136,15 +139,18 @@ async def list_teams(
     teams = result.scalars().all()
     out = []
     for t in teams:
-        count_result = await db.execute(
-            select(TeamMember).where(TeamMember.team_id == t.id)
-        )
+        count_result = await db.execute(select(TeamMember).where(TeamMember.team_id == t.id))
         count = len(count_result.scalars().all())
-        out.append(TeamOut(
-            id=t.id, name=t.name, description=t.description,
-            created_by=t.created_by, created_at=t.created_at.isoformat(),
-            member_count=count,
-        ))
+        out.append(
+            TeamOut(
+                id=t.id,
+                name=t.name,
+                description=t.description,
+                created_by=t.created_by,
+                created_at=t.created_at.isoformat(),
+                member_count=count,
+            )
+        )
     return out
 
 
@@ -167,14 +173,15 @@ async def get_team(
     # Check membership
     await _require_membership(db, team_id, user.id)
 
-    count_result = await db.execute(
-        select(TeamMember).where(TeamMember.team_id == team_id)
-    )
+    count_result = await db.execute(select(TeamMember).where(TeamMember.team_id == team_id))
     count = len(count_result.scalars().all())
 
     return TeamOut(
-        id=team.id, name=team.name, description=team.description,
-        created_by=team.created_by, created_at=team.created_at.isoformat(),
+        id=team.id,
+        name=team.name,
+        description=team.description,
+        created_by=team.created_by,
+        created_at=team.created_at.isoformat(),
         member_count=count,
     )
 
@@ -205,14 +212,15 @@ async def update_team(
     await db.commit()
     await db.refresh(team)
 
-    count_result = await db.execute(
-        select(TeamMember).where(TeamMember.team_id == team_id)
-    )
+    count_result = await db.execute(select(TeamMember).where(TeamMember.team_id == team_id))
     count = len(count_result.scalars().all())
 
     return TeamOut(
-        id=team.id, name=team.name, description=team.description,
-        created_by=team.created_by, created_at=team.created_at.isoformat(),
+        id=team.id,
+        name=team.name,
+        description=team.description,
+        created_by=team.created_by,
+        created_at=team.created_at.isoformat(),
         member_count=count,
     )
 
@@ -259,13 +267,13 @@ async def list_members(
         raise HTTPException(status_code=404, detail="Team not found")
     await _require_membership(db, team_id, user.id)
 
-    result = await db.execute(
-        select(TeamMember).where(TeamMember.team_id == team_id)
-    )
+    result = await db.execute(select(TeamMember).where(TeamMember.team_id == team_id))
     members = result.scalars().all()
     return [
         TeamMemberOut(
-            user_id=m.user_id, role=m.role, joined_at=m.joined_at.isoformat(),
+            user_id=m.user_id,
+            role=m.role,
+            joined_at=m.joined_at.isoformat(),
         )
         for m in members
     ]
@@ -313,7 +321,8 @@ async def add_member(
     await db.refresh(member)
 
     return TeamMemberOut(
-        user_id=member.user_id, role=member.role,
+        user_id=member.user_id,
+        role=member.role,
         joined_at=member.joined_at.isoformat(),
     )
 
@@ -396,8 +405,10 @@ async def grant_team_repo_access(
         existing.granted_by = user.id
     else:
         existing = TeamRepoAccess(
-            team_id=team_id, repo_id=body.repo_id,
-            level=body.level, granted_by=user.id,
+            team_id=team_id,
+            repo_id=body.repo_id,
+            level=body.level,
+            granted_by=user.id,
         )
         db.add(existing)
 
@@ -405,8 +416,10 @@ async def grant_team_repo_access(
     await db.refresh(existing)
 
     return TeamRepoAccessOut(
-        id=existing.id, team_id=existing.team_id,
-        repo_id=existing.repo_id, level=existing.level,
+        id=existing.id,
+        team_id=existing.team_id,
+        repo_id=existing.repo_id,
+        level=existing.level,
         granted_by=existing.granted_by,
         granted_at=existing.granted_at.isoformat(),
     )
@@ -429,14 +442,15 @@ async def list_team_repos(
         raise HTTPException(status_code=404, detail="Team not found")
     await _require_membership(db, team_id, user.id)
 
-    result = await db.execute(
-        select(TeamRepoAccess).where(TeamRepoAccess.team_id == team_id)
-    )
+    result = await db.execute(select(TeamRepoAccess).where(TeamRepoAccess.team_id == team_id))
     accesses = result.scalars().all()
     return [
         TeamRepoAccessOut(
-            id=a.id, team_id=a.team_id, repo_id=a.repo_id,
-            level=a.level, granted_by=a.granted_by,
+            id=a.id,
+            team_id=a.team_id,
+            repo_id=a.repo_id,
+            level=a.level,
+            granted_by=a.granted_by,
             granted_at=a.granted_at.isoformat(),
         )
         for a in accesses

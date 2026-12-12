@@ -29,9 +29,7 @@ logger = logging.getLogger(__name__)
 _MAX_WORKERS = min(int(os.environ.get("EIDOS_PARSE_WORKERS", "0")) or os.cpu_count() or 4, 8)
 
 
-def _parse_single_file(
-    repo_dir_str: str, file_path: str, language: str
-) -> FileAnalysis | None:
+def _parse_single_file(repo_dir_str: str, file_path: str, language: str) -> FileAnalysis | None:
     """Parse a single file (designed to run in a subprocess)."""
     from app.analysis.parser_registry import get_parser as _get_parser
 
@@ -55,20 +53,25 @@ def _parse_single_file(
 # -----------------------------------------------------------------------
 
 # Tree-sitter node types that represent functions/methods across languages
-_FUNC_NODE_TYPES: frozenset[str] = frozenset({
-    # Python
-    "function_definition",
-    # Java / C# / C++ / C
-    "method_declaration", "constructor_declaration",
-    "function_definition",
-    # TypeScript / TSX
-    "function_declaration", "method_definition",
-    "arrow_function",
-    # Go
-    "function_declaration", "method_declaration",
-    # Rust
-    "function_item",
-})
+_FUNC_NODE_TYPES: frozenset[str] = frozenset(
+    {
+        # Python
+        "function_definition",
+        # Java / C# / C++ / C
+        "method_declaration",
+        "constructor_declaration",
+        "function_definition",
+        # TypeScript / TSX
+        "function_declaration",
+        "method_definition",
+        "arrow_function",
+        # Go
+        "function_declaration",
+        "method_declaration",
+        # Rust
+        "function_item",
+    }
+)
 
 # Map language id -> tree-sitter Language object (lazy-loaded)
 _TS_LANGS: dict[str, Any] = {}
@@ -88,10 +91,12 @@ def _get_ts_language(lang: str) -> Any:
             import tree_sitter_c_sharp as mod
         elif lang == "typescript":
             import tree_sitter_typescript as _ts_mod
+
             _TS_LANGS[lang] = Language(_ts_mod.language_typescript())
             return _TS_LANGS[lang]
         elif lang == "tsx":
             import tree_sitter_typescript as _tsx_mod
+
             _TS_LANGS[lang] = Language(_tsx_mod.language_tsx())
             return _TS_LANGS[lang]
         elif lang == "go":
@@ -136,15 +141,15 @@ def _enrich_complexity(
     )
 
     # Build path -> language lookup
-    path_to_lang: dict[str, str] = {
-        f["path"]: f["language"] for f in file_records
-    }
+    path_to_lang: dict[str, str] = {f["path"]: f["language"] for f in file_records}
 
     for analysis in analyses:
         # Only process files with function/method symbols
         func_symbols = [
-            s for s in analysis.symbols
-            if s.kind in (
+            s
+            for s in analysis.symbols
+            if s.kind
+            in (
                 SymbolKind.METHOD,
                 SymbolKind.CONSTRUCTOR,
             )
@@ -179,12 +184,12 @@ def _enrich_complexity(
                 node_start = fnode.start_point[0] + 1  # 0-indexed -> 1-indexed
                 node_end = fnode.end_point[0] + 1
                 if node_start == sym.start_line or (
-                    abs(node_start - sym.start_line) <= 2
-                    and abs(node_end - sym.end_line) <= 2
+                    abs(node_start - sym.start_line) <= 2 and abs(node_end - sym.end_line) <= 2
                 ):
                     sym.cyclomatic_complexity = cyclomatic_complexity(fnode)
                     sym.cognitive_complexity = cognitive_complexity(
-                        fnode, sym.name,
+                        fnode,
+                        sym.name,
                     )
                     # Structural fingerprint for clone detection
                     sym._structural_fingerprint = structural_fingerprint(fnode)  # type: ignore[attr-defined]
@@ -208,10 +213,7 @@ def analyze_snapshot_files(repo_dir: Path, file_records: list[dict[str, Any]]) -
     available = supported_languages()
 
     # Filter to parseable files
-    parseable = [
-        f for f in file_records
-        if f.get("language", "") in available
-    ]
+    parseable = [f for f in file_records if f.get("language", "") in available]
 
     # Use parallel parsing for large repos
     if len(parseable) > 20 and _MAX_WORKERS > 1:
@@ -226,6 +228,7 @@ def analyze_snapshot_files(repo_dir: Path, file_records: list[dict[str, Any]]) -
 
     # Scan dependency manifests
     from app.analysis.dependency_parser import scan_dependencies
+
     graph.dependencies = scan_dependencies(repo_dir)
 
     logger.info(
@@ -266,9 +269,7 @@ def _parse_parallel(repo_dir: Path, file_records: list[dict[str, Any]]) -> list[
 
     with ProcessPoolExecutor(max_workers=_MAX_WORKERS) as executor:
         futures = {
-            executor.submit(
-                _parse_single_file, repo_dir_str, f["path"], f["language"]
-            ): f["path"]
+            executor.submit(_parse_single_file, repo_dir_str, f["path"], f["language"]): f["path"]
             for f in file_records
         }
         for future in as_completed(futures):
@@ -368,15 +369,17 @@ async def persist_graph(
 
     # Persist dependencies
     for dep in getattr(graph, "dependencies", []):
-        db.add(DependencyModel(
-            snapshot_id=snapshot_id,
-            name=dep.name,
-            version=dep.version,
-            ecosystem=dep.ecosystem,
-            file_path=dep.file_path,
-            is_dev=dep.is_dev,
-            is_pinned=dep.is_pinned,
-        ))
+        db.add(
+            DependencyModel(
+                snapshot_id=snapshot_id,
+                name=dep.name,
+                version=dep.version,
+                ecosystem=dep.ecosystem,
+                file_path=dep.file_path,
+                is_dev=dep.is_dev,
+                is_pinned=dep.is_pinned,
+            )
+        )
     if graph.dependencies:
         await db.flush()
         logger.info(

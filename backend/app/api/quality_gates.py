@@ -102,23 +102,19 @@ def _gate_to_out(gate: QualityGate) -> GateOut:
 
 
 async def _get_snapshot_metrics(
-    db: AsyncSession, snapshot_id: str,
+    db: AsyncSession,
+    snapshot_id: str,
 ) -> dict[str, Any]:
     """Gather metrics from the snapshot for gate evaluation."""
     # Get symbols
-    sym_result = await db.execute(
-        select(Symbol).where(Symbol.snapshot_id == snapshot_id)
-    )
+    sym_result = await db.execute(select(Symbol).where(Symbol.snapshot_id == snapshot_id))
     symbols = sym_result.scalars().all()
 
     methods = [s for s in symbols if s.kind in ("method", "constructor")]
     cc_values = [s.cyclomatic_complexity or 0 for s in methods]
     avg_cc = sum(cc_values) / len(cc_values) if cc_values else 0.0
     max_cc = max(cc_values) if cc_values else 0
-    long_funcs = sum(
-        1 for s in methods
-        if (s.end_line or 0) - (s.start_line or 0) > 30
-    )
+    long_funcs = sum(1 for s in methods if (s.end_line or 0) - (s.start_line or 0) > 30)
 
     # Coverage
     cov_result = await db.execute(
@@ -307,10 +303,13 @@ async def evaluate_snapshot_gate(
         gate_id=gate.id,
         snapshot_id=snapshot_id,
         status=evaluation.status,
-        violations_json=json.dumps([
-            {"check": c.check, "expected": c.expected, "actual": c.actual, "passed": c.passed}
-            for c in evaluation.checks if not c.passed
-        ]),
+        violations_json=json.dumps(
+            [
+                {"check": c.check, "expected": c.expected, "actual": c.actual, "passed": c.passed}
+                for c in evaluation.checks
+                if not c.passed
+            ]
+        ),
         summary=evaluation.summary,
     )
     db.add(result_row)
@@ -323,8 +322,11 @@ async def evaluate_snapshot_gate(
         status=evaluation.status,
         checks=[
             GateCheckOut(
-                check=c.check, description=c.description,
-                expected=c.expected, actual=c.actual, passed=c.passed,
+                check=c.check,
+                description=c.description,
+                expected=c.expected,
+                actual=c.actual,
+                passed=c.passed,
             )
             for c in evaluation.checks
         ],

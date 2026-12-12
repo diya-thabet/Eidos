@@ -43,13 +43,19 @@ async def client():
             yield ac
 
 
-async def _seed_provider(name="Fanar", base_url="https://api.fanar.qa/v1",
-                         api_key="test-key", model="Fanar-C-2-27B",
-                         is_default=True, is_active=True):
+async def _seed_provider(
+    name="Fanar",
+    base_url="https://api.fanar.qa/v1",
+    api_key="test-key",
+    model="Fanar-C-2-27B",
+    is_default=True,
+    is_active=True,
+):
     """Seed an LLM provider in test DB."""
     import uuid
 
     from app.auth.crypto import encrypt
+
     pid = f"prov-{uuid.uuid4().hex[:8]}"
     async with test_sessionmaker() as session:
         p = LLMProvider(
@@ -81,6 +87,7 @@ class TestDynamicConfigResolution:
     @pytest.mark.asyncio
     async def test_default_provider_used_when_no_id(self):
         from app.api.llm_providers import get_llm_config_from_provider
+
         await _seed_provider(name="DefaultProv", is_default=True)
 
         async with test_sessionmaker() as session:
@@ -92,10 +99,10 @@ class TestDynamicConfigResolution:
     @pytest.mark.asyncio
     async def test_specific_provider_overrides_default(self):
         from app.api.llm_providers import get_llm_config_from_provider
+
         await _seed_provider(name="Default", is_default=True)
         pid2 = await _seed_provider(
-            name="Ollama", base_url="http://localhost:11434/v1",
-            model="llama3", is_default=False
+            name="Ollama", base_url="http://localhost:11434/v1", model="llama3", is_default=False
         )
 
         async with test_sessionmaker() as session:
@@ -107,18 +114,18 @@ class TestDynamicConfigResolution:
     @pytest.mark.asyncio
     async def test_model_override_takes_precedence(self):
         from app.api.llm_providers import get_llm_config_from_provider
+
         await _seed_provider(model="Fanar-C-2-27B")
 
         async with test_sessionmaker() as session:
-            config = await get_llm_config_from_provider(
-                session, model_override="Fanar-Sadiq"
-            )
+            config = await get_llm_config_from_provider(session, model_override="Fanar-Sadiq")
             assert config is not None
             assert config.model == "Fanar-Sadiq"
 
     @pytest.mark.asyncio
     async def test_inactive_default_not_used(self):
         from app.api.llm_providers import get_llm_config_from_provider
+
         await _seed_provider(is_active=False, is_default=True)
 
         async with test_sessionmaker() as session:
@@ -185,10 +192,9 @@ class TestDynamicConfigResolution:
     @pytest.mark.asyncio
     async def test_multiple_providers_default_wins(self):
         from app.api.llm_providers import get_llm_config_from_provider
-        await _seed_provider(name="NotDefault", is_default=False,
-                             base_url="http://a.com/v1")
-        await _seed_provider(name="TheDefault", is_default=True,
-                             base_url="http://b.com/v1")
+
+        await _seed_provider(name="NotDefault", is_default=False, base_url="http://a.com/v1")
+        await _seed_provider(name="TheDefault", is_default=True, base_url="http://b.com/v1")
 
         async with test_sessionmaker() as session:
             config = await get_llm_config_from_provider(session)
@@ -217,6 +223,7 @@ class TestReasoningDynamicProvider:
                 mock_ctx.return_value = []
                 with patch("app.api.reasoning.build_answer", new_callable=AsyncMock) as mock_ans:
                     from app.reasoning.models import Answer, Confidence
+
                     mock_ans.return_value = Answer(
                         question="test",
                         question_type="architecture",
@@ -244,8 +251,7 @@ class TestReasoningDynamicProvider:
     async def test_ask_with_provider_id_param(self, client):
         """ask endpoint with explicit provider_id query param."""
         pid = await _seed_provider(
-            name="Custom", base_url="http://custom.com/v1",
-            model="custom-model", is_default=False
+            name="Custom", base_url="http://custom.com/v1", model="custom-model", is_default=False
         )
 
         with patch("app.api.reasoning.create_llm_client") as mock_create:
@@ -256,11 +262,15 @@ class TestReasoningDynamicProvider:
                 mock_ctx.return_value = []
                 with patch("app.api.reasoning.build_answer", new_callable=AsyncMock) as mock_ans:
                     from app.reasoning.models import Answer, Confidence
+
                     mock_ans.return_value = Answer(
-                        question="q", question_type="component",
-                        answer_text="a", evidence=[],
+                        question="q",
+                        question_type="component",
+                        answer_text="a",
+                        evidence=[],
                         confidence=Confidence.MEDIUM,
-                        verification=[], related_symbols=[],
+                        verification=[],
+                        related_symbols=[],
                     )
                     with patch("app.api.dependencies.verify_snapshot", return_value=None):
                         resp = await client.post(
@@ -288,11 +298,15 @@ class TestReasoningDynamicProvider:
                 mock_ctx.return_value = []
                 with patch("app.api.reasoning.build_answer", new_callable=AsyncMock) as mock_ans:
                     from app.reasoning.models import Answer, Confidence
+
                     mock_ans.return_value = Answer(
-                        question="q", question_type="flow",
-                        answer_text="a", evidence=[],
+                        question="q",
+                        question_type="flow",
+                        answer_text="a",
+                        evidence=[],
                         confidence=Confidence.LOW,
-                        verification=[], related_symbols=[],
+                        verification=[],
+                        related_symbols=[],
                     )
                     with patch("app.api.dependencies.verify_snapshot", return_value=None):
                         resp = await client.post(
@@ -371,14 +385,16 @@ class TestDocgenDynamicProvider:
             mock_create.return_value = mock_llm
 
             with patch("app.api.docgen.generate_all_docs", new_callable=AsyncMock) as mock_gen:
-                mock_gen.return_value = [{
-                    "id": 1,
-                    "doc_type": "overview",
-                    "title": "Overview",
-                    "scope_id": "",
-                    "markdown": "# Overview",
-                    "llm_narrative": "",
-                }]
+                mock_gen.return_value = [
+                    {
+                        "id": 1,
+                        "doc_type": "overview",
+                        "title": "Overview",
+                        "scope_id": "",
+                        "markdown": "# Overview",
+                        "llm_narrative": "",
+                    }
+                ]
 
                 with patch("app.api.dependencies.verify_snapshot", return_value=None):
                     resp = await client.post("/repos/r1/snapshots/s1/docs")
@@ -394,8 +410,11 @@ class TestDocgenDynamicProvider:
     @pytest.mark.asyncio
     async def test_docgen_with_provider_id_and_model(self, client):
         pid = await _seed_provider(
-            name="Ollama", base_url="http://localhost:11434/v1",
-            model="codellama", is_default=False, api_key=""
+            name="Ollama",
+            base_url="http://localhost:11434/v1",
+            model="codellama",
+            is_default=False,
+            api_key="",
         )
 
         with patch("app.api.docgen.create_llm_client") as mock_create:
@@ -428,43 +447,58 @@ class TestProviderCRUDEdgeCases:
 
     @pytest.mark.asyncio
     async def test_create_provider_strips_trailing_slash(self, client):
-        resp = await client.post("/admin/llm-providers", json={
-            "name": "Stripped",
-            "base_url": "http://example.com/v1/",
-        })
+        resp = await client.post(
+            "/admin/llm-providers",
+            json={
+                "name": "Stripped",
+                "base_url": "http://example.com/v1/",
+            },
+        )
         assert resp.status_code == 201
 
     @pytest.mark.asyncio
     async def test_create_duplicate_names_allowed(self, client):
-        await client.post("/admin/llm-providers", json={
-            "name": "Same",
-            "base_url": "http://a.com/v1",
-        })
-        resp = await client.post("/admin/llm-providers", json={
-            "name": "Same",
-            "base_url": "http://b.com/v1",
-        })
+        await client.post(
+            "/admin/llm-providers",
+            json={
+                "name": "Same",
+                "base_url": "http://a.com/v1",
+            },
+        )
+        resp = await client.post(
+            "/admin/llm-providers",
+            json={
+                "name": "Same",
+                "base_url": "http://b.com/v1",
+            },
+        )
         assert resp.status_code == 201
 
     @pytest.mark.asyncio
     async def test_update_all_fields(self, client):
-        create_resp = await client.post("/admin/llm-providers", json={
-            "name": "Initial",
-            "base_url": "http://x.com/v1",
-        })
+        create_resp = await client.post(
+            "/admin/llm-providers",
+            json={
+                "name": "Initial",
+                "base_url": "http://x.com/v1",
+            },
+        )
         pid = create_resp.json()["id"]
 
-        resp = await client.patch(f"/admin/llm-providers/{pid}", json={
-            "name": "Updated",
-            "base_url": "http://y.com/v1",
-            "api_key": "new-key",
-            "default_model": "new-model",
-            "max_tokens": 8192,
-            "temperature": 0.5,
-            "timeout": 120,
-            "rate_limit_rpm": 100,
-            "is_active": False,
-        })
+        resp = await client.patch(
+            f"/admin/llm-providers/{pid}",
+            json={
+                "name": "Updated",
+                "base_url": "http://y.com/v1",
+                "api_key": "new-key",
+                "default_model": "new-model",
+                "max_tokens": 8192,
+                "temperature": 0.5,
+                "timeout": 120,
+                "rate_limit_rpm": 100,
+                "is_active": False,
+            },
+        )
         assert resp.status_code == 200
         data = resp.json()
         assert data["name"] == "Updated"
@@ -480,10 +514,13 @@ class TestProviderCRUDEdgeCases:
     @pytest.mark.asyncio
     async def test_delete_default_provider(self, client):
         """Deleting a default provider should succeed."""
-        create_resp = await client.post("/admin/llm-providers", json={
-            "name": "Default",
-            "base_url": "http://x.com/v1",
-        })
+        create_resp = await client.post(
+            "/admin/llm-providers",
+            json={
+                "name": "Default",
+                "base_url": "http://x.com/v1",
+            },
+        )
         pid = create_resp.json()["id"]
         await client.post(f"/admin/llm-providers/{pid}/set-default")
 
@@ -498,15 +535,9 @@ class TestProviderCRUDEdgeCases:
 
     @pytest.mark.asyncio
     async def test_list_multiple_providers(self, client):
-        await client.post("/admin/llm-providers", json={
-            "name": "A", "base_url": "http://a.com/v1"
-        })
-        await client.post("/admin/llm-providers", json={
-            "name": "B", "base_url": "http://b.com/v1"
-        })
-        await client.post("/admin/llm-providers", json={
-            "name": "C", "base_url": "http://c.com/v1"
-        })
+        await client.post("/admin/llm-providers", json={"name": "A", "base_url": "http://a.com/v1"})
+        await client.post("/admin/llm-providers", json={"name": "B", "base_url": "http://b.com/v1"})
+        await client.post("/admin/llm-providers", json={"name": "C", "base_url": "http://c.com/v1"})
 
         resp = await client.get("/admin/llm-providers")
         assert resp.status_code == 200
@@ -515,12 +546,12 @@ class TestProviderCRUDEdgeCases:
     @pytest.mark.asyncio
     async def test_set_default_switches(self, client):
         """Setting new default clears old default."""
-        r1 = await client.post("/admin/llm-providers", json={
-            "name": "First", "base_url": "http://a.com/v1"
-        })
-        r2 = await client.post("/admin/llm-providers", json={
-            "name": "Second", "base_url": "http://b.com/v1"
-        })
+        r1 = await client.post(
+            "/admin/llm-providers", json={"name": "First", "base_url": "http://a.com/v1"}
+        )
+        r2 = await client.post(
+            "/admin/llm-providers", json={"name": "Second", "base_url": "http://b.com/v1"}
+        )
         pid1 = r1.json()["id"]
         pid2 = r2.json()["id"]
 
@@ -543,11 +574,14 @@ class TestConnectivityEdgeCases:
     @pytest.mark.asyncio
     async def test_connectivity_timeout(self, client):
         """Provider with unreachable URL returns error."""
-        create_resp = await client.post("/admin/llm-providers", json={
-            "name": "Unreachable",
-            "base_url": "http://192.0.2.1",
-            "api_key": "k",
-        })
+        create_resp = await client.post(
+            "/admin/llm-providers",
+            json={
+                "name": "Unreachable",
+                "base_url": "http://192.0.2.1",
+                "api_key": "k",
+            },
+        )
         pid = create_resp.json()["id"]
 
         with patch("app.api.llm_providers.httpx.AsyncClient") as mock_cls:
@@ -569,18 +603,19 @@ class TestConnectivityEdgeCases:
     @pytest.mark.asyncio
     async def test_connectivity_success_with_models(self, client):
         """Successful connectivity returns model list."""
-        create_resp = await client.post("/admin/llm-providers", json={
-            "name": "Good",
-            "base_url": "https://api.fanar.qa/v1",
-            "api_key": "key",
-        })
+        create_resp = await client.post(
+            "/admin/llm-providers",
+            json={
+                "name": "Good",
+                "base_url": "https://api.fanar.qa/v1",
+                "api_key": "key",
+            },
+        )
         pid = create_resp.json()["id"]
 
         mock_resp = AsyncMock()
         mock_resp.status_code = 200
-        mock_resp.json = lambda: {
-            "data": [{"id": "Fanar-C-2-27B"}, {"id": "Fanar-Sadiq"}]
-        }
+        mock_resp.json = lambda: {"data": [{"id": "Fanar-C-2-27B"}, {"id": "Fanar-Sadiq"}]}
         mock_resp.raise_for_status = lambda: None
 
         async def _mock_get(*a, **kw):

@@ -392,18 +392,58 @@ def _extract_return_type(node: Node, source: bytes) -> str:
 
 
 # Java primitives and common types that don't represent project relationships
-_JAVA_PRIMITIVES = frozenset({
-    "int", "long", "short", "byte", "float", "double", "boolean", "char",
-    "void", "String", "Integer", "Long", "Short", "Byte", "Float", "Double",
-    "Boolean", "Character", "Object", "Void", "Class",
-})
+_JAVA_PRIMITIVES = frozenset(
+    {
+        "int",
+        "long",
+        "short",
+        "byte",
+        "float",
+        "double",
+        "boolean",
+        "char",
+        "void",
+        "String",
+        "Integer",
+        "Long",
+        "Short",
+        "Byte",
+        "Float",
+        "Double",
+        "Boolean",
+        "Character",
+        "Object",
+        "Void",
+        "Class",
+    }
+)
 
-_JAVA_COLLECTIONS = frozenset({
-    "List", "ArrayList", "LinkedList", "Map", "HashMap", "TreeMap",
-    "Set", "HashSet", "TreeSet", "Queue", "Deque", "ArrayDeque",
-    "Collection", "Iterable", "Iterator", "Optional", "Stream",
-    "Vector", "Stack", "LinkedHashMap", "LinkedHashSet", "ConcurrentHashMap",
-})
+_JAVA_COLLECTIONS = frozenset(
+    {
+        "List",
+        "ArrayList",
+        "LinkedList",
+        "Map",
+        "HashMap",
+        "TreeMap",
+        "Set",
+        "HashSet",
+        "TreeSet",
+        "Queue",
+        "Deque",
+        "ArrayDeque",
+        "Collection",
+        "Iterable",
+        "Iterator",
+        "Optional",
+        "Stream",
+        "Vector",
+        "Stack",
+        "LinkedHashMap",
+        "LinkedHashSet",
+        "ConcurrentHashMap",
+    }
+)
 
 
 def _extract_field_type_ref(node: Node, source: bytes) -> str:
