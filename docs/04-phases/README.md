@@ -1,3 +1,3 @@
-# 04-phases
+# Phases
 
-Index of this folder.
+- [Backlog](../07-management/backlog.md)

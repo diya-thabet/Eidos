@@ -1,3 +1,3 @@
-# 06-operations
+# Operations
 
-Index of this folder.
+- [Configuration](configuration.md)

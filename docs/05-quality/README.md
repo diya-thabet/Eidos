@@ -1,3 +1,4 @@
-# 05-quality
+# Quality
 
-Index of this folder.
+- [Testing](testing.md)
+- [Code health](code-health.md)

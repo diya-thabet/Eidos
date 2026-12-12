@@ -1,3 +1,4 @@
-# 07-management
+# Management
 
-Index of this folder.
+- [Backlog](backlog.md)
+- [Still wanted](still_wanted_from_team.md)

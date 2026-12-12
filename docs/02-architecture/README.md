@@ -1,3 +1,3 @@
-# 02-architecture
+# Architecture
 
-Index of this folder.
+- [Architecture as built](overview.md)

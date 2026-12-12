@@ -14,3 +14,5 @@
 | Decisions | [adr](adr/README.md) |
 
 One topic per file, kebab-case, in its area folder, with front matter. Split past about 600 lines.
+
+Older documents, kept unchanged and not maintained, are in `archive/`.

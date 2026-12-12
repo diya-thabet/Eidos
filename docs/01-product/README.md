@@ -1,3 +1,3 @@
-# 01-product
+# Product
 
-Index of this folder.
+Nothing written yet.

@@ -12,7 +12,8 @@ import sys
 
 ROOT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ".")
 LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)\)")
-SKIP_DIRS = {".git", "node_modules", "bin", "obj", ".venv"}
+# "archive" holds old documents that are kept unchanged.
+SKIP_DIRS = {".git", "node_modules", "bin", "obj", ".venv", "archive"}
 
 
 def slugify(heading: str) -> str:
@@ -24,7 +25,7 @@ def slugify(heading: str) -> str:
 def prose_lines(path: str):
     """(line number, line) of a Markdown file, outside fenced code blocks."""
     fence = False
-    for no, line in enumerate(open(path, encoding="utf-8"), 1):
+    for no, line in enumerate(open(path, encoding="utf-8", errors="replace"), 1):
         if line.startswith("```"):
             fence = not fence
         if not fence:
