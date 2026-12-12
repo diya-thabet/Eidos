@@ -517,18 +517,12 @@ async def fulltext_search(
     db: AsyncSession = Depends(get_db),
     _snap: RepoSnapshot = Depends(verify_snapshot),
 ) -> Any:
-    """Full-text search using PostgreSQL ts_rank when available."""
+    """Full-text search, ranked by PostgreSQL."""
 
-    is_pg = _is_postgresql(db)
-
-    if is_pg:
-        hits = await _pg_fulltext_search(db, snapshot_id, q, limit, offset)
-    else:
-        # Fallback to ILIKE for SQLite/other DBs
-        hits = await _ilike_fulltext_search(db, snapshot_id, q, limit)
+    hits = await _pg_fulltext_search(db, snapshot_id, q, limit, offset)
 
     total = len(hits)
-    page = hits[offset : offset + limit] if not is_pg else hits
+    page = hits
     return PaginatedResponse(
         items=[h.model_dump() for h in page],
         total=total,
@@ -536,18 +530,6 @@ async def fulltext_search(
         offset=offset,
         has_more=(offset + limit < total),
     )
-
-
-def _is_postgresql(db: AsyncSession) -> bool:
-    """Check if the database engine is PostgreSQL."""
-    try:
-        bind = db.bind
-        if bind is None:
-            return False
-        url = str(getattr(bind, "url", ""))
-        return "postgresql" in url or "postgres" in url
-    except Exception:
-        return False
 
 
 async def _pg_fulltext_search(
@@ -595,43 +577,4 @@ async def _pg_fulltext_search(
             },
         )
         for row in rows
-    ]
-
-
-async def _ilike_fulltext_search(
-    db: AsyncSession,
-    snapshot_id: str,
-    query: str,
-    limit: int,
-) -> list[SearchHit]:
-    """ILIKE-based fallback for non-PostgreSQL databases."""
-    pattern = f"%{query}%"
-    stmt = (
-        select(Symbol)
-        .where(
-            Symbol.snapshot_id == snapshot_id,
-            or_(
-                Symbol.fq_name.ilike(pattern),
-                Symbol.name.ilike(pattern),
-                Symbol.signature.ilike(pattern),
-            ),
-        )
-        .limit(limit)
-    )
-    result = await db.execute(stmt)
-    return [
-        SearchHit(
-            entity_type="symbol",
-            entity_id=sym.fq_name,
-            title=f"{sym.kind}: {sym.fq_name}",
-            snippet=sym.signature or f"{sym.kind} {sym.name}",
-            file_path=sym.file_path,
-            score=_score_symbol(sym, query),
-            metadata={
-                "kind": sym.kind,
-                "start_line": sym.start_line,
-                "end_line": sym.end_line,
-            },
-        )
-        for sym in result.scalars().all()
     ]

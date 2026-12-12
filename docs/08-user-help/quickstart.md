@@ -9,7 +9,7 @@ last_updated: 2026-12-12
 
 # Quickstart
 
-Start the server in [demo mode](../06-operations/run-locally.md), then:
+[Start the server](../06-operations/run-locally.md) with sign-in off, then:
 
 ```bash
 # 1. register a repository

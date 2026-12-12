@@ -9,18 +9,20 @@ Analyzes any codebase across **8 languages**, auto-generates documentation with 
 ## Quick Start
 
 ```bash
-# 1. Start infrastructure
-docker compose -f deploy/docker-compose.yml up -d
+# 1. Start PostgreSQL
+docker compose -f deploy/docker-compose.yml up -d postgres
 
-# 2. Install backend
+# 2. Install the backend and create the tables
 cd src/backend
 pip install -e ".[dev]"
+alembic upgrade head
 
-# 3. Run API
+# 3. Run the API
 uvicorn eidos.main:app --reload
 
-# 4. Run tests
-pytest -v
+# 4. Run the tests (they use their own throwaway database)
+docker compose -f ../../deploy/docker-compose.test.yml up -d
+pytest
 ```
 
 ## Key Capabilities
@@ -47,7 +49,6 @@ pytest -v
 | Env Var | Default | Description |
 |---------|---------|-------------|
 | `EIDOS_DATABASE_URL` | `postgresql+asyncpg://...` | Database connection URL |
-| `EIDOS_IN_MEMORY_DB` | `false` | Use SQLite in-memory (no external DB needed) |
 
 | Method | Path | Description |
 |--------|------|-------------|

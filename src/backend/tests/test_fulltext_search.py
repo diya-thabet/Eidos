@@ -1,12 +1,10 @@
 """
 Tests for PostgreSQL full-text search endpoint (P3.13).
 
-Tests the ILIKE fallback since tests run on SQLite.
 
 Covers:
 - /fulltext endpoint returns results
 - Fallback to ILIKE on non-PostgreSQL
-- _is_postgresql detection
 - Empty query handling
 - Result structure
 """
@@ -19,7 +17,6 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from eidos.api.search import _ilike_fulltext_search, _is_postgresql
 from eidos.main import app
 from eidos.storage.database import get_db
 from eidos.storage.models import (
@@ -152,25 +149,3 @@ class TestFulltextEndpoint:
     async def test_invalid_snapshot_404(self, client: AsyncClient):
         resp = await client.get("/repos/r-fts/snapshots/nonexistent/fulltext?q=test")
         assert resp.status_code == 404
-
-
-class TestIsPostgresql:
-    @pytest.mark.asyncio
-    async def test_postgresql_is_detected(self):
-        async with test_sessionmaker() as db:
-            assert _is_postgresql(db) is True
-
-
-class TestIlikeFallback:
-    @pytest.mark.asyncio
-    async def test_ilike_finds_symbols(self):
-        async with test_sessionmaker() as db:
-            hits = await _ilike_fulltext_search(db, "s-fts", "User", 50)
-        assert len(hits) >= 1
-        assert any("UserService" in h.entity_id for h in hits)
-
-    @pytest.mark.asyncio
-    async def test_ilike_no_match(self):
-        async with test_sessionmaker() as db:
-            hits = await _ilike_fulltext_search(db, "s-fts", "zzzzz", 50)
-        assert len(hits) == 0

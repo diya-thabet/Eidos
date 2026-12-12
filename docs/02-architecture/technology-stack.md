@@ -13,7 +13,7 @@ last_updated: 2026-12-12
 |---|---|
 | Language | Python 3.11 or newer |
 | API | FastAPI, Uvicorn, Pydantic 2 |
-| Database | SQLAlchemy 2 (async), asyncpg; aiosqlite for local use; MySQL, Oracle, SQL Server drivers optional |
+| Database | PostgreSQL 17 with pgvector, SQLAlchemy 2 (async), asyncpg |
 | Migrations | Alembic |
 | Parsing | tree-sitter with one grammar per language |
 | Git | GitPython |

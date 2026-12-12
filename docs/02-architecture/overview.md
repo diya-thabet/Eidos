@@ -31,5 +31,4 @@ last_updated: 2026-12-12
 - Routes hold queries and business rules; there is no application layer.
 - One `models.py` holds every table.
 - Background work shares the API process: a restart loses running ingestions.
-- The Alembic migration does not run, and covers only part of the tables.
 - The frontend has no tests although its `package.json` has test scripts, and no lock file.

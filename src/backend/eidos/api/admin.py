@@ -77,7 +77,6 @@ class SystemInfo(BaseModel):
     edition: str
     version: str
     auth_enabled: bool
-    demo_mode: bool = False
     rate_limit_enabled: bool = False
     superadmin_email: str = ""
     python_version: str = ""
@@ -108,7 +107,6 @@ async def system_info(db: AsyncSession = Depends(get_db)) -> Any:
         edition=settings.edition,
         version=settings.version,
         auth_enabled=settings.auth_enabled,
-        demo_mode=getattr(settings, "demo_mode", False),
         rate_limit_enabled=getattr(settings, "rate_limit_enabled", False),
         superadmin_email=getattr(settings, "superadmin_email", "") or "",
         python_version=f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}",

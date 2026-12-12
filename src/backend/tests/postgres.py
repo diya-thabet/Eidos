@@ -8,6 +8,9 @@ from __future__ import annotations
 
 import asyncio
 import os
+import subprocess
+import sys
+from pathlib import Path
 
 import asyncpg
 from sqlalchemy.engine import URL, make_url
@@ -40,6 +43,19 @@ async def _recreate(url: URL) -> None:
         await connection.execute(f'CREATE DATABASE "{url.database}"')
     finally:
         await connection.close()
+
+
+def alembic(url: str, *arguments: str) -> None:
+    """Run an alembic command against `url`, as a deployment would."""
+    result = subprocess.run(
+        [sys.executable, "-m", "alembic", *arguments],
+        cwd=Path(__file__).resolve().parents[1],
+        env={**os.environ, "EIDOS_DATABASE_URL": url},
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode:
+        raise AssertionError(result.stderr[-3000:])
 
 
 def recreate(url: str) -> None:

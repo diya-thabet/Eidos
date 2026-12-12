@@ -18,7 +18,7 @@ Settings come from environment variables starting `EIDOS_`, or `src/backend/.env
 | `EIDOS_SECRET_KEY` | required with sign-in on; startup refuses the default |
 | `EIDOS_WEBHOOK_SECRET` | required for webhooks with sign-in on |
 | `EIDOS_SUPERADMIN_EMAIL` | the account with this address becomes superadmin |
-| `EIDOS_DATABASE_URL` | PostgreSQL by default; `sqlite+aiosqlite:///./eidos.db` for local use |
+| `EIDOS_DATABASE_URL` | PostgreSQL only: a `postgresql+asyncpg://` address |
 | `EIDOS_CORS_ORIGINS` | `["*"]` by default: restrict in production |
 | `EIDOS_DELETE_CLONES_AFTER_INDEXING` | keep true unless you need the clones |
 | `EIDOS_LLM_*` | see [language model providers](../02-architecture/llm-providers.md) |

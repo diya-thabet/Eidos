@@ -28,7 +28,7 @@ takes repository ids any other way (request body, search results) filters them i
 
 ## Stack and module rules
 
-Python 3.11 or newer, FastAPI, SQLAlchemy (async), PostgreSQL or SQLite, tree-sitter parsers. Frontend: Next.js
+Python 3.11 or newer, FastAPI, SQLAlchemy (async), PostgreSQL only, tree-sitter parsers. Frontend: Next.js
 and TypeScript in `src/frontend/`. Module boundaries: [ADR 0001](../adr/0001-backend-feature-modules.md).
 
 ## Commands

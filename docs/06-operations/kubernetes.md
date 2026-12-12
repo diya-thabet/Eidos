@@ -38,3 +38,7 @@ kind: `curl http://localhost:30080/health`. minikube:
 
 Remove with `kind delete cluster --name eidos-dev` or `minikube delete -p eidos-dev`. A pending pod usually
 means a volume claim; "image not found" means the image was not loaded into the cluster.
+
+## Database
+
+An init container runs `alembic upgrade head` before the API starts.

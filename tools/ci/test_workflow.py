@@ -57,3 +57,10 @@ def test_every_download_test_trigger_exists() -> None:
     """A moved or renamed path would otherwise stop running the download tests without a word."""
     missing = [path for path in changes._DOWNLOAD_TEST_TRIGGERS if not (ROOT / path).exists()]
     assert not missing
+
+
+def test_a_change_to_a_migration_needs_the_owner() -> None:
+    import merge_guard
+
+    paths = ["src/backend/alembic/versions/002_example.py"]
+    assert merge_guard.sensitive_files(paths) == paths

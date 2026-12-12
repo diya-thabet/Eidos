@@ -2082,7 +2082,6 @@
   },
   "SystemInfo": {
    "auth_enabled": "boolean, required",
-   "demo_mode": "boolean",
    "edition": "string, required",
    "parsers": "integer, required",
    "python_version": "string",

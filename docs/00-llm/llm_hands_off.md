@@ -39,6 +39,9 @@ and questions about the code. FastAPI backend, Next.js frontend. Being brought u
 
 ## 4. Traps and environment notes
 
+- Tests need PostgreSQL: `docker compose -f deploy/docker-compose.test.yml up -d`. On 2026-12-13 the agent used the
+  owner's existing TimescaleDB image instead (container `eidos-test-pg`, port 55432) to avoid a download.
+- A test that leaks a database session would block the next table clearing: the test engine has a lock timeout.
 - The Python package is `eidos` (renamed from `app` on 2026-12-12). `app` now only means the FastAPI object in
   `eidos.main`. Test data still contains made-up `app.*` names: leave them.
 - Layout since 2026-12-12: code in `src/backend` and `src/frontend`, containers in `deploy/`. An editable install made
@@ -86,8 +89,10 @@ The order is in [the backlog](../07-management/backlog.md).
 - Idea offered, not yet answered: list the files that could not be parsed in the results.
 - Then: API contract recorded and coverage gate 87 % (PR 11); code moved to `src/` and containers to `deploy/`
   (PR 12); package renamed to `eidos` (PR 13). Phases 0 and 1 of the [plan](../04-phases/redesign-plan.md) are done.
+- Then: phase 2, PostgreSQL only: new migration baseline, tests on PostgreSQL, SQLite and demo modes removed.
+  Found and fixed: children could be saved before parents; API keys and teams failed with sign-in off.
 - Not checked: no container image has been built since the move.
-- Next: phase 2, PostgreSQL only, with a migration that runs. It changes how the server is run locally (Docker).
+- Next: phase 3, the engine package and command line.
 
 ### 2026-12-12: hygiene, access control, docs
 

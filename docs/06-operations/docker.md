@@ -23,8 +23,8 @@ docker compose --profile internal up -d --build   # development API with reload
 docker compose logs -f api
 ```
 
-The API reads `src/backend/.env`, so set `EIDOS_SECRET_KEY` there first. Data lives in the `pgdata`, `qdrant_data`
-and `repos_data` volumes.
+The API reads `src/backend/.env`, so set `EIDOS_SECRET_KEY` there first. Data lives in the `pgdata17`, `qdrant_data`
+and `repos_data` volumes. The `migrate` service creates and updates the tables before the API starts.
 
 Build an image alone:
 

@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:16-alpine
+    image: pgvector/pgvector:pg17
     environment:
       POSTGRES_USER: eidos
       POSTGRES_PASSWORD: eidos
@@ -8,7 +8,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - pgdata17:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U eidos"]
       interval: 5s
@@ -33,6 +33,23 @@ services:
     volumes:
       - qdrant_data:/qdrant/storage
 
+  # Creates and updates the tables, then exits. The API waits for it to succeed.
+  migrate:
+    build:
+      context: ../src/backend
+      dockerfile: Dockerfile
+      target: client
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      EIDOS_DATABASE_URL: postgresql+asyncpg://eidos:eidos@postgres:5432/eidos
+    depends_on:
+      postgres:
+        condition: service_healthy
+    profiles:
+      - client
+      - default
+      - internal
+
   api:
     build:
       context: ../src/backend
@@ -52,6 +69,8 @@ services:
     volumes:
       - repos_data:/data/repos
     depends_on:
+      migrate:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       redis:
@@ -81,6 +100,8 @@ services:
       - repos_data:/data/repos
       - ../src/backend/eidos:/app/eidos
     depends_on:
+      migrate:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       redis:
@@ -91,6 +112,6 @@ services:
       - internal
 
 volumes:
-  pgdata:
+  pgdata17:
   qdrant_data:
   repos_data:

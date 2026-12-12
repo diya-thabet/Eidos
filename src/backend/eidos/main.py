@@ -44,7 +44,7 @@ from eidos.auth.dependencies import require_role
 from eidos.core.config import settings
 from eidos.core.middleware import install_middleware
 from eidos.storage.database import engine
-from eidos.storage.models import Base
+from eidos.storage.schema import check_schema
 
 
 def _configure_logging() -> None:
@@ -82,64 +82,11 @@ if sys.platform == "win32":
     _asyncio_logger.setLevel(logging.CRITICAL)
 
 
-def _sqlite_add_missing_columns(connection: Any) -> None:
-    """Add columns to existing SQLite tables that create_all won't ALTER."""
-    from sqlalchemy import text
-
-    try:
-        result = connection.execute(text("PRAGMA table_info(symbols)"))
-        cols = {row[1] for row in result.fetchall()}
-        if "source_code" not in cols:
-            connection.execute(text("ALTER TABLE symbols ADD COLUMN source_code TEXT DEFAULT ''"))
-        if "authors_json" not in cols:
-            connection.execute(text("ALTER TABLE symbols ADD COLUMN authors_json TEXT DEFAULT ''"))
-
-        result = connection.execute(text("PRAGMA table_info(repo_snapshots)"))
-        snap_cols = {row[1] for row in result.fetchall()}
-        if "commit_count" not in snap_cols:
-            connection.execute(
-                text("ALTER TABLE repo_snapshots ADD COLUMN commit_count INTEGER DEFAULT 0")
-            )
-
-        # Ensure users table has password_hash and auth_provider columns
-        result = connection.execute(text("PRAGMA table_info(users)"))
-        user_cols = {row[1] for row in result.fetchall()}
-        if "password_hash" not in user_cols:
-            connection.execute(text("ALTER TABLE users ADD COLUMN password_hash TEXT DEFAULT ''"))
-        if "auth_provider" not in user_cols:
-            connection.execute(
-                text("ALTER TABLE users ADD COLUMN auth_provider TEXT DEFAULT 'github'")
-            )
-    except Exception:
-        pass
-
-
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> Any:
-    logger = logging.getLogger(__name__)
     settings.check_secure()
-    try:
-        if settings.in_memory_db or settings.database_url.startswith("sqlite"):
-            # SQLite (tests/dev): use create_all since Alembic doesn't support async SQLite well
-            async with engine.begin() as conn:
-                await conn.run_sync(Base.metadata.create_all)
-                # Ensure new columns are added to existing tables (create_all won't ALTER)
-                await conn.run_sync(_sqlite_add_missing_columns)
-        else:
-            # PostgreSQL (production): run Alembic migrations
-            from alembic.config import Config
-
-            alembic_cfg = Config("alembic.ini")
-            alembic_cfg.set_main_option("sqlalchemy.url", settings.database_url)
-            await _run_alembic_upgrade(alembic_cfg)
-            logger.info("Alembic migrations applied successfully")
-    except Exception:
-        logger.warning("Could not run migrations on startup; falling back to create_all")
-        try:
-            async with engine.begin() as conn:
-                await conn.run_sync(Base.metadata.create_all)
-        except Exception:
-            logger.warning("create_all also failed; DB may be unavailable")
+    # Fail here rather than on the first request: a deployment step runs the migrations.
+    await check_schema(engine)
     yield
     try:
         await engine.dispose()
@@ -303,8 +250,6 @@ async def get_settings() -> Any:
         "system": {
             "edition": settings.edition,
             "version": settings.version,
-            "demo_mode": settings.demo_mode,
-            "in_memory_db": settings.in_memory_db,
             "db_pool_size": settings.db_pool_size,
             "db_max_overflow": settings.db_max_overflow,
             "db_echo": settings.db_echo,
