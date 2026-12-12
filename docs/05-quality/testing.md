@@ -17,7 +17,7 @@ last_updated: 2026-12-12
 | Merge guard | `tools/ci/test_merge_guard.py` | locally |
 | Frontend | none yet | |
 
-Line and branch coverage of `backend/app` was 91 % on 2026-12-12; CI only requires 60 %. The full suite takes
+Line and branch coverage of `backend/app` was 91 % on 2026-12-12; CI requires 87 %. The full suite takes
 about ten minutes on the owner's machine and about five in CI.
 
 ## Commands (from `backend/`)
@@ -35,6 +35,11 @@ pytest --cov=app --cov-report=json:coverage.json   # upload to the coverage endp
 - API tests create tables before each test, override `get_db`, and mock `run_ingestion` so nothing is cloned.
 - To seed data for an API test, use `override_get_db()` so the API sees the same session factory.
 - Parser tests keep source samples as byte strings in the test file.
+
+## API contract
+
+`backend/api-contract.json` records every endpoint's parameters, bodies and response shapes. A test fails when they
+change. If the change is meant, run `python -m tests.api_contract` from `backend/` and commit the file.
 
 ## Pipeline gates
 

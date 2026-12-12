@@ -1,0 +1,2167 @@
+{
+ "operations": {
+  "DELETE /admin/audit-log/purge": {
+   "body": "",
+   "parameters": {
+    "query older_than_days": "integer"
+   },
+   "responses": {
+    "200": "application/json: object"
+   }
+  },
+  "DELETE /admin/llm-providers/{provider_id}": {
+   "body": "",
+   "parameters": {
+    "path provider_id": "string, required"
+   },
+   "responses": {
+    "204": ""
+   }
+  },
+  "DELETE /admin/users/{user_id}": {
+   "body": "",
+   "parameters": {
+    "path user_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: any"
+   }
+  },
+  "DELETE /auth/api-keys/{key_id}": {
+   "body": "",
+   "parameters": {
+    "path key_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: any"
+   }
+  },
+  "DELETE /repos/{repo_id}": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required"
+   },
+   "responses": {
+    "204": ""
+   }
+  },
+  "DELETE /repos/{repo_id}/permissions/{user_id}": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path user_id": "string, required"
+   },
+   "responses": {
+    "204": ""
+   }
+  },
+  "DELETE /repos/{repo_id}/quality-gates/{gate_id}": {
+   "body": "",
+   "parameters": {
+    "path gate_id": "integer, required",
+    "path repo_id": "string, required"
+   },
+   "responses": {
+    "204": ""
+   }
+  },
+  "DELETE /repos/{repo_id}/snapshots/older-than/{days}": {
+   "body": "",
+   "parameters": {
+    "path days": "integer, required",
+    "path repo_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: OlderThanResult"
+   }
+  },
+  "DELETE /repos/{repo_id}/snapshots/{snapshot_id}": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required"
+   },
+   "responses": {
+    "204": ""
+   }
+  },
+  "DELETE /repos/{repo_id}/snapshots/{snapshot_id}/coverage": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required"
+   },
+   "responses": {
+    "204": ""
+   }
+  },
+  "DELETE /repos/{repo_id}/snapshots/{snapshot_id}/tags/{tag}": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required",
+    "path tag": "string, required"
+   },
+   "responses": {
+    "204": ""
+   }
+  },
+  "DELETE /teams/{team_id}": {
+   "body": "",
+   "parameters": {
+    "path team_id": "string, required"
+   },
+   "responses": {
+    "204": ""
+   }
+  },
+  "DELETE /teams/{team_id}/members/{member_user_id}": {
+   "body": "",
+   "parameters": {
+    "path member_user_id": "string, required",
+    "path team_id": "string, required"
+   },
+   "responses": {
+    "204": ""
+   }
+  },
+  "GET /admin/audit-log": {
+   "body": "",
+   "parameters": {
+    "query action": "null or string",
+    "query limit": "integer",
+    "query method": "null or string",
+    "query offset": "integer",
+    "query resource_id": "null or string",
+    "query resource_type": "null or string",
+    "query success": "boolean or null",
+    "query user_id": "null or string"
+   },
+   "responses": {
+    "200": "application/json: AuditLogResponse"
+   }
+  },
+  "GET /admin/audit-log/export": {
+   "body": "",
+   "parameters": {
+    "query action": "null or string",
+    "query limit": "integer",
+    "query resource_type": "null or string",
+    "query user_id": "null or string"
+   },
+   "responses": {
+    "200": "application/json: any; text/csv: any"
+   }
+  },
+  "GET /admin/audit-log/stats": {
+   "body": "",
+   "parameters": {},
+   "responses": {
+    "200": "application/json: AuditStatsOut"
+   }
+  },
+  "GET /admin/llm-providers": {
+   "body": "",
+   "parameters": {},
+   "responses": {
+    "200": "application/json: any"
+   }
+  },
+  "GET /admin/llm-providers/models": {
+   "body": "",
+   "parameters": {},
+   "responses": {
+    "200": "application/json: any"
+   }
+  },
+  "GET /admin/llm-providers/status": {
+   "body": "",
+   "parameters": {},
+   "responses": {
+    "200": "application/json: any"
+   }
+  },
+  "GET /admin/llm-providers/validation/readiness": {
+   "body": "",
+   "parameters": {},
+   "responses": {
+    "200": "application/json: any"
+   }
+  },
+  "GET /admin/llm-providers/{provider_id}": {
+   "body": "",
+   "parameters": {
+    "path provider_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: any"
+   }
+  },
+  "GET /admin/llm-providers/{provider_id}/models": {
+   "body": "",
+   "parameters": {
+    "path provider_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: any"
+   }
+  },
+  "GET /admin/plans": {
+   "body": "",
+   "parameters": {},
+   "responses": {
+    "200": "application/json: array of PlanOut"
+   }
+  },
+  "GET /admin/system": {
+   "body": "",
+   "parameters": {},
+   "responses": {
+    "200": "application/json: SystemInfo"
+   }
+  },
+  "GET /admin/usage": {
+   "body": "",
+   "parameters": {
+    "query limit": "integer",
+    "query user_id": "null or string"
+   },
+   "responses": {
+    "200": "application/json: array of UsageOut"
+   }
+  },
+  "GET /admin/users": {
+   "body": "",
+   "parameters": {},
+   "responses": {
+    "200": "application/json: array of UserOut"
+   }
+  },
+  "GET /auth/api-keys": {
+   "body": "",
+   "parameters": {},
+   "responses": {
+    "200": "application/json: any"
+   }
+  },
+  "GET /auth/api-keys/scopes": {
+   "body": "",
+   "parameters": {},
+   "responses": {
+    "200": "application/json: any"
+   }
+  },
+  "GET /auth/callback": {
+   "body": "",
+   "parameters": {
+    "query code": "string, required",
+    "query state": "string"
+   },
+   "responses": {
+    "200": "application/json: any"
+   }
+  },
+  "GET /auth/google/callback": {
+   "body": "",
+   "parameters": {
+    "query code": "string, required",
+    "query state": "string"
+   },
+   "responses": {
+    "200": "application/json: any"
+   }
+  },
+  "GET /auth/google/login": {
+   "body": "",
+   "parameters": {},
+   "responses": {
+    "200": "application/json: any"
+   }
+  },
+  "GET /auth/login": {
+   "body": "",
+   "parameters": {},
+   "responses": {
+    "200": "application/json: any"
+   }
+  },
+  "GET /auth/me": {
+   "body": "",
+   "parameters": {},
+   "responses": {
+    "200": "application/json: any"
+   }
+  },
+  "GET /health": {
+   "body": "",
+   "parameters": {},
+   "responses": {
+    "200": "application/json: any"
+   }
+  },
+  "GET /health/ready": {
+   "body": "",
+   "parameters": {},
+   "responses": {
+    "200": "application/json: any"
+   }
+  },
+  "GET /metrics": {
+   "body": "",
+   "parameters": {},
+   "responses": {
+    "200": ""
+   }
+  },
+  "GET /repos": {
+   "body": "",
+   "parameters": {},
+   "responses": {
+    "200": "application/json: array of RepoOut"
+   }
+  },
+  "GET /repos/quality-gates/schema": {
+   "body": "",
+   "parameters": {},
+   "responses": {
+    "200": "application/json: GateConfigSchemaOut"
+   }
+  },
+  "GET /repos/tags/stats": {
+   "body": "",
+   "parameters": {
+    "query limit": "integer"
+   },
+   "responses": {
+    "200": "application/json: array of TagStatsOut"
+   }
+  },
+  "GET /repos/{repo_id}/coverage/history": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "query limit": "integer"
+   },
+   "responses": {
+    "200": "application/json: array of CoverageSummaryOut"
+   }
+  },
+  "GET /repos/{repo_id}/health-history": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "query limit": "integer"
+   },
+   "responses": {
+    "200": "application/json: array of HealthHistoryItem"
+   }
+  },
+  "GET /repos/{repo_id}/health/trend": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "query limit": "integer"
+   },
+   "responses": {
+    "200": "application/json: HealthTrendResponse"
+   }
+  },
+  "GET /repos/{repo_id}/permissions": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: array of PermissionOut"
+   }
+  },
+  "GET /repos/{repo_id}/quality-gates": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "query active_only": "boolean"
+   },
+   "responses": {
+    "200": "application/json: array of GateOut"
+   }
+  },
+  "GET /repos/{repo_id}/quality-gates/{gate_id}": {
+   "body": "",
+   "parameters": {
+    "path gate_id": "integer, required",
+    "path repo_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: GateOut"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "query limit": "integer",
+    "query offset": "integer"
+   },
+   "responses": {
+    "200": "application/json: array of SnapshotOut"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/by-tag/{tag}": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path tag": "string, required"
+   },
+   "responses": {
+    "200": "application/json: array of SnapshotWithTagsOut"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: SnapshotDetail"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/call-cycles": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required",
+    "query min_cycle_size": "integer"
+   },
+   "responses": {
+    "200": "application/json: CallCycleReportOut"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/clones": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required",
+    "query near_clones": "boolean"
+   },
+   "responses": {
+    "200": "application/json: ClonesResponse"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/complexity": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required",
+    "query min_cc": "integer"
+   },
+   "responses": {
+    "200": "application/json: ComplexityMetrics"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/contributors": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: ContributorsReport"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/coupling": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: CouplingResponse"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/coverage": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required",
+    "query include_files": "boolean",
+    "query min_percent": "null or number"
+   },
+   "responses": {
+    "200": "application/json: CoverageReportOut"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/dead-code": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: DeadCodeResponse"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/dependencies": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: DependencyReport"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/diagram": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required",
+    "query diagram_type": "string",
+    "query file_path": "null or string",
+    "query max_nodes": "integer",
+    "query namespace": "null or string"
+   },
+   "responses": {
+    "200": "application/json: DiagramResponse"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/diff/{other_snapshot_id}": {
+   "body": "",
+   "parameters": {
+    "path other_snapshot_id": "string, required",
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: SnapshotDiffResponse"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/docs": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required",
+    "query doc_type": "null or string"
+   },
+   "responses": {
+    "200": "application/json: array of GeneratedDocOut"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/docs/export": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required",
+    "query format": "string"
+   },
+   "responses": {
+    "200": "application/json: any"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/docs/{doc_id}": {
+   "body": "",
+   "parameters": {
+    "path doc_id": "integer, required",
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: GeneratedDocOut"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/edges": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required",
+    "query edge_type": "null or string",
+    "query limit": "integer",
+    "query offset": "integer",
+    "query source": "null or string",
+    "query target": "null or string"
+   },
+   "responses": {
+    "200": "application/json: PaginatedResponse"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/evaluations": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: array of EvalReportOut"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/export": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: ExportResponse"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/export/csv": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: any; application/zip: any"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/export/markdown": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: any; text/markdown: any"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/export/sarif": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: object"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/export/sbom": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required",
+    "query format": "string",
+    "query include_dev": "boolean"
+   },
+   "responses": {
+    "200": "application/json: any"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/files": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required",
+    "query language": "null or string"
+   },
+   "responses": {
+    "200": "application/json: array of FileOut"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/fulltext": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required",
+    "query limit": "integer",
+    "query offset": "integer",
+    "query q": "string, required"
+   },
+   "responses": {
+    "200": "application/json: PaginatedResponse"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/graph/{fq_name}": {
+   "body": "",
+   "parameters": {
+    "path fq_name": "string, required",
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: GraphNeighborhood"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/health-score": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required",
+    "query recompute": "boolean"
+   },
+   "responses": {
+    "200": "application/json: HealthScoreOut"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/health/diff/{prev_snapshot_id}": {
+   "body": "",
+   "parameters": {
+    "path prev_snapshot_id": "string, required",
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: HealthDiffOut"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/health/findings": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required",
+    "query file_path": "null or string",
+    "query limit": "integer",
+    "query severity": "null or string"
+   },
+   "responses": {
+    "200": "application/json: FindingsListOut"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/health/rules": {
+   "body": "",
+   "parameters": {},
+   "responses": {
+    "200": "application/json: any"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/hotspots": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required",
+    "query limit": "integer"
+   },
+   "responses": {
+    "200": "application/json: HotspotsReport"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/overview": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: AnalysisOverview"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/portable": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required"
+   },
+   "responses": {
+    "200": "application/gzip: any"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/reviews": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: array of ReviewReportOut"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/search": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required",
+    "query entity_type": "null or string",
+    "query limit": "integer",
+    "query offset": "integer",
+    "query q": "string, required"
+   },
+   "responses": {
+    "200": "application/json: PaginatedResponse"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/summaries": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required",
+    "query limit": "integer",
+    "query offset": "integer",
+    "query scope_id": "null or string",
+    "query scope_type": "null or string"
+   },
+   "responses": {
+    "200": "application/json: PaginatedResponse"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/summaries/{scope_type}/{scope_id}": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path scope_id": "string, required",
+    "path scope_type": "string, required",
+    "path snapshot_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: SummaryOut"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/symbols": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required",
+    "query file_path": "null or string",
+    "query kind": "null or string",
+    "query limit": "integer",
+    "query offset": "integer"
+   },
+   "responses": {
+    "200": "application/json: PaginatedResponse"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/symbols/{fq_name}": {
+   "body": "",
+   "parameters": {
+    "path fq_name": "string, required",
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: SymbolOut"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/symbols/{fq_name}/callers": {
+   "body": "",
+   "parameters": {
+    "path fq_name": "string, required",
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: CallersResponse"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/symbols/{fq_name}/notes": {
+   "body": "",
+   "parameters": {
+    "path fq_name": "string, required",
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: array of SymbolNoteOut"
+   }
+  },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/tags": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: array of TagOut"
+   }
+  },
+  "GET /repos/{repo_id}/status": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: RepoStatus"
+   }
+  },
+  "GET /settings": {
+   "body": "",
+   "parameters": {},
+   "responses": {
+    "200": "application/json: any"
+   }
+  },
+  "GET /teams": {
+   "body": "",
+   "parameters": {},
+   "responses": {
+    "200": "application/json: array of TeamOut"
+   }
+  },
+  "GET /teams/{team_id}": {
+   "body": "",
+   "parameters": {
+    "path team_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: TeamOut"
+   }
+  },
+  "GET /teams/{team_id}/members": {
+   "body": "",
+   "parameters": {
+    "path team_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: array of TeamMemberOut"
+   }
+  },
+  "GET /teams/{team_id}/repos": {
+   "body": "",
+   "parameters": {
+    "path team_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: array of TeamRepoAccessOut"
+   }
+  },
+  "GET /version": {
+   "body": "",
+   "parameters": {},
+   "responses": {
+    "200": "application/json: any"
+   }
+  },
+  "PATCH /admin/llm-providers/{provider_id}": {
+   "body": "application/json: LLMProviderUpdate",
+   "parameters": {
+    "path provider_id": "string, required",
+    "query validate_key": "boolean"
+   },
+   "responses": {
+    "200": "application/json: any"
+   }
+  },
+  "PATCH /repos/{repo_id}": {
+   "body": "application/json: RepoUpdate",
+   "parameters": {
+    "path repo_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: RepoOut"
+   }
+  },
+  "PATCH /repos/{repo_id}/quality-gates/{gate_id}": {
+   "body": "application/json: GateUpdate",
+   "parameters": {
+    "path gate_id": "integer, required",
+    "path repo_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: GateOut"
+   }
+  },
+  "PATCH /repos/{repo_id}/snapshots/{snapshot_id}/symbols/{fq_name}/notes": {
+   "body": "application/json: SymbolNoteCreate",
+   "parameters": {
+    "path fq_name": "string, required",
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: SymbolNoteOut"
+   }
+  },
+  "PATCH /settings": {
+   "body": "application/json: object",
+   "parameters": {},
+   "responses": {
+    "200": "application/json: any"
+   }
+  },
+  "PATCH /teams/{team_id}": {
+   "body": "application/json: TeamUpdate",
+   "parameters": {
+    "path team_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: TeamOut"
+   }
+  },
+  "POST /admin/llm-providers": {
+   "body": "application/json: LLMProviderCreate",
+   "parameters": {},
+   "responses": {
+    "201": "application/json: any"
+   }
+  },
+  "POST /admin/llm-providers/chat": {
+   "body": "application/json: ChatRequest",
+   "parameters": {},
+   "responses": {
+    "200": "application/json: any"
+   }
+  },
+  "POST /admin/llm-providers/{provider_id}/set-default": {
+   "body": "",
+   "parameters": {
+    "path provider_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: any"
+   }
+  },
+  "POST /admin/llm-providers/{provider_id}/test": {
+   "body": "",
+   "parameters": {
+    "path provider_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: any"
+   }
+  },
+  "POST /admin/plans": {
+   "body": "application/json: PlanCreate",
+   "parameters": {},
+   "responses": {
+    "201": "application/json: PlanOut"
+   }
+  },
+  "POST /auth/api-keys": {
+   "body": "",
+   "parameters": {
+    "query expires_in_days": "integer or null",
+    "query name": "string, required",
+    "query scopes": "string"
+   },
+   "responses": {
+    "201": "application/json: any"
+   }
+  },
+  "POST /auth/login": {
+   "body": "application/json: LoginRequest",
+   "parameters": {},
+   "responses": {
+    "200": "application/json: any"
+   }
+  },
+  "POST /auth/logout": {
+   "body": "",
+   "parameters": {},
+   "responses": {
+    "200": "application/json: any"
+   }
+  },
+  "POST /auth/signup": {
+   "body": "application/json: SignupRequest",
+   "parameters": {},
+   "responses": {
+    "200": "application/json: any"
+   }
+  },
+  "POST /repos": {
+   "body": "application/json: RepoCreate",
+   "parameters": {},
+   "responses": {
+    "201": "application/json: RepoOut"
+   }
+  },
+  "POST /repos/branches": {
+   "body": "application/json: BranchListRequest",
+   "parameters": {},
+   "responses": {
+    "200": "application/json: any"
+   }
+  },
+  "POST /repos/bulk-delete": {
+   "body": "application/json: BulkDeleteReposRequest",
+   "parameters": {},
+   "responses": {
+    "200": "application/json: BulkDeleteResult"
+   }
+  },
+  "POST /repos/{repo_id}/import": {
+   "body": "multipart/form-data: Body_import_portable_repos__repo_id__import_post",
+   "parameters": {
+    "path repo_id": "string, required"
+   },
+   "responses": {
+    "201": "application/json: ImportResponse"
+   }
+  },
+  "POST /repos/{repo_id}/ingest": {
+   "body": "application/json: IngestRequest or null",
+   "parameters": {
+    "path repo_id": "string, required"
+   },
+   "responses": {
+    "202": "application/json: IngestOut"
+   }
+  },
+  "POST /repos/{repo_id}/permissions": {
+   "body": "application/json: PermissionGrant",
+   "parameters": {
+    "path repo_id": "string, required"
+   },
+   "responses": {
+    "201": "application/json: PermissionOut"
+   }
+  },
+  "POST /repos/{repo_id}/quality-gates": {
+   "body": "application/json: GateCreate",
+   "parameters": {
+    "path repo_id": "string, required"
+   },
+   "responses": {
+    "201": "application/json: GateOut"
+   }
+  },
+  "POST /repos/{repo_id}/snapshots/bulk-delete": {
+   "body": "application/json: BulkDeleteSnapshotsRequest",
+   "parameters": {
+    "path repo_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: BulkDeleteResult"
+   }
+  },
+  "POST /repos/{repo_id}/snapshots/bulk-tag": {
+   "body": "application/json: BulkTagRequest",
+   "parameters": {
+    "path repo_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: BulkTagResult"
+   }
+  },
+  "POST /repos/{repo_id}/snapshots/{snapshot_id}/ask": {
+   "body": "application/json: AskRequest",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required",
+    "query model": "null or string",
+    "query provider_id": "null or string"
+   },
+   "responses": {
+    "200": "application/json: AskResponse"
+   }
+  },
+  "POST /repos/{repo_id}/snapshots/{snapshot_id}/classify": {
+   "body": "application/json: AskRequest",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: ClassifyResponse"
+   }
+  },
+  "POST /repos/{repo_id}/snapshots/{snapshot_id}/coverage": {
+   "body": "application/json: object",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required"
+   },
+   "responses": {
+    "201": "application/json: CoverageSummaryOut"
+   }
+  },
+  "POST /repos/{repo_id}/snapshots/{snapshot_id}/docs": {
+   "body": "application/json: GenerateDocsRequest or null",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required",
+    "query model": "null or string",
+    "query provider_id": "null or string"
+   },
+   "responses": {
+    "200": "application/json: GenerateDocsResponse"
+   }
+  },
+  "POST /repos/{repo_id}/snapshots/{snapshot_id}/docs/changelog": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required",
+    "query previous_snapshot_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: GeneratedDocOut"
+   }
+  },
+  "POST /repos/{repo_id}/snapshots/{snapshot_id}/evaluate": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: EvalReportOut"
+   }
+  },
+  "POST /repos/{repo_id}/snapshots/{snapshot_id}/evaluate-gate/{gate_id}": {
+   "body": "",
+   "parameters": {
+    "path gate_id": "integer, required",
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: GateEvaluationOut"
+   }
+  },
+  "POST /repos/{repo_id}/snapshots/{snapshot_id}/health": {
+   "body": "application/json: HealthCheckRequest or null",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: any"
+   }
+  },
+  "POST /repos/{repo_id}/snapshots/{snapshot_id}/health/findings": {
+   "body": "application/json: PersistFindingsRequest",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required"
+   },
+   "responses": {
+    "201": "application/json: PersistFindingsResult"
+   }
+  },
+  "POST /repos/{repo_id}/snapshots/{snapshot_id}/review": {
+   "body": "application/json: ReviewRequest",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required",
+    "query model": "null or string",
+    "query provider_id": "null or string"
+   },
+   "responses": {
+    "200": "application/json: ReviewReportOut"
+   }
+  },
+  "POST /repos/{repo_id}/snapshots/{snapshot_id}/tags": {
+   "body": "application/json: TagCreate",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required"
+   },
+   "responses": {
+    "201": "application/json: TagOut"
+   }
+  },
+  "POST /teams": {
+   "body": "application/json: TeamCreate",
+   "parameters": {},
+   "responses": {
+    "201": "application/json: TeamOut"
+   }
+  },
+  "POST /teams/{team_id}/members": {
+   "body": "application/json: AddMemberRequest",
+   "parameters": {
+    "path team_id": "string, required"
+   },
+   "responses": {
+    "201": "application/json: TeamMemberOut"
+   }
+  },
+  "POST /teams/{team_id}/repos": {
+   "body": "application/json: TeamRepoAccessRequest",
+   "parameters": {
+    "path team_id": "string, required"
+   },
+   "responses": {
+    "201": "application/json: TeamRepoAccessOut"
+   }
+  },
+  "POST /webhooks/github": {
+   "body": "",
+   "parameters": {
+    "header x-github-event": "null or string",
+    "header x-hub-signature-256": "null or string"
+   },
+   "responses": {
+    "200": "application/json: WebhookResponse"
+   }
+  },
+  "POST /webhooks/gitlab": {
+   "body": "",
+   "parameters": {
+    "header x-gitlab-event": "null or string",
+    "header x-gitlab-token": "null or string"
+   },
+   "responses": {
+    "200": "application/json: WebhookResponse"
+   }
+  },
+  "POST /webhooks/push": {
+   "body": "",
+   "parameters": {
+    "header x-webhook-token": "null or string"
+   },
+   "responses": {
+    "200": "application/json: WebhookResponse"
+   }
+  },
+  "PUT /admin/users/{user_id}/role": {
+   "body": "application/json: RoleUpdate",
+   "parameters": {
+    "path user_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: UserOut"
+   }
+  },
+  "PUT /admin/users/{user_id}/subscription": {
+   "body": "application/json: SubscriptionAssign",
+   "parameters": {
+    "path user_id": "string, required"
+   },
+   "responses": {
+    "200": "application/json: any"
+   }
+  }
+ },
+ "schemas": {
+  "AddMemberRequest": {
+   "role": "string",
+   "user_id": "string, required"
+  },
+  "AnalysisOverview": {
+   "entry_points": "array of EntryPointOut, required",
+   "hotspots": "array of MetricsOut, required",
+   "snapshot_id": "string, required",
+   "symbols_by_kind": "object, required",
+   "total_edges": "integer, required",
+   "total_modules": "integer, required",
+   "total_symbols": "integer, required"
+  },
+  "AskRequest": {
+   "question": "string, required",
+   "target_symbol": "null or string"
+  },
+  "AskResponse": {
+   "answer_text": "string, required",
+   "confidence": "string, required",
+   "error": "string",
+   "evidence": "array of EvidenceOut, required",
+   "question": "string, required",
+   "question_type": "string, required",
+   "rag_context": "object",
+   "related_symbols": "array of string, required",
+   "verification": "array of VerificationOut, required"
+  },
+  "AuditEventOut": {
+   "action": "string, required",
+   "id": "integer, required",
+   "ip_address": "string, required",
+   "metadata": "object, required",
+   "method": "string, required",
+   "path": "string, required",
+   "resource_id": "string, required",
+   "resource_type": "string, required",
+   "status_code": "integer, required",
+   "success": "boolean, required",
+   "timestamp": "string, required",
+   "user_email": "string, required",
+   "user_id": "null or string, required"
+  },
+  "AuditLogResponse": {
+   "events": "array of AuditEventOut, required",
+   "limit": "integer, required",
+   "offset": "integer, required",
+   "total": "integer, required"
+  },
+  "AuditStatsOut": {
+   "actions": "object, required",
+   "recent_failures": "integer, required",
+   "total_events": "integer, required",
+   "unique_users": "integer, required"
+  },
+  "BranchListRequest": {
+   "token": "string",
+   "url": "string, required"
+  },
+  "BulkDeleteReposRequest": {
+   "repo_ids": "array of string, required"
+  },
+  "BulkDeleteResult": {
+   "deleted": "integer, required",
+   "failed": "array of string, required"
+  },
+  "BulkDeleteSnapshotsRequest": {
+   "snapshot_ids": "array of string, required"
+  },
+  "BulkTagRequest": {
+   "snapshot_ids": "array of string, required",
+   "tag": "string, required"
+  },
+  "BulkTagResult": {
+   "skipped": "integer, required",
+   "tagged": "integer, required"
+  },
+  "CallCycleOut": {
+   "cycle_path": "array of string, required",
+   "files": "array of string, required",
+   "members": "array of string, required",
+   "size": "integer, required"
+  },
+  "CallCycleReportOut": {
+   "cycles": "array of CallCycleOut, required",
+   "direct_recursion_count": "integer, required",
+   "direct_recursions": "array of string, required",
+   "largest_cycle_size": "integer, required",
+   "mutual_recursion_count": "integer, required",
+   "snapshot_id": "string, required",
+   "total_cycles": "integer, required"
+  },
+  "CallerOut": {
+   "file_path": "string, required",
+   "fq_name": "string, required",
+   "kind": "string, required",
+   "name": "string, required",
+   "start_line": "integer, required"
+  },
+  "CallersResponse": {
+   "callers": "array of CallerOut, required",
+   "target_fq_name": "string, required",
+   "total": "integer, required"
+  },
+  "CategoryScoreOut": {
+   "category": "string, required",
+   "details": "string, required",
+   "score": "number, required",
+   "weight": "integer, required",
+   "weighted_score": "number, required"
+  },
+  "ChangedSymbolOut": {
+   "change_type": "string",
+   "end_line": "integer, required",
+   "file_path": "string, required",
+   "fq_name": "string, required",
+   "kind": "string, required",
+   "lines_changed": "integer",
+   "start_line": "integer, required"
+  },
+  "ChatRequest": {
+   "message": "string, required",
+   "model": "null or string",
+   "provider_id": "null or string",
+   "system_prompt": "string"
+  },
+  "ClassifyResponse": {
+   "question": "string, required",
+   "question_type": "string, required",
+   "target_symbol": "string, required"
+  },
+  "CloneGroupOut": {
+   "count": "integer, required",
+   "fingerprint": "string, required",
+   "members": "array of CloneMemberOut, required"
+  },
+  "CloneMemberOut": {
+   "end_line": "integer, required",
+   "file_path": "string, required",
+   "fq_name": "string, required",
+   "lines": "integer, required",
+   "name": "string, required",
+   "start_line": "integer, required"
+  },
+  "ClonesResponse": {
+   "exact_clone_groups": "array of CloneGroupOut, required",
+   "near_clone_pairs": "array of NearClonePairOut, required",
+   "snapshot_id": "string, required",
+   "total_exact_clones": "integer, required",
+   "total_functions_analyzed": "integer, required",
+   "total_near_clones": "integer, required"
+  },
+  "ComplexityItem": {
+   "cognitive_complexity": "integer, required",
+   "cyclomatic_complexity": "integer, required",
+   "end_line": "integer, required",
+   "file_path": "string, required",
+   "fq_name": "string, required",
+   "kind": "string, required",
+   "lines": "integer, required",
+   "name": "string, required",
+   "start_line": "integer, required"
+  },
+  "ComplexityMetrics": {
+   "avg_cognitive": "number, required",
+   "avg_cyclomatic": "number, required",
+   "high_cognitive_count": "integer, required",
+   "high_cyclomatic_count": "integer, required",
+   "items": "array of ComplexityItem, required",
+   "max_cognitive": "ComplexityItem or null, required",
+   "max_cyclomatic": "ComplexityItem or null, required",
+   "snapshot_id": "string, required",
+   "total_functions": "integer, required"
+  },
+  "ContributorStats": {
+   "author": "string, required",
+   "commit_count": "integer, required",
+   "file_count": "integer, required",
+   "function_count": "integer, required",
+   "line_count": "integer, required",
+   "modules": "array of string, required",
+   "symbol_count": "integer, required"
+  },
+  "ContributorsReport": {
+   "contributors": "array of ContributorStats, required",
+   "snapshot_id": "string, required",
+   "total_authors": "integer, required",
+   "total_commits": "integer, required",
+   "total_lines": "integer, required"
+  },
+  "CouplingResponse": {
+   "avg_cohesion": "number, required",
+   "avg_distance": "number, required",
+   "avg_instability": "number, required",
+   "dependency_cycles": "array of array of string, required",
+   "modules": "array of ModuleMetricsOut, required",
+   "snapshot_id": "string, required",
+   "total_modules": "integer, required"
+  },
+  "CoverageReportOut": {
+   "branch_percent": "number, required",
+   "covered_branches": "integer, required",
+   "covered_lines": "integer, required",
+   "file_count": "integer, required",
+   "files": "array of FileCoverageOut",
+   "grade": "string, required",
+   "missing_lines": "integer, required",
+   "num_branches": "integer, required",
+   "num_statements": "integer, required",
+   "overall_percent": "number, required",
+   "snapshot_id": "string, required",
+   "uploaded_at": "string, required"
+  },
+  "CoverageSummaryOut": {
+   "branch_percent": "number, required",
+   "covered_lines": "integer, required",
+   "file_count": "integer, required",
+   "grade": "string, required",
+   "missing_lines": "integer, required",
+   "overall_percent": "number, required",
+   "snapshot_id": "string, required",
+   "uploaded_at": "string, required"
+  },
+  "DeadCodeResponse": {
+   "dead_imports": "array of DeadImportOut, required",
+   "entry_point_count": "integer, required",
+   "reachable_count": "integer, required",
+   "snapshot_id": "string, required",
+   "total_symbols": "integer, required",
+   "unreachable_classes": "array of DeadSymbolOut, required",
+   "unreachable_count": "integer, required",
+   "unreachable_functions": "array of DeadSymbolOut, required",
+   "unreachable_modules": "array of DeadModuleOut, required"
+  },
+  "DeadImportOut": {
+   "line": "integer, required",
+   "source_file": "string, required",
+   "target": "string, required"
+  },
+  "DeadModuleOut": {
+   "file_count": "integer, required",
+   "files": "array of string, required",
+   "module": "string, required",
+   "symbol_count": "integer, required"
+  },
+  "DeadSymbolOut": {
+   "end_line": "integer, required",
+   "file_path": "string, required",
+   "fq_name": "string, required",
+   "kind": "string, required",
+   "name": "string, required",
+   "start_line": "integer, required"
+  },
+  "DependencyOut": {
+   "ecosystem": "string, required",
+   "file_path": "string, required",
+   "id": "integer, required",
+   "is_dev": "boolean, required",
+   "is_pinned": "boolean, required",
+   "name": "string, required",
+   "version": "string, required"
+  },
+  "DependencyReport": {
+   "ecosystems": "array of EcosystemSummary, required",
+   "items": "array of DependencyOut, required",
+   "snapshot_id": "string, required",
+   "total": "integer, required"
+  },
+  "DiagramResponse": {
+   "diagram_type": "string, required",
+   "edge_count": "integer, required",
+   "mermaid": "string, required",
+   "node_count": "integer, required",
+   "snapshot_id": "string, required"
+  },
+  "EcosystemSummary": {
+   "dev": "integer, required",
+   "ecosystem": "string, required",
+   "pinned": "integer, required",
+   "production": "integer, required",
+   "total": "integer, required",
+   "unpinned": "integer, required"
+  },
+  "EntryPointOut": {
+   "file_path": "string, required",
+   "kind": "string, required",
+   "line": "integer, required",
+   "route": "string",
+   "symbol_fq_name": "string, required"
+  },
+  "EvalCheckOut": {
+   "category": "string, required",
+   "details": "object",
+   "message": "string, required",
+   "name": "string, required",
+   "passed": "boolean, required",
+   "score": "number, required",
+   "severity": "string, required"
+  },
+  "EvalReportOut": {
+   "checks": "array of EvalCheckOut, required",
+   "id": "integer or null",
+   "overall_score": "number, required",
+   "overall_severity": "string, required",
+   "scope": "string, required",
+   "snapshot_id": "string, required",
+   "summary": "string, required"
+  },
+  "EvidenceOut": {
+   "end_line": "integer",
+   "file_path": "string, required",
+   "relevance": "string",
+   "snippet": "string",
+   "start_line": "integer",
+   "symbol_fq_name": "string"
+  },
+  "ExportResponse": {
+   "docs": "array of object, required",
+   "edges": "array of object, required",
+   "metadata": "object, required",
+   "snapshot_id": "string, required",
+   "summaries": "array of object, required",
+   "symbols": "array of object, required"
+  },
+  "FileCoverageOut": {
+   "branch_percent": "number, required",
+   "covered_lines": "integer, required",
+   "missing_line_numbers": "array of integer",
+   "missing_lines": "integer, required",
+   "num_statements": "integer, required",
+   "path": "string, required",
+   "percent": "number, required"
+  },
+  "FileOut": {
+   "hash": "string, required",
+   "id": "integer, required",
+   "language": "null or string, required",
+   "path": "string, required",
+   "size_bytes": "integer, required"
+  },
+  "FindingOut": {
+   "file_path": "string, required",
+   "fingerprint": "string, required",
+   "line": "integer, required",
+   "message": "string, required",
+   "rule_id": "string, required",
+   "severity": "string, required",
+   "symbol_fq_name": "string, required"
+  },
+  "FindingsListOut": {
+   "findings": "array of FindingOut, required",
+   "snapshot_id": "string, required",
+   "total": "integer, required"
+  },
+  "GateCheckOut": {
+   "actual": "any, required",
+   "check": "string, required",
+   "description": "string, required",
+   "expected": "any, required",
+   "passed": "boolean, required"
+  },
+  "GateConfigSchemaOut": {
+   "available_checks": "object, required"
+  },
+  "GateCreate": {
+   "config": "object",
+   "is_active": "boolean",
+   "name": "string, required"
+  },
+  "GateEvaluationOut": {
+   "checks": "array of GateCheckOut, required",
+   "failed_checks": "integer, required",
+   "gate_id": "integer, required",
+   "gate_name": "string, required",
+   "passed_checks": "integer, required",
+   "snapshot_id": "string, required",
+   "status": "string, required",
+   "summary": "string, required",
+   "total_checks": "integer, required"
+  },
+  "GateOut": {
+   "config": "object, required",
+   "created_at": "string, required",
+   "id": "integer, required",
+   "is_active": "boolean, required",
+   "name": "string, required",
+   "repo_id": "string, required",
+   "updated_at": "string, required"
+  },
+  "GateUpdate": {
+   "config": "null or object",
+   "is_active": "boolean or null",
+   "name": "null or string"
+  },
+  "GenerateDocsRequest": {
+   "doc_type": "null or string",
+   "scope_id": "string"
+  },
+  "GenerateDocsResponse": {
+   "documents": "array of GeneratedDocOut, required",
+   "snapshot_id": "string, required",
+   "total": "integer, required"
+  },
+  "GeneratedDocOut": {
+   "doc_type": "string, required",
+   "id": "integer or null",
+   "llm_narrative": "string",
+   "markdown": "string, required",
+   "scope_id": "string",
+   "title": "string, required"
+  },
+  "GraphNeighborhood": {
+   "callees": "array of SymbolOut, required",
+   "callers": "array of SymbolOut, required",
+   "children": "array of SymbolOut, required",
+   "symbol": "SymbolOut, required"
+  },
+  "HealthCheckRequest": {
+   "categories": "array of string",
+   "disabled_rules": "array of string",
+   "max_children": "integer",
+   "max_class_lines": "integer",
+   "max_fan_in": "integer",
+   "max_fan_out": "integer",
+   "max_god_class_methods": "integer",
+   "max_inheritance_depth": "integer",
+   "max_method_lines": "integer",
+   "max_parameters": "integer",
+   "use_llm": "boolean"
+  },
+  "HealthDiffOut": {
+   "added": "array of FindingOut, required",
+   "fixed": "array of FindingOut, required",
+   "new_snapshot_id": "string, required",
+   "new_total": "integer, required",
+   "prev_snapshot_id": "string, required",
+   "prev_total": "integer, required",
+   "summary": "string, required",
+   "unchanged_count": "integer, required"
+  },
+  "HealthHistoryItem": {
+   "computed_at": "string, required",
+   "grade": "string, required",
+   "overall": "number, required",
+   "snapshot_id": "string, required",
+   "total_findings": "integer, required"
+  },
+  "HealthScoreOut": {
+   "categories": "array of CategoryScoreOut, required",
+   "computed_at": "string, required",
+   "error_count": "integer, required",
+   "grade": "string, required",
+   "overall": "number, required",
+   "snapshot_id": "string, required",
+   "total_findings": "integer, required",
+   "warning_count": "integer, required"
+  },
+  "HealthTrendPoint": {
+   "check_count": "integer, required",
+   "commit_sha": "null or string",
+   "created_at": "string, required",
+   "overall_score": "number, required",
+   "overall_severity": "string, required",
+   "passed_count": "integer, required",
+   "snapshot_id": "string, required"
+  },
+  "HealthTrendResponse": {
+   "data_points": "array of HealthTrendPoint, required",
+   "latest_score": "null or number",
+   "repo_id": "string, required",
+   "score_change": "null or number",
+   "trend": "string, required"
+  },
+  "HotspotItem": {
+   "author_count": "integer, required",
+   "cognitive_complexity": "integer, required",
+   "commit_count": "integer, required",
+   "cyclomatic_complexity": "integer, required",
+   "end_line": "integer, required",
+   "file_path": "string, required",
+   "fq_name": "string, required",
+   "last_author": "string, required",
+   "name": "string, required",
+   "risk_score": "number, required",
+   "start_line": "integer, required"
+  },
+  "HotspotsReport": {
+   "items": "array of HotspotItem, required",
+   "snapshot_id": "string, required",
+   "total": "integer, required"
+  },
+  "ImpactedSymbolOut": {
+   "distance": "integer",
+   "end_line": "integer, required",
+   "file_path": "string, required",
+   "fq_name": "string, required",
+   "kind": "string, required",
+   "start_line": "integer, required"
+  },
+  "ImportResponse": {
+   "docs_imported": "integer, required",
+   "edges_imported": "integer, required",
+   "evaluations_imported": "integer, required",
+   "files_imported": "integer, required",
+   "message": "string, required",
+   "repo_id": "string, required",
+   "snapshot_id": "string, required",
+   "summaries_imported": "integer, required",
+   "symbols_imported": "integer, required"
+  },
+  "IngestOut": {
+   "snapshot_id": "string, required",
+   "status": "SnapshotStatus, required"
+  },
+  "IngestRequest": {
+   "commit_sha": "null or string"
+  },
+  "LLMProviderCreate": {
+   "api_key": "string",
+   "base_url": "string, required",
+   "default_model": "string",
+   "is_active": "boolean",
+   "max_tokens": "integer",
+   "name": "string, required",
+   "rate_limit_rpm": "integer",
+   "skip_tls_verify": "boolean",
+   "temperature": "number",
+   "timeout": "integer"
+  },
+  "LLMProviderUpdate": {
+   "api_key": "null or string",
+   "base_url": "null or string",
+   "default_model": "null or string",
+   "is_active": "boolean or null",
+   "max_tokens": "integer or null",
+   "name": "null or string",
+   "rate_limit_rpm": "integer or null",
+   "skip_tls_verify": "boolean or null",
+   "temperature": "null or number",
+   "timeout": "integer or null"
+  },
+  "LoginRequest": {
+   "email": "string, required",
+   "password": "string, required"
+  },
+  "MetricsOut": {
+   "child_count": "integer, required",
+   "fan_in": "integer, required",
+   "fan_out": "integer, required",
+   "fq_name": "string, required",
+   "is_public": "boolean, required",
+   "is_static": "boolean, required",
+   "kind": "string, required",
+   "lines_of_code": "integer, required"
+  },
+  "ModuleMetricsOut": {
+   "abstract_count": "integer, required",
+   "abstractness": "number, required",
+   "afferent_coupling": "integer, required",
+   "class_count": "integer, required",
+   "cohesion": "number, required",
+   "depended_by": "array of string, required",
+   "depends_on": "array of string, required",
+   "distance": "number, required",
+   "efferent_coupling": "integer, required",
+   "file_count": "integer, required",
+   "instability": "number, required",
+   "inter_edges": "integer, required",
+   "intra_edges": "integer, required",
+   "method_count": "integer, required",
+   "name": "string, required",
+   "symbol_count": "integer, required"
+  },
+  "NearClonePairOut": {
+   "a": "CloneMemberOut, required",
+   "b": "CloneMemberOut, required",
+   "similarity": "number, required"
+  },
+  "OlderThanResult": {
+   "deleted_count": "integer, required",
+   "remaining_count": "integer, required"
+  },
+  "PaginatedResponse": {
+   "has_more": "boolean, required",
+   "items": "array of any, required",
+   "limit": "integer, required",
+   "offset": "integer, required",
+   "total": "integer, required"
+  },
+  "PermissionGrant": {
+   "level": "string",
+   "user_id": "string, required"
+  },
+  "PermissionOut": {
+   "granted_at": "string, required",
+   "granted_by": "null or string, required",
+   "id": "integer, required",
+   "level": "string, required",
+   "repo_id": "string, required",
+   "user_id": "string, required"
+  },
+  "PersistFindingsRequest": {
+   "findings": "array of object, required"
+  },
+  "PersistFindingsResult": {
+   "persisted": "integer, required",
+   "snapshot_id": "string, required"
+  },
+  "PlanCreate": {
+   "description": "string",
+   "limits": "object, required",
+   "name": "string, required"
+  },
+  "PlanOut": {
+   "description": "string, required",
+   "id": "string, required",
+   "is_active": "boolean, required",
+   "limits": "string, required",
+   "name": "string, required"
+  },
+  "RepoCreate": {
+   "default_branch": "string",
+   "git_provider": "string",
+   "git_token": "string",
+   "name": "string, required",
+   "url": "string, required"
+  },
+  "RepoOut": {
+   "created_at": "string, required",
+   "default_branch": "string, required",
+   "id": "string, required",
+   "last_indexed_at": "null or string",
+   "name": "string, required",
+   "url": "string, required"
+  },
+  "RepoStatus": {
+   "name": "string, required",
+   "repo_id": "string, required",
+   "snapshots": "array of SnapshotOut, required"
+  },
+  "RepoUpdate": {
+   "default_branch": "null or string",
+   "git_token": "null or string",
+   "name": "null or string"
+  },
+  "ReviewFindingOut": {
+   "category": "string, required",
+   "description": "string, required",
+   "evidence": "string",
+   "file_path": "string, required",
+   "line": "integer",
+   "severity": "string, required",
+   "suggestion": "string",
+   "symbol_fq_name": "string",
+   "title": "string, required"
+  },
+  "ReviewReportOut": {
+   "changed_symbols": "array of ChangedSymbolOut, required",
+   "diff_summary": "string, required",
+   "files_changed": "array of string, required",
+   "findings": "array of ReviewFindingOut, required",
+   "id": "integer or null",
+   "impacted_symbols": "array of ImpactedSymbolOut, required",
+   "llm_summary": "string",
+   "risk_level": "string, required",
+   "risk_score": "integer, required",
+   "snapshot_id": "string, required"
+  },
+  "ReviewRequest": {
+   "diff": "string, required",
+   "max_hops": "integer"
+  },
+  "RoleUpdate": {
+   "role": "string, required"
+  },
+  "SignupRequest": {
+   "email": "string, required",
+   "name": "string",
+   "password": "string, required"
+  },
+  "SnapshotDetail": {
+   "commit_sha": "null or string, required",
+   "created_at": "string, required",
+   "file_count": "integer, required",
+   "files": "array of FileOut, required",
+   "id": "string, required",
+   "progress_message": "string",
+   "progress_percent": "integer",
+   "repo_id": "string, required",
+   "status": "SnapshotStatus, required"
+  },
+  "SnapshotDiffResponse": {
+   "added": "array of SymbolDiff, required",
+   "base_snapshot_id": "string, required",
+   "head_snapshot_id": "string, required",
+   "modified": "array of SymbolDiff, required",
+   "removed": "array of SymbolDiff, required",
+   "summary": "object, required"
+  },
+  "SnapshotOut": {
+   "commit_sha": "null or string, required",
+   "created_at": "string, required",
+   "error_message": "null or string",
+   "file_count": "integer, required",
+   "id": "string, required",
+   "progress_message": "string",
+   "progress_percent": "integer",
+   "repo_id": "string, required",
+   "status": "SnapshotStatus, required"
+  },
+  "SnapshotStatus": {
+   "one of": "completed, failed, pending, running"
+  },
+  "SnapshotWithTagsOut": {
+   "commit_sha": "string, required",
+   "created_at": "string, required",
+   "file_count": "integer, required",
+   "id": "string, required",
+   "repo_id": "string, required",
+   "status": "string, required",
+   "tags": "array of string, required"
+  },
+  "SubscriptionAssign": {
+   "expires_at": "null or string",
+   "plan_id": "string, required"
+  },
+  "SummaryOut": {
+   "created_at": "string, required",
+   "id": "integer, required",
+   "scope_id": "string, required",
+   "scope_type": "string, required",
+   "snapshot_id": "string, required",
+   "summary": "object, required"
+  },
+  "SymbolDiff": {
+   "change": "string, required",
+   "file_path": "string, required",
+   "fq_name": "string, required",
+   "kind": "string, required"
+  },
+  "SymbolNoteCreate": {
+   "author": "string",
+   "note": "string, required"
+  },
+  "SymbolNoteOut": {
+   "author": "string, required",
+   "created_at": "string, required",
+   "id": "integer, required",
+   "note": "string, required",
+   "snapshot_id": "string, required",
+   "symbol_fq_name": "string, required",
+   "updated_at": "string, required"
+  },
+  "SymbolOut": {
+   "end_line": "integer, required",
+   "file_path": "string, required",
+   "fq_name": "string, required",
+   "id": "integer, required",
+   "kind": "string, required",
+   "modifiers": "string",
+   "name": "string, required",
+   "namespace": "string",
+   "parent_fq_name": "null or string",
+   "return_type": "string",
+   "signature": "string",
+   "source_code": "string",
+   "start_line": "integer, required"
+  },
+  "SystemInfo": {
+   "auth_enabled": "boolean, required",
+   "demo_mode": "boolean",
+   "edition": "string, required",
+   "parsers": "integer, required",
+   "python_version": "string",
+   "rate_limit_enabled": "boolean",
+   "repos": "integer, required",
+   "superadmin_email": "string",
+   "users": "integer, required",
+   "version": "string, required"
+  },
+  "TagCreate": {
+   "tag": "string, required"
+  },
+  "TagOut": {
+   "created_at": "string, required",
+   "created_by": "null or string, required",
+   "id": "integer, required",
+   "snapshot_id": "string, required",
+   "tag": "string, required"
+  },
+  "TagStatsOut": {
+   "count": "integer, required",
+   "tag": "string, required"
+  },
+  "TeamCreate": {
+   "description": "string",
+   "name": "string, required"
+  },
+  "TeamMemberOut": {
+   "joined_at": "string, required",
+   "role": "string, required",
+   "user_id": "string, required"
+  },
+  "TeamOut": {
+   "created_at": "string, required",
+   "created_by": "string, required",
+   "description": "string, required",
+   "id": "string, required",
+   "member_count": "integer",
+   "name": "string, required"
+  },
+  "TeamRepoAccessOut": {
+   "granted_at": "string, required",
+   "granted_by": "null or string, required",
+   "id": "integer, required",
+   "level": "string, required",
+   "repo_id": "string, required",
+   "team_id": "string, required"
+  },
+  "TeamRepoAccessRequest": {
+   "level": "string",
+   "repo_id": "string, required"
+  },
+  "TeamUpdate": {
+   "description": "null or string",
+   "name": "null or string"
+  },
+  "UsageOut": {
+   "action": "string, required",
+   "created_at": "string, required",
+   "tokens_used": "integer, required",
+   "user_id": "string, required"
+  },
+  "UserOut": {
+   "auth_provider": "string",
+   "created_at": "string, required",
+   "email": "string, required",
+   "github_login": "string, required",
+   "id": "string, required",
+   "name": "string, required",
+   "role": "string, required"
+  },
+  "VerificationOut": {
+   "description": "string, required",
+   "how_to_verify": "string"
+  },
+  "WebhookResponse": {
+   "accepted": "boolean, required",
+   "message": "string, required",
+   "snapshot_id": "null or string"
+  }
+ }
+}
