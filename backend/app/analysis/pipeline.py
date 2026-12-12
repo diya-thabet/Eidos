@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import logging
 import os
-from concurrent.futures import ProcessPoolExecutor, as_completed
+from concurrent.futures import BrokenExecutor, ProcessPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any
 
@@ -27,6 +27,10 @@ logger = logging.getLogger(__name__)
 
 # Number of parallel workers for parsing (default: CPU count, capped at 8)
 _MAX_WORKERS = min(int(os.environ.get("EIDOS_PARSE_WORKERS", "0")) or os.cpu_count() or 4, 8)
+
+
+class ParsingFailed(RuntimeError):
+    """Parsing could not finish, so there is no result to trust."""
 
 
 def _parse_single_file(repo_dir_str: str, file_path: str, language: str) -> FileAnalysis | None:
@@ -278,6 +282,12 @@ def _parse_parallel(repo_dir: Path, file_records: list[dict[str, Any]]) -> list[
                 result = future.result()
                 if result is not None:
                     analyses.append(result)
+            except BrokenExecutor as error:
+                # The pool is dead: every remaining file would be missing from the result.
+                raise ParsingFailed(
+                    "Parsing stopped because a worker process stopped unexpectedly, "
+                    "often for lack of memory. The analysis was not completed."
+                ) from error
             except Exception:
                 logger.exception("Parallel parse failed for %s", file_path)
 
