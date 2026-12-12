@@ -46,6 +46,9 @@ pytest --cov=app --cov-report=json:coverage.json   # upload to the coverage endp
 A pull request that only changes documentation skips the code checks; the documentation link check, the
 generated-page test and the security job still run. Pushes to `main` always run everything.
 
+Tests marked `downloads` clone real projects from GitHub. On a pull request CI runs them only when the analysis
+code, its dependencies or the pipeline change. Skip them locally with `pytest -m "not downloads"`.
+
 CI runs the tests in parallel. Locally, `pytest -n 4` does the same and uses more memory.
 
 The merge guard requires both. Versions are pinned in `backend/constraints.txt`; to match CI, install with

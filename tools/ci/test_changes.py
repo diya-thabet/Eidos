@@ -26,3 +26,24 @@ class NeedsCodeChecksTests(unittest.TestCase):
 
     def test_an_empty_list_runs_them(self) -> None:
         self.assertTrue(changes.needs_code_checks([]))
+
+
+class NeedsDownloadTestsTests(unittest.TestCase):
+    def test_analysis_code_its_dependencies_and_the_pipeline_run_them(self) -> None:
+        for path in (
+            "backend/app/analysis/python_parser.py",
+            "backend/app/core/ingestion.py",
+            "backend/constraints.txt",
+            "backend/pyproject.toml",
+            "backend/tests/test_deep_languages.py",
+            ".github/workflows/ci.yml",
+            "tools/ci/changes.py",
+        ):
+            self.assertTrue(changes.needs_download_tests(["docs/a.md", path]), path)
+
+    def test_other_changes_skip_them(self) -> None:
+        paths = ["backend/app/api/repos.py", "backend/tests/test_search.py", "docs/README.md"]
+        self.assertFalse(changes.needs_download_tests(paths))
+
+    def test_an_empty_list_runs_them(self) -> None:
+        self.assertTrue(changes.needs_download_tests([]))

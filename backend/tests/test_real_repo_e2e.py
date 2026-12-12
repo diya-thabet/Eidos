@@ -66,6 +66,9 @@ from app.storage.models import (
 )
 from tests.conftest import create_tables, drop_tables, override_get_db, test_sessionmaker
 
+# Clones real projects from GitHub: see tools/ci/changes.py for when CI runs these.
+pytestmark = pytest.mark.downloads
+
 # ===========================================================================
 # Constants
 # ===========================================================================
