@@ -20,23 +20,32 @@ and questions about the code. FastAPI backend, Next.js frontend. Being brought u
 
 | ID | Date | Decision | Why |
 |---|---|---|---|
-| D1 | 2026-12-12 | `frontend/` (Next.js) is the product; `frontend-lite/` will be removed | typed, testable; it holds the worst files |
+| D1 | 2026-12-12 | `frontend/` (Next.js) is the product; `frontend-lite/` will be removed | typed, testable; it holds the worst files. Note: today it is a mock-up and `frontend-lite/` is the working one |
 | D2 | 2026-12-12 | Old flat docs are archived in `docs/archive/`, not rewritten | owner's choice |
 | D3 | 2026-12-12 | The backend moves to feature modules, one per pull request | [ADR 0001](../adr/0001-backend-feature-modules.md) |
 | D4 | 2026-12-12 | The agent merges when CI is green; sensitive paths need the owner's yes | owner's choice |
+| D5 | 2026-12-12 | Rebuild step by step into an engine plus adapters under `src/` | [ADR 0002](../adr/0002-engine-separate-from-server.md), [plan](../04-phases/redesign-plan.md) |
+| D6 | 2026-12-12 | Delete quotas, plans, metering, Redis, Qdrant; PostgreSQL only | owner's choice; nothing uses them |
+| D7 | 2026-12-12 | Known first for trusted documentation; product ideas approved | [positioning](../01-product/positioning.md) |
+| D8 | 2026-12-12 | Repository and plan stay public | owner's choice |
 
 ## 3. Mistakes (do not repeat)
 
 | Date | Mistake | Rule from now on |
 |---|---|---|
 | 2026-12-12 | Untracking files with `git rm --cached` deleted the local copies on the next branch update | copy local data aside before merging such a change |
+| 2026-12-12 | A new test passed here and failed twice in CI, which installed newer libraries | run new tests with CI's pinned versions before pushing |
 | 2026-12-12 | A guard broke the intended read-only support role; only the full suite showed it | run the whole suite before opening a security pull request |
 
 ## 4. Traps and environment notes
 
 - `pip list` on the owner's machine shows `eidos` installed from an old copy under OneDrive. Run tests from
   `backend/` here, or reinstall with `pip install -e ".[dev]"` from this folder.
-- CI installs the newest tool versions (nothing is pinned), so CI can fail where the local run passes.
+- CI installs the versions in `backend/constraints.txt`; an older local install can behave differently. To match:
+  `pip install -c constraints.txt -e ".[dev]"` in a virtual environment.
+- Run the merge guard from a checkout of `main` or of the pull request's branch: it reads its required checks
+  from the working folder.
+- The owner wants ideas proposed with an explanation, then decides.
 - Some files are not UTF-8 (`backend/.env.example`, archived docs). Edit them byte-safely.
 - Embeddings use an in-memory store by default, so they are lost on restart.
 - Changing `EIDOS_SECRET_KEY` makes stored tokens and LLM keys unreadable.
@@ -60,6 +69,14 @@ See [still wanted](../07-management/still_wanted_from_team.md).
 The order is in [the backlog](../07-management/backlog.md).
 
 ## 8. Session log (newest first)
+
+### 2026-12-12: detailed docs, redesign plan, formatting, CI gates
+
+- Done: docs filled and checked against code; redesign plan accepted (PR 5); backend formatted (PR 6); CI gates
+  and faster CI on `ci/quality-gates`, waiting for the owner's yes to merge.
+- Found: the Alembic migration does not run; the Next.js app is a mock-up; several parts are not connected.
+- Not done: phase 1 onward of the [plan](../04-phases/redesign-plan.md). Licence not chosen.
+- Next: phase 0 leftovers (API contract snapshot), then the move to `src/`.
 
 ### 2026-12-12: hygiene, access control, docs
 
