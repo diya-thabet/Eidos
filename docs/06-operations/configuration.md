@@ -9,7 +9,7 @@ last_updated: 2026-12-12
 
 # Configuration
 
-Settings come from environment variables starting `EIDOS_`, or `backend/.env`. All of them, with defaults:
+Settings come from environment variables starting `EIDOS_`, or `src/backend/.env`. All of them, with defaults:
 [settings reference](settings-reference.md).
 
 | Variable | Note |

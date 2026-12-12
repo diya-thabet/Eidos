@@ -21,8 +21,8 @@ By hand:
 kind create cluster --name eidos-dev
 docker build -t eidos-api:latest ./backend
 kind load docker-image eidos-api:latest --name eidos-dev
-kubectl apply -f k8s/namespace.yaml -f k8s/configmap.yaml -f k8s/secrets.yaml
-kubectl apply -f k8s/infrastructure.yaml -f k8s/api.yaml
+kubectl apply -f deploy/kubernetes/namespace.yaml -f deploy/kubernetes/configmap.yaml -f deploy/kubernetes/secrets.yaml
+kubectl apply -f deploy/kubernetes/infrastructure.yaml -f deploy/kubernetes/api.yaml
 kubectl -n eidos get pods -w
 ```
 

@@ -2,7 +2,7 @@
 Tests for local authentication (signup + login).
 
 Uses the shared conftest in-memory SQLite engine -- no PostgreSQL needed.
-Run with: pytest backend/tests/test_local_auth.py -v
+Run with: pytest src/backend/tests/test_local_auth.py -v
 """
 
 from __future__ import annotations

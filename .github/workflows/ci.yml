@@ -41,23 +41,23 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-          cache-dependency-path: backend/constraints.txt
+          cache-dependency-path: src/backend/constraints.txt
 
       - name: Install pinned dependencies
-        working-directory: backend
+        working-directory: src/backend
         run: pip install -c constraints.txt -e ".[dev]"
 
       - name: Lint and format
         if: steps.changes.outputs.code == 'true'
         run: |
-          cd backend
+          cd src/backend
           ruff check .
           ruff format --check .
-          ruff check ../tools
+          ruff check ../../tools
 
       - name: Type check
         if: steps.changes.outputs.code == 'true'
-        working-directory: backend
+        working-directory: src/backend
         run: mypy app
 
       - name: Repository tools and documentation links
@@ -67,7 +67,7 @@ jobs:
 
       - name: Tests with coverage
         if: steps.changes.outputs.code == 'true'
-        working-directory: backend
+        working-directory: src/backend
         # Tests that clone from GitHub run when analysis code or its setup changes, and on main.
         env:
           SELECT: ${{ steps.changes.outputs.downloads == 'true' && 'downloads or not downloads' || 'not downloads' }}
@@ -75,7 +75,7 @@ jobs:
 
       - name: Documentation pages match the code
         if: steps.changes.outputs.code == 'false'
-        working-directory: backend
+        working-directory: src/backend
         run: pytest -q tests/test_docs_reference.py
 
       - name: Upload coverage report
@@ -84,8 +84,8 @@ jobs:
         with:
           name: coverage-report
           path: |
-            backend/coverage.xml
-            backend/coverage.json
+            src/backend/coverage.xml
+            src/backend/coverage.json
           retention-days: 30
 
   security:
@@ -116,4 +116,4 @@ jobs:
       - name: Known vulnerabilities in pinned dependencies
         run: |
           pip install pip-audit==2.10.1
-          pip-audit --requirement backend/constraints.txt --no-deps --disable-pip
+          pip-audit --requirement src/backend/constraints.txt --no-deps --disable-pip

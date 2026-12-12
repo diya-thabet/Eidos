@@ -17,13 +17,13 @@ def _is_documentation(path: str) -> bool:
 
 # What the download tests exercise, or what could change how they run.
 _DOWNLOAD_TEST_TRIGGERS = (
-    "backend/app/analysis/",
-    "backend/app/core/ingestion.py",
-    "backend/constraints.txt",
-    "backend/pyproject.toml",
-    "backend/tests/test_deep_languages.py",
-    "backend/tests/test_multilang_e2e.py",
-    "backend/tests/test_real_repo_e2e.py",
+    "src/backend/app/analysis/",
+    "src/backend/app/core/ingestion.py",
+    "src/backend/constraints.txt",
+    "src/backend/pyproject.toml",
+    "src/backend/tests/test_deep_languages.py",
+    "src/backend/tests/test_multilang_e2e.py",
+    "src/backend/tests/test_real_repo_e2e.py",
     ".github/workflows/",
     "tools/ci/",
 )

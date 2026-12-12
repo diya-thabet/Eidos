@@ -1,7 +1,7 @@
 """Write the reference pages that must match the code exactly.
 
 Run from the repository root:  python tools/docs/gen_reference.py
-``backend/tests/test_docs_reference.py`` fails when a committed page is out of date.
+``src/backend/tests/test_docs_reference.py`` fails when a committed page is out of date.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "backend"))
+sys.path.insert(0, str(ROOT / "src" / "backend"))
 
 import fastapi.routing  # noqa: E402
 from fastapi.routing import APIRoute  # noqa: E402

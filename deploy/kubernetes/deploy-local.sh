@@ -53,7 +53,7 @@ fi
 # Step 2: Build Docker image
 # ---------------------------------------------------------------------------
 echo "[2/5] Building eidos-api Docker image..."
-docker build -t eidos-api:latest ./backend
+docker build -t eidos-api:latest ./src/backend
 
 if [ "$TOOL" = "kind" ]; then
     echo "  Loading image into kind cluster..."
@@ -67,11 +67,11 @@ fi
 # Step 3: Apply Kubernetes manifests
 # ---------------------------------------------------------------------------
 echo "[3/5] Applying Kubernetes manifests..."
-kubectl apply -f k8s/namespace.yaml
-kubectl apply -f k8s/configmap.yaml
-kubectl apply -f k8s/secrets.yaml
-kubectl apply -f k8s/infrastructure.yaml
-kubectl apply -f k8s/api.yaml
+kubectl apply -f deploy/kubernetes/namespace.yaml
+kubectl apply -f deploy/kubernetes/configmap.yaml
+kubectl apply -f deploy/kubernetes/secrets.yaml
+kubectl apply -f deploy/kubernetes/infrastructure.yaml
+kubectl apply -f deploy/kubernetes/api.yaml
 
 # ---------------------------------------------------------------------------
 # Step 4: Wait for pods

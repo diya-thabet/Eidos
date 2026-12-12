@@ -11,16 +11,16 @@ last_updated: 2026-12-12
 
 | Level | Where | Runs |
 |---|---|---|
-| Unit and API tests | `backend/tests` | CI, every pull request |
+| Unit and API tests | `src/backend/tests` | CI, every pull request |
 | Access control | `tests/test_access_control.py` | CI; calls every repository route without access |
 | Generated docs are current | `tests/test_docs_reference.py` | CI |
 | Merge guard | `tools/ci/test_merge_guard.py` | locally |
 | Frontend | none yet | |
 
-Line and branch coverage of `backend/app` was 91 % on 2026-12-12; CI requires 87 %. The full suite takes
+Line and branch coverage of `src/backend/app` was 91 % on 2026-12-12; CI requires 87 %. The full suite takes
 about ten minutes on the owner's machine and about five in CI.
 
-## Commands (from `backend/`)
+## Commands (from `src/backend/`)
 
 ```bash
 pytest
@@ -38,8 +38,8 @@ pytest --cov=app --cov-report=json:coverage.json   # upload to the coverage endp
 
 ## API contract
 
-`backend/api-contract.json` records every endpoint's parameters, bodies and response shapes. A test fails when they
-change. If the change is meant, run `python -m tests.api_contract` from `backend/` and commit the file.
+`src/backend/api-contract.json` records every endpoint's parameters, bodies and response shapes. A test fails when they
+change. If the change is meant, run `python -m tests.api_contract` from `src/backend/` and commit the file.
 
 ## Pipeline gates
 
@@ -56,7 +56,7 @@ code, its dependencies or the pipeline change. Skip them locally with `pytest -m
 
 CI runs the tests in parallel. Locally, `pytest -n 4` does the same and uses more memory.
 
-The merge guard requires both. Versions are pinned in `backend/constraints.txt`; to match CI, install with
+The merge guard requires both. Versions are pinned in `src/backend/constraints.txt`; to match CI, install with
 `pip install -c constraints.txt -e ".[dev]"`.
 
 ## For each new endpoint

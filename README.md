@@ -10,10 +10,10 @@ Analyzes any codebase across **8 languages**, auto-generates documentation with 
 
 ```bash
 # 1. Start infrastructure
-docker compose -f infra/docker-compose.yml up -d
+docker compose -f deploy/docker-compose.yml up -d
 
 # 2. Install backend
-cd backend
+cd src/backend
 pip install -e ".[dev]"
 
 # 3. Run API
@@ -170,7 +170,7 @@ pytest -v
 ## Project Structure
 
 ```
-backend/
+src/backend/
   app/
     api/
       repos.py           # Repo CRUD + snapshot endpoints + file list + callers + notes
@@ -293,17 +293,17 @@ backend/
   tests/                  # 2,119 tests (see docs/05-quality/testing.md)
   alembic/                # Database migrations
   Dockerfile              # Production container image
-infra/
+deploy/
   docker-compose.yml      # Postgres + Redis + Qdrant
-k8s/
-  namespace.yaml          # Kubernetes namespace
-  configmap.yaml          # Non-secret config
-  secrets.yaml            # API keys, passwords
-  infrastructure.yaml     # Postgres, Redis, Qdrant deployments
-  api.yaml                # Eidos API deployment
-  deploy-local.sh         # One-command deployment
+  kubernetes/
+    namespace.yaml        # Kubernetes namespace
+    configmap.yaml        # Non-secret config
+    secrets.yaml          # API keys, passwords
+    infrastructure.yaml   # Postgres, Redis, Qdrant deployments
+    api.yaml              # Eidos API deployment
+    deploy-local.sh       # One-command deployment
 docs/                     # docs/README.md is the map
-frontend/                 # Next.js frontend (in development)
+src/frontend/             # Next.js frontend (in development)
 ```
 
 ## Stats

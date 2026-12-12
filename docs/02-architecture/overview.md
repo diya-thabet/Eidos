@@ -13,16 +13,16 @@ last_updated: 2026-12-12
 
 | Part | Folder | Role |
 |---|---|---|
-| API | `backend/app/api` | HTTP routes; many also query the database themselves |
-| Sign-in and access | `backend/app/auth` | OAuth, passwords, tokens, API keys, repository access |
-| Analysis | `backend/app/analysis` | parsers, symbol graph, health rules, metrics |
-| Indexing and reasoning | `backend/app/indexing`, `backend/app/reasoning` | summaries, embeddings, questions |
-| Documentation and review | `backend/app/docgen`, `backend/app/reviews` | generated docs, pull request review |
-| Guardrails | `backend/app/guardrails` | checks on generated output |
-| Exports | `backend/app/exports` | CSV, SARIF, Markdown, software bill of materials |
-| Core | `backend/app/core` | settings, ingestion, tasks, middleware, audit |
-| Storage | `backend/app/storage` | one set of database models shared by everything |
-| Frontend | `frontend/` | Next.js application; its own notes are in `frontend/docs/` |
+| API | `src/backend/app/api` | HTTP routes; many also query the database themselves |
+| Sign-in and access | `src/backend/app/auth` | OAuth, passwords, tokens, API keys, repository access |
+| Analysis | `src/backend/app/analysis` | parsers, symbol graph, health rules, metrics |
+| Indexing and reasoning | `src/backend/app/indexing`, `src/backend/app/reasoning` | summaries, embeddings, questions |
+| Documentation and review | `src/backend/app/docgen`, `src/backend/app/reviews` | generated docs, pull request review |
+| Guardrails | `src/backend/app/guardrails` | checks on generated output |
+| Exports | `src/backend/app/exports` | CSV, SARIF, Markdown, software bill of materials |
+| Core | `src/backend/app/core` | settings, ingestion, tasks, middleware, audit |
+| Storage | `src/backend/app/storage` | one set of database models shared by everything |
+| Frontend | `src/frontend/` | Next.js application; its own notes are in `src/frontend/docs/` |
 
 ## Known weaknesses
 

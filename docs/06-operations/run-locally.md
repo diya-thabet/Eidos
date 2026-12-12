@@ -9,7 +9,7 @@ last_updated: 2026-12-12
 
 # Run locally
 
-Needs Python 3.11 or newer and Git. From `backend/`:
+Needs Python 3.11 or newer and Git. From `src/backend/`:
 
 ```bash
 python -m venv .venv
@@ -28,7 +28,7 @@ uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 
 ## Real mode
 
-In `backend/.env`:
+In `src/backend/.env`:
 
 ```env
 EIDOS_AUTH_ENABLED=true
@@ -39,7 +39,7 @@ EIDOS_SUPERADMIN_EMAIL=<your address>
 ```
 
 ```bash
-docker compose -f ../infra/docker-compose.yml up -d postgres
+docker compose -f ../../deploy/docker-compose.yml up -d postgres
 uvicorn app.main:app --port 8000
 ```
 
@@ -51,5 +51,5 @@ Create the superadmin account before the server is reachable by anyone else.
 
 ## Frontend
 
-From `frontend/`, copy `.env.example` to `.env.local`, then `npm install` and `npm run dev`
+From `src/frontend/`, copy `.env.example` to `.env.local`, then `npm install` and `npm run dev`
 (http://localhost:3000).
