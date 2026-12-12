@@ -29,6 +29,10 @@ class SnapshotStatus(enum.StrEnum):
     failed = "failed"
 
 
+# A child model declares the relationship to its parent even where nothing reads it: that is what
+# makes the unit of work insert the parent first. PostgreSQL checks the foreign key on every insert.
+
+
 class UserRole(enum.StrEnum):
     superadmin = "superadmin"
     admin = "admin"
@@ -92,6 +96,8 @@ class ApiKey(Base):
         Index("ix_api_keys_user", "user_id"),
         Index("ix_api_keys_prefix", "prefix"),
     )
+
+    user: Mapped[User] = relationship(foreign_keys=[user_id])
 
 
 class Repo(Base):
@@ -187,6 +193,8 @@ class SymbolNote(Base):
 
     __table_args__ = (Index("ix_symbol_notes_snapshot_fq", "snapshot_id", "symbol_fq_name"),)
 
+    snapshot: Mapped[RepoSnapshot] = relationship(foreign_keys=[snapshot_id])
+
 
 class CoverageReport(Base):
     """Test coverage report for a snapshot."""
@@ -215,6 +223,8 @@ class CoverageReport(Base):
 
     __table_args__ = (Index("ix_coverage_snapshot", "snapshot_id"),)
 
+    snapshot: Mapped[RepoSnapshot] = relationship(foreign_keys=[snapshot_id])
+
 
 class QualityGate(Base):
     """Configurable quality gate thresholds for a repo."""
@@ -241,6 +251,8 @@ class QualityGate(Base):
 
     __table_args__ = (Index("ix_quality_gates_repo", "repo_id"),)
 
+    repo: Mapped[Repo] = relationship(foreign_keys=[repo_id])
+
 
 class QualityGateResult(Base):
     """Result of evaluating a quality gate against a snapshot."""
@@ -266,6 +278,9 @@ class QualityGateResult(Base):
 
     __table_args__ = (Index("ix_gate_results_snapshot", "snapshot_id", "gate_id"),)
 
+    gate: Mapped[QualityGate] = relationship(foreign_keys=[gate_id])
+    snapshot: Mapped[RepoSnapshot] = relationship(foreign_keys=[snapshot_id])
+
 
 class SnapshotTag(Base):
     """Tag attached to a snapshot for organization and filtering."""
@@ -288,6 +303,8 @@ class SnapshotTag(Base):
         UniqueConstraint("snapshot_id", "tag", name="uq_snapshot_tag"),
         Index("ix_snapshot_tags_tag", "tag"),
     )
+
+    snapshot: Mapped[RepoSnapshot] = relationship(foreign_keys=[snapshot_id])
 
 
 class HealthScoreHistory(Base):
@@ -314,6 +331,8 @@ class HealthScoreHistory(Base):
 
     __table_args__ = (Index("ix_health_scores_snapshot", "snapshot_id"),)
 
+    snapshot: Mapped[RepoSnapshot] = relationship(foreign_keys=[snapshot_id])
+
 
 class HealthFindingPersisted(Base):
     """Persisted health finding for incremental analysis."""
@@ -337,6 +356,8 @@ class HealthFindingPersisted(Base):
         Index("ix_health_findings_snapshot", "snapshot_id"),
         Index("ix_health_findings_fingerprint", "snapshot_id", "fingerprint"),
     )
+
+    snapshot: Mapped[RepoSnapshot] = relationship(foreign_keys=[snapshot_id])
 
 
 class RepoPermissionLevel(enum.StrEnum):
@@ -371,6 +392,9 @@ class RepoPermission(Base):
         Index("ix_repo_perm_user", "user_id"),
         Index("ix_repo_perm_repo", "repo_id"),
     )
+
+    repo: Mapped[Repo] = relationship(foreign_keys=[repo_id])
+    user: Mapped[User] = relationship(foreign_keys=[user_id])
 
 
 class TeamRole(enum.StrEnum):
@@ -422,6 +446,8 @@ class TeamMember(Base):
         Index("ix_team_member_user", "user_id"),
     )
 
+    user: Mapped[User] = relationship(foreign_keys=[user_id])
+
 
 class TeamRepoAccess(Base):
     """Grants a team access to a repo at a specific level."""
@@ -448,6 +474,9 @@ class TeamRepoAccess(Base):
         UniqueConstraint("team_id", "repo_id", name="uq_team_repo"),
         Index("ix_team_repo_team", "team_id"),
     )
+
+    team: Mapped[Team] = relationship(foreign_keys=[team_id])
+    repo: Mapped[Repo] = relationship(foreign_keys=[repo_id])
 
 
 class AuditEvent(Base):
@@ -534,6 +563,8 @@ class UsageRecord(Base):
 
     __table_args__ = (Index("ix_usage_user_date", "user_id", "created_at"),)
 
+    user: Mapped[User] = relationship(foreign_keys=[user_id])
+
 
 class Symbol(Base):
     """A code symbol (class, method, interface, etc.) extracted from static analysis."""
@@ -577,6 +608,9 @@ class Symbol(Base):
         Index("ix_symbols_snapshot_file", "snapshot_id", "file_path"),
     )
 
+    snapshot: Mapped[RepoSnapshot] = relationship(foreign_keys=[snapshot_id])
+    file: Mapped[File | None] = relationship(foreign_keys=[file_id])
+
 
 class Edge(Base):
     """A directed relationship between two symbols (call, inheritance, etc.)."""
@@ -605,6 +639,10 @@ class Edge(Base):
         Index("ix_edges_snapshot_target", "snapshot_id", "target_fq_name"),
     )
 
+    snapshot: Mapped[RepoSnapshot] = relationship(foreign_keys=[snapshot_id])
+    source_symbol: Mapped[Symbol | None] = relationship(foreign_keys=[source_symbol_id])
+    target_symbol: Mapped[Symbol | None] = relationship(foreign_keys=[target_symbol_id])
+
 
 class Summary(Base):
     """A structured summary (symbol, module, or file level) produced by the indexing pipeline."""
@@ -627,6 +665,8 @@ class Summary(Base):
         Index("ix_summaries_snapshot_id_scope_id", "snapshot_id", "scope_id"),
     )
 
+    snapshot: Mapped[RepoSnapshot] = relationship(foreign_keys=[snapshot_id])
+
 
 class Review(Base):
     """A PR review report produced by the review engine."""
@@ -646,6 +686,8 @@ class Review(Base):
     )
 
     __table_args__ = (Index("ix_reviews_snapshot", "snapshot_id"),)
+
+    snapshot: Mapped[RepoSnapshot] = relationship(foreign_keys=[snapshot_id])
 
 
 class GeneratedDoc(Base):
@@ -678,6 +720,8 @@ class GeneratedDoc(Base):
         ),
     )
 
+    snapshot: Mapped[RepoSnapshot] = relationship(foreign_keys=[snapshot_id])
+
 
 class Evaluation(Base):
     """An evaluation / guardrails report for a snapshot or artifact."""
@@ -701,6 +745,8 @@ class Evaluation(Base):
 
     __table_args__ = (Index("ix_evaluations_snapshot", "snapshot_id"),)
 
+    snapshot: Mapped[RepoSnapshot] = relationship(foreign_keys=[snapshot_id])
+
 
 class Dependency(Base):
     """A declared dependency from a manifest file."""
@@ -722,6 +768,8 @@ class Dependency(Base):
         Index("ix_deps_snapshot", "snapshot_id"),
         Index("ix_deps_snapshot_eco", "snapshot_id", "ecosystem"),
     )
+
+    snapshot: Mapped[RepoSnapshot] = relationship(foreign_keys=[snapshot_id])
 
 
 class LLMProvider(Base):

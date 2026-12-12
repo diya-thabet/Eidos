@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from eidos.auth.access import ensure_repo_level
-from eidos.auth.dependencies import get_current_user
+from eidos.auth.dependencies import get_current_user, store_if_anonymous
 from eidos.auth.scopes import require_scope
 from eidos.storage.database import get_db
 from eidos.storage.models import (
@@ -97,6 +97,7 @@ async def create_team(
     if not name:
         raise HTTPException(status_code=400, detail="Team name required")
 
+    await store_if_anonymous(db, user)
     team = Team(
         id=uuid.uuid4().hex[:12],
         name=name,

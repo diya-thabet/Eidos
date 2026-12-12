@@ -11,14 +11,11 @@ import pytest
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
-    async_sessionmaker,
-    create_async_engine,
 )
 
 from eidos.guardrails.models import EvalSeverity
 from eidos.guardrails.runner import evaluate_answer, run_snapshot_evaluation
 from eidos.storage.models import (
-    Base,
     Edge,
     GeneratedDoc,
     Repo,
@@ -27,10 +24,8 @@ from eidos.storage.models import (
     SnapshotStatus,
     Symbol,
 )
-
-TEST_DB_URL = "sqlite+aiosqlite://"
-_engine = create_async_engine(TEST_DB_URL, echo=False)
-_sm = async_sessionmaker(_engine, class_=AsyncSession, expire_on_commit=False)
+from tests.conftest import drop_tables
+from tests.conftest import test_sessionmaker as _sm
 
 
 async def _seed(db: AsyncSession) -> None:
@@ -129,13 +124,11 @@ async def _seed(db: AsyncSession) -> None:
 
 @pytest_asyncio.fixture(autouse=True)
 async def setup_db():
-    async with _engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+    await drop_tables()
     async with _sm() as db:
         await _seed(db)
     yield
-    async with _engine.begin() as conn:
-        await conn.run_sync(Base.metadata.drop_all)
+    await drop_tables()
 
 
 class TestRunSnapshotEvaluation:

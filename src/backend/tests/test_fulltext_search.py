@@ -156,9 +156,9 @@ class TestFulltextEndpoint:
 
 class TestIsPostgresql:
     @pytest.mark.asyncio
-    async def test_sqlite_returns_false(self):
+    async def test_postgresql_is_detected(self):
         async with test_sessionmaker() as db:
-            assert _is_postgresql(db) is False
+            assert _is_postgresql(db) is True
 
 
 class TestIlikeFallback:

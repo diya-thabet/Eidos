@@ -25,7 +25,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from eidos.auth.crypto import encrypt
-from eidos.auth.dependencies import get_current_user
+from eidos.auth.dependencies import get_current_user, store_if_anonymous
 from eidos.auth.github_oauth import (
     build_authorize_url,
     exchange_code,
@@ -410,6 +410,7 @@ async def create_api_key(
 
         expires_at = datetime.now(UTC) + timedelta(days=expires_in_days)
 
+    await store_if_anonymous(db, user)
     db.add(
         ApiKey(
             id=key_id,

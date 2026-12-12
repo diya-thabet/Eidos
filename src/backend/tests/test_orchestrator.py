@@ -12,15 +12,12 @@ import pytest
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
-    async_sessionmaker,
-    create_async_engine,
 )
 
 from eidos.docgen.models import DocType
 from eidos.docgen.orchestrator import generate_all_docs, generate_single_doc
 from eidos.reasoning.llm_client import StubLLMClient
 from eidos.storage.models import (
-    Base,
     Edge,
     GeneratedDoc,
     Repo,
@@ -29,10 +26,8 @@ from eidos.storage.models import (
     Summary,
     Symbol,
 )
-
-TEST_DB_URL = "sqlite+aiosqlite://"
-_engine = create_async_engine(TEST_DB_URL, echo=False)
-_sm = async_sessionmaker(_engine, class_=AsyncSession, expire_on_commit=False)
+from tests.conftest import drop_tables
+from tests.conftest import test_sessionmaker as _sm
 
 
 async def _seed(db: AsyncSession):
@@ -136,13 +131,11 @@ async def _seed(db: AsyncSession):
 
 @pytest_asyncio.fixture(autouse=True)
 async def setup_db():
-    async with _engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+    await drop_tables()
     async with _sm() as db:
         await _seed(db)
     yield
-    async with _engine.begin() as conn:
-        await conn.run_sync(Base.metadata.drop_all)
+    await drop_tables()
 
 
 class TestGenerateAllDocs:
