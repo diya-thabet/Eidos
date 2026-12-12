@@ -64,6 +64,24 @@ One pull request per step. A phase is done only when its exit check passes.
 The command line comes before the web on purpose: it is the smallest complete product, it proves the engine is
 independent, and it is what people can try and share.
 
+## Where the approved ideas land
+
+Ideas: [positioning](../01-product/positioning.md).
+
+| Phase | Adds | First proof that it works |
+|---|---|---|
+| 3 | accuracy measurement, started with the engine | numbers for two real repositories |
+| 3 | `eidos check`: the truth checker on Markdown files | a false sentence in a README fails with file and line |
+| 3 | architecture rules file | a forbidden import fails the command |
+| 5 | truth checker for pull request descriptions and assistant answers | it runs in the CI action and the assistant server |
+| 5 | one-command report and badge | a report for a public repository without a server |
+| 5 | VS Code underlines for false sentences | a wrong claim is underlined as you type |
+| 7 | AI honesty scoreboard | results anyone can reproduce from the published data |
+| 7 | paste-a-link website, then README fixes for maintainers | a stranger gets a report without installing anything |
+
+Before phase 3: survey existing claim checkers, and decide how a sentence becomes a checkable claim. Start with
+a narrow, exact form (named symbols, files and calls) rather than free text.
+
 ## Quality bar for every step
 
 | Area | Required |

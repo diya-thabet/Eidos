@@ -32,6 +32,33 @@ already exist.
 | Change risk without a model | many teams may not send code to a provider | precise call graph; few false alarms |
 | Runs anywhere | trying it must cost nothing | one command, no account, no server |
 
+## Four ideas approved by the owner, 2026-12-12
+
+Documentation drift checks and code graphs for assistants already exist, as young tools
+([DocPulse](https://github.com/YoniRaviv/DocPulse), [docrot](https://pypi.org/project/docrot/),
+[code-review-graph](https://github.com/salaikyaw/code-review-graph)), so the line above is not enough on its own.
+
+| Idea | What it is | Limit to state openly |
+|---|---|---|
+| **Truth checker** (flagship) | give it any text about a codebase; each structural claim is *proven* with file and line, *contradicted*, or *cannot verify* | judges structure (what exists, who calls what), not intent or behaviour |
+| Architecture rules | one rules file for every language; the build fails and a diagram shows where | only as good as the call and import graph |
+| Published accuracy | measured results on real open projects, misses included | needs a labelled set kept up to date |
+| One-command report | shareable page and badge, no account, no server | |
+
+Two web searches showed no tool doing the truth checker this way. That is not proof: research it properly before
+building.
+
+## Spreading it, approved by the owner, 2026-12-12
+
+| Idea | What it is | Condition |
+|---|---|---|
+| Editor underlines | VS Code underlines a false sentence in a README or comment, proof on hover | needs the truth checker |
+| AI honesty scoreboard | how often generated code documentation states false things | open method and data, fair to every tool, ours included |
+| Paste-a-link website | report and map for any public repository | paid hosting and abuse limits; the owner approves the cost first |
+| Fix real READMEs | small fixes offered to maintainers for proven errors | checked by a person, approved one by one, never mass posting |
+
+Later: an open file format for verified claims, and a shareable picture of a repository's architecture.
+
 ## Getting known
 
 1. An open engine and command line that is useful in the first minute.

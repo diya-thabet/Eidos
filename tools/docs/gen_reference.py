@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 
 import fastapi.routing  # noqa: E402
 from fastapi.routing import APIRoute  # noqa: E402
+from sqlalchemy import Float  # noqa: E402
 
 from app.analysis.code_health import ALL_RULES  # noqa: E402
 from app.auth.access import required_level  # noqa: E402
@@ -116,7 +117,9 @@ def _column_row(column: Any) -> list[str]:
     flags = (
         "primary key" if column.primary_key else ("" if column.nullable else "required")
     )
-    return [f"`{column.name}`", type(column.type).__name__, flags, links]
+    # SQLAlchemy 2.1 calls a float column Double, 2.0 calls it Float.
+    kind = "Float" if isinstance(column.type, Float) else type(column.type).__name__
+    return [f"`{column.name}`", kind, flags, links]
 
 
 def data_model() -> str:
