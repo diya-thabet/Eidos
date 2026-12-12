@@ -13,17 +13,14 @@ In order. One pull request each. The wider plan: [redesign plan](../04-phases/re
 
 ## Now
 
-1. Formatting: apply `ruff format` to the whole backend, alone.
-2. CI gates: format check, pinned tool versions and actions, secret and dependency scan, link check, merge guard
-   tests, coverage gate at 90 %.
-3. Fix the database migration: `alembic upgrade head` crashes (a `ForeignKey` object is reused in
-   `001_initial.py`) and covers only part of the tables, with columns missing. Test it against the models in CI.
-4. Architecture test with today's violations listed; fix `app.core` importing upward.
-5. Module moves ([ADR 0001](../adr/0001-backend-feature-modules.md)): identity, repositories, analysis,
-   knowledge, documentation, review.
-6. Remove `frontend-lite` after checking which screens exist only there; add a lock file, lint, type check and
-   tests for `frontend/`.
-7. CodeScene pull request gate, then the remaining hotspots.
+Phases are in the [redesign plan](../04-phases/redesign-plan.md). Next in line:
+
+1. Record the API contract (OpenAPI snapshot) and check it in CI; set the coverage gate from CI's figure.
+2. Move to `src/backend` and `src/frontend`; rename the package `app` to `eidos`.
+3. PostgreSQL only, with a migration that runs: `alembic upgrade head` crashes today (a `ForeignKey` object is
+   reused in `001_initial.py`) and covers only part of the tables, with columns missing.
+4. Engine package and command line, with an import test guarding the boundary.
+5. CodeScene pull request gate, then the remaining hotspots.
 
 ## Security
 
@@ -38,11 +35,12 @@ In order. One pull request each. The wider plan: [redesign plan](../04-phases/re
 
 ## Built but not connected
 
-Decide for each: connect it or remove it.
+The owner approved deleting these ([plan](../04-phases/redesign-plan.md), phase 4):
 
-- Quotas: `require_quota` is on no route and usage is never recorded.
+- Quotas, plans and usage metering (`require_quota` is on no route).
 - Qdrant vector store, Redis, `EIDOS_OPENAI_API_KEY`.
-- Model-written summaries and semantic embeddings.
+
+To be replaced: placeholder summaries and hash embeddings.
 
 ## Ideas from the old plans, not started
 
