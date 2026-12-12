@@ -3,13 +3,13 @@ title: "Positioning"
 area: product
 tags: [product]
 source: "web search of 2026-12-12, mostly comparison articles written by vendors"
-status: proposed
+status: accepted
 last_updated: 2026-12-12
 ---
 
 # Positioning
 
-**Proposed line:** *Documentation and review that cannot make things up.* Eidos derives every statement from the
+**Lead with** trusted documentation in CI (owner's choice). **Line:** *Documentation and review that cannot make things up.* Eidos derives every statement from the
 code, cites the file and line, and needs no model to do it.
 
 ## The market, as far as checked
@@ -36,7 +36,7 @@ already exist.
 
 1. An open engine and command line that is useful in the first minute.
 2. A CI action with a badge and annotations on pull requests.
-3. An assistant (MCP) server listed where assistant users look.
+3. An assistant (MCP) server listed where assistant users look, and a VS Code extension.
 4. Public, regenerated documentation for well-known open repositories.
 5. Honest published measurements: languages, speed, false-finding rate.
 

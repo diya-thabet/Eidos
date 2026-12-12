@@ -11,7 +11,7 @@ last_updated: 2026-12-12
 
 | File | Purpose |
 |---|---|
-| [target-architecture.md](target-architecture.md) | **Proposed** new structure |
+| [target-architecture.md](target-architecture.md) | The structure being built |
 | [overview.md](overview.md) | The parts, and the known weaknesses |
 | [system-architecture.md](system-architecture.md) | Diagram, startup, request path, background work |
 | [technology-stack.md](technology-stack.md) | What is used, and what is configured but unused |

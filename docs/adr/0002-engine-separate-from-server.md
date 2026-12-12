@@ -2,7 +2,7 @@
 title: "ADR 0002: the engine is separate from the server"
 area: adr
 tags: [adr, architecture]
-status: proposed
+status: accepted
 date: 2026-12-12
 ---
 

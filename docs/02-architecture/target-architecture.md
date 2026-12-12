@@ -3,7 +3,7 @@ title: "Target architecture"
 area: architecture
 tags: [architecture]
 source: "code review of 2026-12-12"
-status: proposed
+status: accepted
 last_updated: 2026-12-12
 ---
 
@@ -16,6 +16,7 @@ flowchart TB
     CLI[eidos command line] --> ENG
     ACT[CI action] --> CLI
     MCP[Assistant server, MCP] --> APP
+    IDE[VS Code extension] --> CLI
     WEB[Next.js web] -->|/api/v1| API[HTTP API]
     API --> APP[Server modules]
     WRK[Worker] --> APP
@@ -46,6 +47,7 @@ src/
   frontend/                 Next.js application
 deploy/                     container, compose, kubernetes
 action/                     CI action
+extensions/vscode/          editor extension
 docs/   tools/
 ```
 
@@ -80,8 +82,7 @@ Server modules: identity, repositories, analysis, knowledge, documentation, revi
 ## Delete
 
 `frontend-lite` (after the new web reaches parity), Redis, Qdrant, SQLite and demo modes, `create_all` at
-startup, the placeholder summariser, hash embeddings, unused settings, quota and metering code (owner's
-decision), archived documents once nobody opens them.
+startup, the placeholder summariser, hash embeddings, unused settings, quotas, plans and usage metering, archived documents once nobody opens them.
 
 ## Scaling
 

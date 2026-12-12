@@ -47,7 +47,10 @@ def _page(title: str, area: str, intro: str, body: list[str]) -> str:
 
 def _table(header: list[str], rows: list[list[str]]) -> list[str]:
     lines = ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
-    lines += ["| " + " | ".join(cell.replace("|", "\\|") for cell in row) + " |" for row in rows]
+    lines += [
+        "| " + " | ".join(cell.replace("|", "\\|") for cell in row) + " |"
+        for row in rows
+    ]
     return [*lines, ""]
 
 
@@ -81,7 +84,11 @@ def _group(route: APIRoute) -> str:
 
 def api_reference() -> str:
     groups: dict[str, list[list[str]]] = {}
-    for route in (r for r in app.routes if isinstance(r, APIRoute)):
+    for route in (
+        r
+        for r in app.routes
+        if isinstance(r, APIRoute) and r.endpoint.__module__.startswith("app.")
+    ):
         for method in sorted(route.methods):
             row = [method, f"`{route.path}`", *_access(route, method)]
             groups.setdefault(_group(route), []).append(row)
@@ -99,7 +106,9 @@ def api_reference() -> str:
 
 def _column_row(column: Any) -> list[str]:
     links = ", ".join(sorted(key.target_fullname for key in column.foreign_keys))
-    flags = "primary key" if column.primary_key else ("" if column.nullable else "required")
+    flags = (
+        "primary key" if column.primary_key else ("" if column.nullable else "required")
+    )
     return [f"`{column.name}`", type(column.type).__name__, flags, links]
 
 
@@ -107,7 +116,11 @@ def data_model() -> str:
     body: list[str] = []
     for name in sorted(Base.metadata.tables):
         columns = [_column_row(c) for c in Base.metadata.tables[name].columns]
-        body += [f"## {name}", "", *_table(["Column", "Type", "Constraint", "Refers to"], columns)]
+        body += [
+            f"## {name}",
+            "",
+            *_table(["Column", "Type", "Constraint", "Refers to"], columns),
+        ]
     intro = f"{len(Base.metadata.tables)} tables, from `app/storage/models.py`."
     return _page("Data model", "architecture", intro, body)
 
@@ -115,7 +128,13 @@ def data_model() -> str:
 def health_rules() -> str:
     rules = sorted((rule.metadata() for rule in ALL_RULES), key=lambda m: m["rule_id"])
     rows = [
-        [m["rule_id"], f"`{m['rule_name']}`", m["category"], m["severity"], m["description"]]
+        [
+            m["rule_id"],
+            f"`{m['rule_name']}`",
+            m["category"],
+            m["severity"],
+            m["description"],
+        ]
         for m in rules
     ]
     body = _table(["ID", "Rule", "Category", "Severity", "What it finds"], rows)

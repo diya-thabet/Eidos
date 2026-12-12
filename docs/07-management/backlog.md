@@ -9,7 +9,7 @@ last_updated: 2026-12-12
 
 # Backlog
 
-In order. One pull request each. The wider plan, **proposed**: [redesign plan](../04-phases/redesign-plan.md).
+In order. One pull request each. The wider plan: [redesign plan](../04-phases/redesign-plan.md).
 
 ## Now
 
