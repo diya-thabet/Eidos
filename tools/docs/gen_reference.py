@@ -14,6 +14,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "backend"))
 
+import fastapi.routing  # noqa: E402
 from fastapi.routing import APIRoute  # noqa: E402
 
 from app.analysis.code_health import ALL_RULES  # noqa: E402
@@ -82,13 +83,19 @@ def _group(route: APIRoute) -> str:
     return str(route.tags[0]) if route.tags else "system"
 
 
+def _routes() -> Iterator[Any]:
+    """Eidos's own endpoints, whichever way this FastAPI version stores them."""
+    # Newer versions keep included routers nested and offer a helper that flattens them.
+    flatten = getattr(fastapi.routing, "iter_route_contexts", None)
+    for route in flatten(app.routes) if flatten else app.routes:
+        is_api = isinstance(getattr(route, "original_route", route), APIRoute)
+        if is_api and route.endpoint.__module__.startswith("app."):
+            yield route
+
+
 def api_reference() -> str:
     groups: dict[str, list[list[str]]] = {}
-    for route in (
-        r
-        for r in app.routes
-        if isinstance(r, APIRoute) and r.endpoint.__module__.startswith("app.")
-    ):
+    for route in _routes():
         for method in sorted(route.methods):
             row = [method, f"`{route.path}`", *_access(route, method)]
             groups.setdefault(_group(route), []).append(row)
