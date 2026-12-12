@@ -64,6 +64,7 @@ ignore_missing_imports = true
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+markers = ["downloads: clones real projects from GitHub"]
 
 [tool.coverage.run]
 # SQLAlchemy runs async code in greenlets; without this, lines after a database call look unrun.

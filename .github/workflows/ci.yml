@@ -31,7 +31,7 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           if [ -z "$BASE" ]; then
-            echo "code=true" >> "$GITHUB_OUTPUT"
+            printf 'code=true\ndownloads=true\n' >> "$GITHUB_OUTPUT"
           else
             git diff --name-only --no-renames "$BASE...$HEAD" > changed.txt
             python3 tools/ci/changes.py < changed.txt >> "$GITHUB_OUTPUT"
@@ -68,7 +68,10 @@ jobs:
       - name: Tests with coverage
         if: steps.changes.outputs.code == 'true'
         working-directory: backend
-        run: pytest -n auto --durations=10 --cov=app --cov-report=xml --cov-report=term --cov-report=json:coverage.json
+        # Tests that clone from GitHub run when analysis code or its setup changes, and on main.
+        env:
+          SELECT: ${{ steps.changes.outputs.downloads == 'true' && 'downloads or not downloads' || 'not downloads' }}
+        run: pytest -m "$SELECT" -n auto --durations=10 --cov=app --cov-report=xml --cov-report=term --cov-report=json:coverage.json
 
       - name: Documentation pages match the code
         if: steps.changes.outputs.code == 'false'

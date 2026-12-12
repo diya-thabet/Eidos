@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Decide whether a change needs the code checks, to keep documentation changes fast.
 
-Reads changed paths from standard input, one per line, and prints ``code=true`` or ``code=false``.
+Reads changed paths from standard input, one per line, and prints ``code=`` and ``downloads=``, each true or false.
 Only paths known to be documentation may skip; anything else, or nothing at all, runs everything.
 """
 
@@ -15,6 +15,24 @@ def _is_documentation(path: str) -> bool:
     return in_docs_or_root and path.endswith(".md")
 
 
+# What the download tests exercise, or what could change how they run.
+_DOWNLOAD_TEST_TRIGGERS = (
+    "backend/app/analysis/",
+    "backend/app/core/ingestion.py",
+    "backend/constraints.txt",
+    "backend/pyproject.toml",
+    "backend/tests/test_deep_languages.py",
+    "backend/tests/test_multilang_e2e.py",
+    "backend/tests/test_real_repo_e2e.py",
+    ".github/workflows/",
+    "tools/ci/",
+)
+
+
+def needs_download_tests(paths: list[str]) -> bool:
+    return not paths or any(path.startswith(_DOWNLOAD_TEST_TRIGGERS) for path in paths)
+
+
 def needs_code_checks(paths: list[str]) -> bool:
     return not paths or not all(_is_documentation(path) for path in paths)
 
@@ -22,6 +40,7 @@ def needs_code_checks(paths: list[str]) -> bool:
 def main() -> int:
     paths = [line.strip() for line in sys.stdin if line.strip()]
     print(f"code={'true' if needs_code_checks(paths) else 'false'}")
+    print(f"downloads={'true' if needs_download_tests(paths) else 'false'}")
     return 0
 
 
