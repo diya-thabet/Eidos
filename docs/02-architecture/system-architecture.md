@@ -25,7 +25,7 @@ flowchart LR
 
 ## Containers
 
-`infra/docker-compose.yml` starts PostgreSQL 16, Redis 7, Qdrant 1.9.7 and the API. A second compose profile
+`deploy/docker-compose.yml` starts PostgreSQL 16, Redis 7, Qdrant 1.9.7 and the API. A second compose profile
 runs the `internal` image with reload. One API process does everything: requests and ingestion.
 
 ## Startup

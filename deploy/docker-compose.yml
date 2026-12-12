@@ -35,13 +35,13 @@ services:
 
   api:
     build:
-      context: ../backend
+      context: ../src/backend
       dockerfile: Dockerfile
       target: client
     ports:
       - "8000:8000"
     env_file:
-      - ../backend/.env
+      - ../src/backend/.env
     environment:
       EIDOS_DATABASE_URL: postgresql+asyncpg://eidos:eidos@postgres:5432/eidos
       EIDOS_REDIS_URL: redis://redis:6379/0
@@ -64,7 +64,7 @@ services:
 
   api-internal:
     build:
-      context: ../backend
+      context: ../src/backend
       dockerfile: Dockerfile
       target: internal
     ports:
@@ -79,7 +79,7 @@ services:
       EIDOS_AUTH_ENABLED: "false"
     volumes:
       - repos_data:/data/repos
-      - ../backend/app:/app/app
+      - ../src/backend/app:/app/app
     depends_on:
       postgres:
         condition: service_healthy

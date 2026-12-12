@@ -3,9 +3,9 @@ from typing import Any
 
 from pydantic_settings import BaseSettings
 
-# Resolve the .env path relative to the backend/ directory so it works
+# Resolve the .env path relative to the src/backend/ directory so it works
 # regardless of which directory uvicorn is launched from.
-_BACKEND_DIR = Path(__file__).resolve().parent.parent.parent  # backend/
+_BACKEND_DIR = Path(__file__).resolve().parent.parent.parent  # src/backend/
 _ENV_FILE = _BACKEND_DIR / ".env"
 
 

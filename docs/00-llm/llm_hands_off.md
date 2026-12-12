@@ -20,7 +20,7 @@ and questions about the code. FastAPI backend, Next.js frontend. Being brought u
 
 | ID | Date | Decision | Why |
 |---|---|---|---|
-| D1 | 2026-12-12 | `frontend/` (Next.js) is the product; `frontend-lite/` will be removed | typed, testable; it holds the worst files. Note: today it is a mock-up and `frontend-lite/` is the working one |
+| D1 | 2026-12-12 | `src/frontend/` (Next.js) is the product; `frontend-lite/` will be removed | typed, testable; it holds the worst files. Note: today it is a mock-up and `frontend-lite/` is the working one |
 | D2 | 2026-12-12 | Old flat docs are archived in `docs/archive/`, not rewritten | owner's choice |
 | D3 | 2026-12-12 | The backend moves to feature modules, one per pull request | [ADR 0001](../adr/0001-backend-feature-modules.md) |
 | D4 | 2026-12-12 | The agent merges when CI is green; sensitive paths need the owner's yes | owner's choice |
@@ -39,14 +39,16 @@ and questions about the code. FastAPI backend, Next.js frontend. Being brought u
 
 ## 4. Traps and environment notes
 
+- Layout since 2026-12-12: code in `src/backend` and `src/frontend`, containers in `deploy/`. An editable install made
+  before that points at the old folder: reinstall with `pip install -e ".[dev]"` in `src/backend`.
 - `pip list` on the owner's machine shows `eidos` installed from an old copy under OneDrive. Run tests from
-  `backend/` here, or reinstall with `pip install -e ".[dev]"` from this folder.
-- CI installs the versions in `backend/constraints.txt`; an older local install can behave differently. To match:
+  `src/backend/` here, or reinstall with `pip install -e ".[dev]"` from this folder.
+- CI installs the versions in `src/backend/constraints.txt`; an older local install can behave differently. To match:
   `pip install -c constraints.txt -e ".[dev]"` in a virtual environment.
 - Run the merge guard from a checkout of `main` or of the pull request's branch: it reads its required checks
   from the working folder.
 - The owner wants ideas proposed with an explanation, then decides.
-- Some files are not UTF-8 (`backend/.env.example`, archived docs). Edit them byte-safely.
+- Some files are not UTF-8 (`src/backend/.env.example`, archived docs). Edit them byte-safely.
 - Embeddings use an in-memory store by default, so they are lost on restart.
 - Changing `EIDOS_SECRET_KEY` makes stored tokens and LLM keys unreadable.
 - Declare fixed paths (`/llm-providers/status`) before `/{provider_id}` ones.

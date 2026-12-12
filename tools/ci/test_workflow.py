@@ -6,6 +6,8 @@ import json
 import re
 from pathlib import Path
 
+import changes
+
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
 
@@ -33,7 +35,7 @@ def test_the_change_filter_sees_both_sides_of_a_rename() -> None:
 def test_every_test_that_clones_from_github_is_marked() -> None:
     cloning = [
         path
-        for path in (ROOT / "backend" / "tests").glob("test_*.py")
+        for path in (ROOT / "src" / "backend" / "tests").glob("test_*.py")
         if "github.com/" in (text := path.read_text(encoding="utf-8", errors="replace"))
         and ("clone_repo(" in text or '"clone"' in text)
     ]
@@ -49,3 +51,9 @@ def test_every_test_that_clones_from_github_is_marked() -> None:
 def test_running_everything_uses_an_expression_that_selects_every_test() -> None:
     # A blank -m expression deselects all tests, so the "run everything" branch must name both.
     assert "&& 'downloads or not downloads' || 'not downloads'" in WORKFLOW
+
+
+def test_every_download_test_trigger_exists() -> None:
+    """A moved or renamed path would otherwise stop running the download tests without a word."""
+    missing = [path for path in changes._DOWNLOAD_TEST_TRIGGERS if not (ROOT / path).exists()]
+    assert not missing

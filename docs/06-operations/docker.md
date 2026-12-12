@@ -2,14 +2,14 @@
 title: "Docker"
 area: operations
 tags: [operations]
-source: "docs/archive/DOCKER_GUIDE.md, compared with infra/ on 2026-12-12, not run"
+source: "docs/archive/DOCKER_GUIDE.md, compared with deploy/ on 2026-12-12, not run"
 status: live
 last_updated: 2026-12-12
 ---
 
 # Docker
 
-`backend/Dockerfile` builds two images from the same code.
+`src/backend/Dockerfile` builds two images from the same code.
 
 | Target | Sign-in | Extra |
 |---|---|---|
@@ -17,19 +17,19 @@ last_updated: 2026-12-12
 | `internal` | off | tests, linters, reload, debugger port 5678 |
 
 ```bash
-cd infra
+cd deploy
 docker compose up -d --build                      # API with PostgreSQL, Redis, Qdrant
 docker compose --profile internal up -d --build   # development API with reload
 docker compose logs -f api
 ```
 
-The API reads `backend/.env`, so set `EIDOS_SECRET_KEY` there first. Data lives in the `pgdata`, `qdrant_data`
+The API reads `src/backend/.env`, so set `EIDOS_SECRET_KEY` there first. Data lives in the `pgdata`, `qdrant_data`
 and `repos_data` volumes.
 
 Build an image alone:
 
 ```bash
-cd backend
+cd src/backend
 docker build --target client -t eidos:latest .
 ```
 

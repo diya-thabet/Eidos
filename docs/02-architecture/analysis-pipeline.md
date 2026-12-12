@@ -58,7 +58,7 @@ folders when there is none.
 
 ## Adding a language
 
-1. Add the grammar to `backend/pyproject.toml`.
+1. Add the grammar to `src/backend/pyproject.toml`.
 2. Write `app/analysis/<language>_parser.py`.
 3. Register it in `parser_registry.py`.
 4. Map the extensions in `app/core/ingestion.py`.

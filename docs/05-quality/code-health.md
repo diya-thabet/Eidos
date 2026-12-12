@@ -23,9 +23,9 @@ Worst hotspots:
 | File | Health | Plan |
 |---|---|---|
 | `frontend-lite/js/pages.js` | 2.77 | deleted with `frontend-lite` |
-| `backend/app/docgen/generator.py` | 3.36 | split when the documentation module moves |
+| `src/backend/app/docgen/generator.py` | 3.36 | split when the documentation module moves |
 | `frontend-lite/js/core.js` | 4.6 | deleted with `frontend-lite` |
 | `frontend-lite/js/graph.js` | 5.3 | deleted with `frontend-lite` |
-| `backend/app/reasoning/answer_builder.py` | 6.0 | split when the knowledge module moves |
+| `src/backend/app/reasoning/answer_builder.py` | 6.0 | split when the knowledge module moves |
 
 The pull request gate is switched on after the module moves, because moved code counts as new code.

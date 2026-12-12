@@ -67,7 +67,7 @@ htmlcov/
 # Data / Repos (cloned repos during ingestion)
 # =============================================================================
 /data/
-backend/data/
+src/backend/data/
 
 # =============================================================================
 # Docker / K8s
@@ -84,7 +84,7 @@ obj/
 # Local databases, local env files and IDE project files
 *.db
 *.db-journal
-backend/env_file_for_real_mode.txt
+src/backend/env_file_for_real_mode.txt
 /Eidos.py
 /Eidos.pyproj
 /Eidos.sln

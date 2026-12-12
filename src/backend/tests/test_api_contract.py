@@ -1,6 +1,6 @@
 """The HTTP API must not change by accident, for example while the code is being reorganised.
 
-If a change is intended, run `python -m tests.api_contract` from `backend/` and commit the result.
+If a change is intended, run `python -m tests.api_contract` in `src/backend/` and commit it.
 """
 
 from __future__ import annotations
