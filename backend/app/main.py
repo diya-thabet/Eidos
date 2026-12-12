@@ -337,7 +337,7 @@ async def update_settings(body: dict[str, Any]) -> Any:
         "auth_enabled", "jwt_expire_seconds",
         "github_client_id", "github_client_secret", "github_redirect_uri",
         "google_client_id", "google_client_secret", "google_redirect_uri",
-        "superadmin_email", "secret_key",
+        "superadmin_email",
         "rate_limit_enabled", "rate_limit_per_second", "rate_limit_burst",
         "cors_origins", "webhook_secret", "repos_data_dir",
         "delete_clones_after_indexing", "db_echo",

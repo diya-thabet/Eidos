@@ -20,6 +20,7 @@ from app.storage.models import (
     Repo,
     RepoPermission,
     RepoPermissionLevel,
+    RepoSnapshot,
     TeamMember,
     TeamRepoAccess,
     User,
@@ -35,6 +36,7 @@ _GLOBAL_ADMINS = (UserRole.superadmin, UserRole.admin)
 # Support staff may look at any repository but change none.
 _GLOBAL_READERS = (*_GLOBAL_ADMINS, UserRole.support)
 _REPO_ITSELF = "/repos/{repo_id}"
+_SNAPSHOT_PARAMS = ("snapshot_id", "other_snapshot_id")
 # POST routes that only read the repository.
 _READ_ONLY_POSTS = ("/ask", "/classify")
 
@@ -97,6 +99,18 @@ async def ensure_repo_level(
         raise HTTPException(status_code=403, detail=f"Requires {needed} access to this repo")
 
 
+async def _ensure_snapshots_belong(
+    db: AsyncSession, repo_id: str, path_params: dict[str, Any]
+) -> None:
+    """Access to a repository must not open a snapshot of another one."""
+    for name in _SNAPSHOT_PARAMS:
+        if name not in path_params:
+            continue
+        snapshot = await db.get(RepoSnapshot, path_params[name])
+        if snapshot is None or snapshot.repo_id != repo_id:
+            raise HTTPException(status_code=404, detail="Snapshot not found")
+
+
 async def guard_repo_path(request: Request, db: AsyncSession = Depends(get_db)) -> None:
     """Application-wide dependency: authorise any request that names a repository."""
     repo_id = request.path_params.get("repo_id")
@@ -105,3 +119,4 @@ async def guard_repo_path(request: Request, db: AsyncSession = Depends(get_db)) 
     user: Any = await get_current_user(request, db)
     route_path = request.scope["route"].path
     await ensure_repo_level(db, user, repo_id, required_level(request.method, route_path))
+    await _ensure_snapshots_belong(db, repo_id, request.path_params)
