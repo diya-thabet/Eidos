@@ -339,10 +339,10 @@ class TestRequireScope:
         request.state.api_key_scopes = "read:repos,read:analysis"
 
         # Should not raise
-        await checker(request)
+        await checker(request, MagicMock(role="user"))
 
     @pytest.mark.asyncio
-    async def test_jwt_user_bypasses_scopes(self):
+    async def test_jwt_user_gets_the_scopes_of_their_role(self):
         from unittest.mock import MagicMock
 
         from app.auth.scopes import require_scope
@@ -352,5 +352,5 @@ class TestRequireScope:
         # JWT users don't have api_key_scopes on state
         del request.state.api_key_scopes
 
-        # Should not raise (JWT = full access)
-        await checker(request)
+        # Should not raise: superadmin holds every scope
+        await checker(request, MagicMock(role="superadmin"))

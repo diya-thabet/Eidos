@@ -32,6 +32,8 @@ _RANK = {
     RepoPermissionLevel.owner: 3,
 }
 _GLOBAL_ADMINS = (UserRole.superadmin, UserRole.admin)
+# Support staff may look at any repository but change none.
+_GLOBAL_READERS = (*_GLOBAL_ADMINS, UserRole.support)
 _REPO_ITSELF = "/repos/{repo_id}"
 # POST routes that only read the repository.
 _READ_ONLY_POSTS = ("/ask", "/classify")
@@ -50,7 +52,7 @@ def required_level(method: str, route_path: str) -> RepoPermissionLevel:
 
 def visible_repos(user: User) -> ColumnElement[bool]:
     """SQL condition selecting the repositories the user has any access to."""
-    if not settings.auth_enabled or user.role in _GLOBAL_ADMINS:
+    if not settings.auth_enabled or user.role in _GLOBAL_READERS:
         return true()
     direct = select(RepoPermission.repo_id).where(RepoPermission.user_id == user.id)
     through_team = (
@@ -63,6 +65,7 @@ def visible_repos(user: User) -> ColumnElement[bool]:
 
 async def _granted_rank(db: AsyncSession, user: User, repo_id: str) -> int:
     """The highest rank the user holds on the repository; 0 means none."""
+    floor = _RANK[RepoPermissionLevel.viewer] if user.role in _GLOBAL_READERS else 0
     owned = select(Repo.id).where(Repo.id == repo_id, Repo.owner_id == user.id)
     if (await db.execute(owned)).first() is not None:
         return _RANK[RepoPermissionLevel.owner]
@@ -75,7 +78,7 @@ async def _granted_rank(db: AsyncSession, user: User, repo_id: str) -> int:
         .where(TeamRepoAccess.repo_id == repo_id, TeamMember.user_id == user.id)
     )
     levels = [*(await db.scalars(direct)).all(), *(await db.scalars(through_team)).all()]
-    return max((_RANK.get(RepoPermissionLevel(level), 0) for level in levels), default=0)
+    return max([floor, *(_RANK.get(RepoPermissionLevel(level), 0) for level in levels)])
 
 
 async def ensure_repo_level(

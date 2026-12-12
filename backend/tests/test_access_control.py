@@ -36,6 +36,7 @@ ALICE = "eidos_test_key_alice"  # owns alice-repo
 BOB = "eidos_test_key_bob"  # ordinary user with no access
 VERA = "eidos_test_key_vera"  # viewer on alice-repo
 ROOT = "eidos_test_key_root"  # superadmin
+SAM = "eidos_test_key_sam"  # support: reads everything, changes nothing
 
 # One harmless request body per route is not needed: access is refused before validation.
 _PATH_VALUES = {
@@ -91,6 +92,8 @@ async def world(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[None]:
             db.add(_key(uid, raw))
         db.add(_user("root", UserRole.superadmin))
         db.add(_key("root", ROOT))
+        db.add(_user("sam", UserRole.support))
+        db.add(_key("sam", SAM))
         db.add(Repo(id="alice-repo", name="secret", url="https://example.com/a", owner_id="alice"))
         db.add(RepoSnapshot(id="s1", repo_id="alice-repo", status=SnapshotStatus.completed))
         db.add(SnapshotTag(snapshot_id="s1", tag="alice-only", created_by="alice"))
@@ -152,6 +155,13 @@ async def test_viewer_can_read_but_not_change(client: AsyncClient) -> None:
     ):
         response = await client.request(method, path, headers=_as(VERA), json={})
         assert response.status_code == 403, (method, path)
+
+
+async def test_support_reads_any_repo_but_changes_none(client: AsyncClient) -> None:
+    assert (await client.get("/repos/alice-repo/status", headers=_as(SAM))).status_code == 200
+    assert len((await client.get("/repos", headers=_as(SAM))).json()) == 1
+    response = await client.post("/repos/alice-repo/ingest", headers=_as(SAM))
+    assert response.status_code == 403
 
 
 async def test_team_admin_cannot_grant_a_repo_they_cannot_manage(client: AsyncClient) -> None:

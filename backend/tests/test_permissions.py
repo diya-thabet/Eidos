@@ -219,8 +219,4 @@ class TestRepoAccessWithPermissions:
         resp = await client.get(
             "/repos/r2/status", headers=_jwt("other1"),
         )
-        # This depends on whether repo_status uses require_repo_access
-        # Currently it doesn't � it just checks repo exists
-        # The status endpoint is open to anyone who knows the repo_id
-        # This test documents current behavior
-        assert resp.status_code == 200  # repo exists, no ownership check on GET
+        assert resp.status_code == 404  # no access: existence is not revealed
