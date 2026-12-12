@@ -15,4 +15,20 @@
 
 One topic per file, kebab-case, in its area folder, with front matter. Split past about 600 lines.
 
-Older documents, kept unchanged and not maintained, are in `archive/`.
+Generated pages (API, data model, health rules, settings) are rebuilt with
+`python tools/docs/gen_reference.py`.
+
+## Older documents
+
+`archive/` keeps them unchanged. They are not maintained and several claims in them are no longer true. Their
+content now lives here:
+
+| Archived | Now in |
+|---|---|
+| SYSTEM_OVERVIEW, USER_GUIDE, HOW_TO_USE, QUICKSTART | product, user help, API reference |
+| ARCHITECTURE, PHASE3 to PHASE7, MULTI_LANGUAGE_PARSERS, LLM_PROVIDER_API | architecture |
+| AUTHENTICATION, LOCAL_AUTH_GUIDE, PERMISSIONS, PHASE8, HARDENING | security, roles and permissions |
+| CODE_HEALTH | health rules, scoring and gates |
+| BACKEND_RUN_MODES, DEMO_MODE, DOCKER_GUIDE, KUBERNETES | operations |
+| DEVELOPER_GUIDE, TESTING, LLM_HANDOFF | analysis pipeline, testing, hand-off |
+| PHASE10 files, execution, improvement, roadmap, frontend and UI plans | build history, backlog, business model |

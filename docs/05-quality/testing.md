@@ -2,7 +2,7 @@
 title: "Testing"
 area: quality
 tags: [quality]
-source: "code as of 2026-12-12"
+source: "archive, checked against the code on 2026-12-12"
 status: live
 last_updated: 2026-12-12
 ---
@@ -12,9 +12,30 @@ last_updated: 2026-12-12
 | Level | Where | Runs |
 |---|---|---|
 | Unit and API tests | `backend/tests` | CI, every pull request |
-| Access control | `backend/tests/test_access_control.py` | CI; calls every repository route without access |
+| Access control | `tests/test_access_control.py` | CI; calls every repository route without access |
+| Generated docs are current | `tests/test_docs_reference.py` | CI |
 | Merge guard | `tools/ci/test_merge_guard.py` | locally |
 | Frontend | none yet | |
 
-Line and branch coverage of `backend/app` was 91 % on 2026-12-12; CI only requires 60 %. The gate will be raised.
-The full suite takes about ten minutes on the owner's machine and about five in CI.
+Line and branch coverage of `backend/app` was 91 % on 2026-12-12; CI only requires 60 %. The full suite takes
+about ten minutes on the owner's machine and about five in CI.
+
+## Commands (from `backend/`)
+
+```bash
+pytest
+pytest tests/test_search.py -v
+pytest --cov=app --cov-report=term-missing
+pytest --cov=app --cov-report=json:coverage.json   # upload to the coverage endpoint
+```
+
+## How the tests are built
+
+- One in-memory SQLite database shared through `tests/conftest.py`; no PostgreSQL, network or Docker.
+- API tests create tables before each test, override `get_db`, and mock `run_ingestion` so nothing is cloned.
+- To seed data for an API test, use `override_get_db()` so the API sees the same session factory.
+- Parser tests keep source samples as byte strings in the test file.
+
+## For each new endpoint
+
+Success, not found, bad input, empty data, and no permission.
