@@ -47,7 +47,7 @@ oracle = ["oracledb>=2.0"]
 mssql = ["aioodbc>=0.5"]
 
 [tool.setuptools.packages.find]
-include = ["app*"]
+include = ["eidos*"]
 
 [tool.ruff]
 target-version = "py311"
@@ -69,7 +69,7 @@ markers = ["downloads: clones real projects from GitHub"]
 [tool.coverage.run]
 # SQLAlchemy runs async code in greenlets; without this, lines after a database call look unrun.
 concurrency = ["thread", "greenlet"]
-source = ["app"]
+source = ["eidos"]
 branch = true
 omit = [
     "*/__init__.py",

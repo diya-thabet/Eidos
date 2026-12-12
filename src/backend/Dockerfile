@@ -34,7 +34,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends git \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /install /usr/local
-COPY app/ app/
+COPY eidos/ eidos/
 COPY alembic/ alembic/
 COPY alembic.ini .
 
@@ -47,7 +47,7 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
+CMD ["uvicorn", "eidos.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
 
 # ---------- internal (development) ----------
 FROM client AS internal
@@ -60,4 +60,4 @@ ENV EIDOS_AUTH_ENABLED=false
 # debugpy port
 EXPOSE 5678
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+CMD ["uvicorn", "eidos.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]

@@ -6,8 +6,8 @@ fields, constructors (fn new), trait impl edges, call extraction, doc
 comments, type aliases, modules, visibility, edge cases, registry, pipeline.
 """
 
-from app.analysis.models import EdgeType, SymbolKind
-from app.analysis.rust_parser import RustParser, parse_file
+from eidos.analysis.models import EdgeType, SymbolKind
+from eidos.analysis.rust_parser import RustParser, parse_file
 
 
 def _parse(code: str, path: str = "test.rs"):
@@ -493,19 +493,19 @@ class TestRustParserInterface:
 
 class TestRegistryIntegration:
     def test_rust_registered(self):
-        from app.analysis.parser_registry import supported_languages
+        from eidos.analysis.parser_registry import supported_languages
 
         assert "rust" in supported_languages()
 
     def test_get_parser(self):
-        from app.analysis.parser_registry import get_parser
+        from eidos.analysis.parser_registry import get_parser
 
         p = get_parser("rust")
         assert p is not None
         assert p.language_id == "rust"
 
     def test_all_seven_registered(self):
-        from app.analysis.parser_registry import supported_languages
+        from eidos.analysis.parser_registry import supported_languages
 
         langs = supported_languages()
         expected = {"csharp", "java", "python", "typescript", "tsx", "go", "rust"}
@@ -519,7 +519,7 @@ class TestRegistryIntegration:
 
 class TestPipelineIntegration:
     def test_analyze_rust_files(self, tmp_path):
-        from app.analysis.pipeline import analyze_snapshot_files
+        from eidos.analysis.pipeline import analyze_snapshot_files
 
         f = tmp_path / "main.rs"
         f.write_text("struct Svc {}\nimpl Svc {\n    fn run(&self) { helper(); }\n}\n")
@@ -529,7 +529,7 @@ class TestPipelineIntegration:
         assert "main.Svc.run" in graph.symbols
 
     def test_mixed_six_languages(self, tmp_path):
-        from app.analysis.pipeline import analyze_snapshot_files
+        from eidos.analysis.pipeline import analyze_snapshot_files
 
         (tmp_path / "A.cs").write_text("class CsA { void Run() {} }")
         (tmp_path / "B.java").write_text("class JavaB { void go() {} }")

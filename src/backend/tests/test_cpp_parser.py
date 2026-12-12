@@ -7,8 +7,8 @@ call extraction, new expressions, doc comments, edge cases, registry,
 pipeline.
 """
 
-from app.analysis.cpp_parser import CppParser, parse_file
-from app.analysis.models import EdgeType, SymbolKind
+from eidos.analysis.cpp_parser import CppParser, parse_file
+from eidos.analysis.models import EdgeType, SymbolKind
 
 
 def _parse(code: str, path: str = "test.cpp"):
@@ -290,12 +290,12 @@ class TestCppParserInterface:
 
 class TestRegistryIntegration:
     def test_cpp_registered(self):
-        from app.analysis.parser_registry import supported_languages
+        from eidos.analysis.parser_registry import supported_languages
 
         assert "cpp" in supported_languages()
 
     def test_all_parsers(self):
-        from app.analysis.parser_registry import supported_languages
+        from eidos.analysis.parser_registry import supported_languages
 
         langs = supported_languages()
         expected = {
@@ -314,7 +314,7 @@ class TestRegistryIntegration:
 
 class TestPipelineIntegration:
     def test_analyze_cpp_files(self, tmp_path):
-        from app.analysis.pipeline import analyze_snapshot_files
+        from eidos.analysis.pipeline import analyze_snapshot_files
 
         (tmp_path / "main.cpp").write_text(
             "class Svc {\npublic:\n    void run() { helper(); }\n};\n"
@@ -325,7 +325,7 @@ class TestPipelineIntegration:
         assert "main.Svc.run" in graph.symbols
 
     def test_mixed_all_languages(self, tmp_path):
-        from app.analysis.pipeline import analyze_snapshot_files
+        from eidos.analysis.pipeline import analyze_snapshot_files
 
         (tmp_path / "a.cs").write_text("class CsA { void Run() {} }")
         (tmp_path / "b.java").write_text("class JavaB { void go() {} }")

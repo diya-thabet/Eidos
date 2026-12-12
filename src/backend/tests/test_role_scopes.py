@@ -13,11 +13,11 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from app.auth.scopes import ROLE_SCOPES, get_role_scopes, parse_scopes
-from app.core.config import settings
-from app.main import app
-from app.storage.database import get_db
-from app.storage.models import Repo, RepoSnapshot, SnapshotStatus, User, UserRole
+from eidos.auth.scopes import ROLE_SCOPES, get_role_scopes, parse_scopes
+from eidos.core.config import settings
+from eidos.main import app
+from eidos.storage.database import get_db
+from eidos.storage.models import Repo, RepoSnapshot, SnapshotStatus, User, UserRole
 from tests.conftest import create_tables, drop_tables, override_get_db
 
 app.dependency_overrides[get_db] = override_get_db
@@ -89,7 +89,7 @@ class TestRoleScopesMapping:
 
     def test_role_scopes_all_valid(self):
         """All scopes in ROLE_SCOPES must be in the SCOPES catalog."""
-        from app.auth.scopes import SCOPES
+        from eidos.auth.scopes import SCOPES
 
         for role, scopes in ROLE_SCOPES.items():
             for s in scopes:
@@ -159,7 +159,7 @@ async def setup_db():
 
 def _make_jwt(user_id: str) -> str:
     """Create a JWT for the given user."""
-    from app.auth.token_service import create_access_token
+    from eidos.auth.token_service import create_access_token
 
     return create_access_token(user_id)
 
@@ -168,7 +168,7 @@ def _make_jwt(user_id: str) -> str:
 async def client():
     original = settings.auth_enabled
     settings.auth_enabled = True
-    with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
+    with patch("eidos.api.repos.run_ingestion", new_callable=AsyncMock):
         transport = ASGITransport(app=app)
         async with AsyncClient(transport=transport, base_url="http://test") as ac:
             yield ac

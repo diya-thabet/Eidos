@@ -16,8 +16,8 @@ from __future__ import annotations
 import pytest
 import pytest_asyncio
 
-from app.core.incremental import compute_changed_files, copy_unchanged_symbols
-from app.storage.models import (
+from eidos.core.incremental import compute_changed_files, copy_unchanged_symbols
+from eidos.storage.models import (
     Edge,
     File,
     Repo,

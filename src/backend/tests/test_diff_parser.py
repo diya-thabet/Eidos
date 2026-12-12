@@ -5,7 +5,7 @@ Covers: basic diff parsing, new/deleted/renamed files, multiple hunks,
 line number tracking, symbol mapping, and edge cases.
 """
 
-from app.reviews.diff_parser import map_lines_to_symbols, parse_unified_diff
+from eidos.reviews.diff_parser import map_lines_to_symbols, parse_unified_diff
 
 SIMPLE_DIFF = """\
 diff --git a/Services/UserService.cs b/Services/UserService.cs

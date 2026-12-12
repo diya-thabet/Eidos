@@ -7,7 +7,7 @@ Tests all 5 Mermaid diagram generators + config + simplification.
 
 from __future__ import annotations
 
-from app.docgen.diagrams import (
+from eidos.docgen.diagrams import (
     DiagramConfig,
     DiagramType,
     MermaidDiagram,

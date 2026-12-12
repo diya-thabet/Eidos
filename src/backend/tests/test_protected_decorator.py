@@ -15,10 +15,10 @@ import pytest_asyncio
 from fastapi import APIRouter, Depends, FastAPI  # noqa: E402
 from httpx import ASGITransport, AsyncClient
 
-from app.auth.scopes import protected
-from app.core.config import settings
-from app.storage.database import get_db
-from app.storage.models import Repo, User, UserRole
+from eidos.auth.scopes import protected
+from eidos.core.config import settings
+from eidos.storage.database import get_db
+from eidos.storage.models import Repo, User, UserRole
 from tests.conftest import create_tables, drop_tables, override_get_db
 
 _test_router = APIRouter()
@@ -116,7 +116,7 @@ async def setup_db():
 
 
 def _jwt(user_id: str) -> dict:
-    from app.auth.token_service import create_access_token
+    from eidos.auth.token_service import create_access_token
 
     return {"Authorization": f"Bearer {create_access_token(user_id)}"}
 
@@ -125,7 +125,7 @@ def _jwt(user_id: str) -> dict:
 async def client():
     original = settings.auth_enabled
     settings.auth_enabled = True
-    with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
+    with patch("eidos.api.repos.run_ingestion", new_callable=AsyncMock):
         transport = ASGITransport(app=_app)
         async with AsyncClient(transport=transport, base_url="http://test") as ac:
             yield ac

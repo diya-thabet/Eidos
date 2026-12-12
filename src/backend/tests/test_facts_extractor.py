@@ -5,14 +5,14 @@ Covers: symbol facts, module facts, file facts, purpose generation,
 side effect inference, risk detection, and confidence assessment.
 """
 
-from app.analysis.csharp_parser import parse_file
-from app.analysis.graph_builder import build_graph
-from app.indexing.facts_extractor import (
+from eidos.analysis.csharp_parser import parse_file
+from eidos.analysis.graph_builder import build_graph
+from eidos.indexing.facts_extractor import (
     extract_file_facts,
     extract_module_facts,
     extract_symbol_facts,
 )
-from app.indexing.summary_schema import Confidence
+from eidos.indexing.summary_schema import Confidence
 
 SERVICE = b"""\
 using System;

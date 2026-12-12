@@ -17,12 +17,12 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from app.api.metrics import (
+from eidos.api.metrics import (
     _normalize_path,
     record_ingestion,
 )
-from app.main import app
-from app.storage.database import get_db
+from eidos.main import app
+from eidos.storage.database import get_db
 from tests.conftest import create_tables, drop_tables, override_get_db
 
 app.dependency_overrides[get_db] = override_get_db
@@ -38,7 +38,7 @@ async def setup_db():
 
 @pytest_asyncio.fixture
 async def client():
-    with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
+    with patch("eidos.api.repos.run_ingestion", new_callable=AsyncMock):
         transport = ASGITransport(app=app)
         async with AsyncClient(transport=transport, base_url="http://test") as ac:
             yield ac
@@ -111,7 +111,7 @@ class TestPathNormalization:
 
 class TestRecordIngestion:
     def test_increments_counter(self):
-        from app.api.metrics import _ingestion_counts
+        from eidos.api.metrics import _ingestion_counts
 
         before = _ingestion_counts.get("test_status", 0)
         record_ingestion("test_status")

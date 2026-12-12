@@ -17,7 +17,7 @@ import time
 
 import pytest
 
-from app.core.retry import retry_with_backoff
+from eidos.core.retry import retry_with_backoff
 
 
 class TestRetryWithBackoff:

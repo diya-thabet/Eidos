@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from app.auth.google_oauth import (
+from eidos.auth.google_oauth import (
     GoogleUser,
     build_google_authorize_url,
     exchange_google_code,
@@ -18,7 +18,7 @@ from app.auth.google_oauth import (
 
 class TestBuildGoogleAuthorizeUrl:
     def test_contains_client_id(self):
-        with patch("app.auth.google_oauth.settings") as ms:
+        with patch("eidos.auth.google_oauth.settings") as ms:
             ms.google_client_id = "google-id-123"
             ms.google_redirect_uri = "http://localhost/cb"
             url = build_google_authorize_url("state1")
@@ -27,7 +27,7 @@ class TestBuildGoogleAuthorizeUrl:
         assert "accounts.google.com" in url
 
     def test_contains_scopes(self):
-        with patch("app.auth.google_oauth.settings") as ms:
+        with patch("eidos.auth.google_oauth.settings") as ms:
             ms.google_client_id = "x"
             ms.google_redirect_uri = "http://localhost/cb"
             url = build_google_authorize_url("s")
@@ -36,7 +36,7 @@ class TestBuildGoogleAuthorizeUrl:
         assert "profile" in url
 
     def test_contains_redirect_uri(self):
-        with patch("app.auth.google_oauth.settings") as ms:
+        with patch("eidos.auth.google_oauth.settings") as ms:
             ms.google_client_id = "x"
             ms.google_redirect_uri = "http://myapp.com/auth/google/callback"
             url = build_google_authorize_url("s")
@@ -56,8 +56,8 @@ class TestExchangeGoogleCode:
         mock_client.post = AsyncMock(return_value=mock_resp)
 
         with (
-            patch("app.auth.google_oauth.settings") as ms,
-            patch("app.auth.google_oauth.httpx.AsyncClient", return_value=mock_client),
+            patch("eidos.auth.google_oauth.settings") as ms,
+            patch("eidos.auth.google_oauth.httpx.AsyncClient", return_value=mock_client),
         ):
             ms.google_client_id = "id"
             ms.google_client_secret = "secret"
@@ -78,8 +78,8 @@ class TestExchangeGoogleCode:
         mock_client.post = AsyncMock(return_value=mock_resp)
 
         with (
-            patch("app.auth.google_oauth.settings") as ms,
-            patch("app.auth.google_oauth.httpx.AsyncClient", return_value=mock_client),
+            patch("eidos.auth.google_oauth.settings") as ms,
+            patch("eidos.auth.google_oauth.httpx.AsyncClient", return_value=mock_client),
         ):
             ms.google_client_id = "id"
             ms.google_client_secret = "secret"
@@ -107,7 +107,7 @@ class TestFetchGoogleUser:
         mock_client.get = AsyncMock(return_value=mock_resp)
 
         with patch(
-            "app.auth.google_oauth.httpx.AsyncClient",
+            "eidos.auth.google_oauth.httpx.AsyncClient",
             return_value=mock_client,
         ):
             user = await fetch_google_user("token-123")
@@ -134,7 +134,7 @@ class TestFetchGoogleUser:
         mock_client.get = AsyncMock(return_value=mock_resp)
 
         with patch(
-            "app.auth.google_oauth.httpx.AsyncClient",
+            "eidos.auth.google_oauth.httpx.AsyncClient",
             return_value=mock_client,
         ):
             user = await fetch_google_user("token")

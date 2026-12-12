@@ -31,9 +31,9 @@ async def seeded_client():
     """Boot the app with test DB and seed a repo + snapshot with real data."""
     await create_tables()
 
-    from app.main import app
-    from app.storage.database import get_db
-    from app.storage.models import (
+    from eidos.main import app
+    from eidos.storage.database import get_db
+    from eidos.storage.models import (
         Edge,
         File,
         RepoSnapshot,

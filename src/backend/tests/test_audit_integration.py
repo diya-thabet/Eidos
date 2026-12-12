@@ -13,15 +13,15 @@ import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select
 
-from app.auth.audit_helpers import (
+from eidos.auth.audit_helpers import (
     build_permission_change_event,
     build_permission_denied_event,
 )
-from app.auth.token_service import create_access_token
-from app.core.config import settings
-from app.main import app
-from app.storage.database import get_db
-from app.storage.models import AuditEvent, Repo, User, UserRole
+from eidos.auth.token_service import create_access_token
+from eidos.core.config import settings
+from eidos.main import app
+from eidos.storage.database import get_db
+from eidos.storage.models import AuditEvent, Repo, User, UserRole
 from tests.conftest import create_tables, drop_tables, override_get_db
 
 app.dependency_overrides[get_db] = override_get_db
@@ -79,7 +79,7 @@ def _jwt(uid: str) -> dict:
 async def client():
     original = settings.auth_enabled
     settings.auth_enabled = True
-    with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
+    with patch("eidos.api.repos.run_ingestion", new_callable=AsyncMock):
         transport = ASGITransport(app=app)
         async with AsyncClient(transport=transport, base_url="http://test") as ac:
             yield ac

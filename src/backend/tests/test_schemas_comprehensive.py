@@ -7,15 +7,15 @@ Tests all Pydantic schemas, DB model constraints, and serialization.
 import pytest
 from pydantic import ValidationError
 
-from app.auth.github_oauth import GitHubUser
-from app.auth.google_oauth import GoogleUser
-from app.guardrails.models import (
+from eidos.auth.github_oauth import GitHubUser
+from eidos.auth.google_oauth import GoogleUser
+from eidos.guardrails.models import (
     EvalCategory,
     EvalSeverity,
     SanitizationResult,
 )
-from app.storage.models import SnapshotStatus
-from app.storage.schemas import (
+from eidos.storage.models import SnapshotStatus
+from eidos.storage.schemas import (
     AnalysisOverview,
     ChangedSymbolOut,
     CitationOut,

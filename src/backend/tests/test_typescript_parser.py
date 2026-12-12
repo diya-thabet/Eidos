@@ -8,8 +8,8 @@ abstract classes, top-level functions, TSX, edge cases, registry,
 pipeline integration.
 """
 
-from app.analysis.models import EdgeType, SymbolKind
-from app.analysis.typescript_parser import TSXParser, TypeScriptParser, parse_file
+from eidos.analysis.models import EdgeType, SymbolKind
+from eidos.analysis.typescript_parser import TSXParser, TypeScriptParser, parse_file
 
 
 def _parse(code: str, path: str = "test.ts"):
@@ -557,23 +557,23 @@ class TestParserInterface:
 
 class TestRegistryIntegration:
     def test_typescript_registered(self):
-        from app.analysis.parser_registry import supported_languages
+        from eidos.analysis.parser_registry import supported_languages
 
         assert "typescript" in supported_languages()
 
     def test_tsx_registered(self):
-        from app.analysis.parser_registry import supported_languages
+        from eidos.analysis.parser_registry import supported_languages
 
         assert "tsx" in supported_languages()
 
     def test_all_four_registered(self):
-        from app.analysis.parser_registry import supported_languages
+        from eidos.analysis.parser_registry import supported_languages
 
         langs = supported_languages()
         assert {"csharp", "java", "python", "typescript", "tsx"} <= langs
 
     def test_get_ts_parser(self):
-        from app.analysis.parser_registry import get_parser
+        from eidos.analysis.parser_registry import get_parser
 
         p = get_parser("typescript")
         assert p is not None
@@ -587,7 +587,7 @@ class TestRegistryIntegration:
 
 class TestPipelineIntegration:
     def test_analyze_ts_files(self, tmp_path):
-        from app.analysis.pipeline import analyze_snapshot_files
+        from eidos.analysis.pipeline import analyze_snapshot_files
 
         f = tmp_path / "svc.ts"
         f.write_text("export class Svc {\n  run() { helper(); }\n}\n")
@@ -597,7 +597,7 @@ class TestPipelineIntegration:
         assert "svc.Svc.run" in graph.symbols
 
     def test_mixed_four_languages(self, tmp_path):
-        from app.analysis.pipeline import analyze_snapshot_files
+        from eidos.analysis.pipeline import analyze_snapshot_files
 
         (tmp_path / "A.java").write_text("class JavaA { void go() {} }")
         (tmp_path / "B.cs").write_text("class CSharpB { void Run() {} }")
@@ -617,7 +617,7 @@ class TestPipelineIntegration:
         assert "d.TsD" in graph.symbols
 
     def test_tsx_in_pipeline(self, tmp_path):
-        from app.analysis.pipeline import analyze_snapshot_files
+        from eidos.analysis.pipeline import analyze_snapshot_files
 
         (tmp_path / "App.tsx").write_text("export class App {}")
         records = [{"path": "App.tsx", "language": "tsx"}]

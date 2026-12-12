@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from app.analysis import pipeline
+from eidos.analysis import pipeline
 
 
 def _die(repo_dir_str: str, file_path: str, language: str) -> None:

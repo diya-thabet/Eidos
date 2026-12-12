@@ -5,8 +5,8 @@ Covers: classification of all question types, target symbol extraction,
 question building, and edge cases.
 """
 
-from app.reasoning.models import QuestionType
-from app.reasoning.question_router import (
+from eidos.reasoning.models import QuestionType
+from eidos.reasoning.question_router import (
     build_question,
     classify_question,
     extract_target_symbol,

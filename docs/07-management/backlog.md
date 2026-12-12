@@ -32,7 +32,7 @@ Phases are in the [redesign plan](../04-phases/redesign-plan.md). Next in line:
 - Run the input sanitizer before questions and diffs reach a model.
 - Record repository and settings changes in the audit log.
 - Server-side logout.
-- Replace `require_repo_access`, unused by routes, with the functions in `app/auth/access.py`.
+- Replace `require_repo_access`, unused by routes, with the functions in `eidos/auth/access.py`.
 
 ## Built but not connected
 

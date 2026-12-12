@@ -12,10 +12,10 @@ import pytest
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from app.reasoning.llm_client import StubLLMClient
-from app.reviews.models import FindingCategory
-from app.reviews.reviewer import review_diff
-from app.storage.models import Base, Edge, Repo, RepoSnapshot, SnapshotStatus, Symbol
+from eidos.reasoning.llm_client import StubLLMClient
+from eidos.reviews.models import FindingCategory
+from eidos.reviews.reviewer import review_diff
+from eidos.storage.models import Base, Edge, Repo, RepoSnapshot, SnapshotStatus, Symbol
 
 TEST_DB_URL = "sqlite+aiosqlite://"
 _engine = create_async_engine(TEST_DB_URL, echo=False)

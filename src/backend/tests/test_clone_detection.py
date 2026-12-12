@@ -17,17 +17,17 @@ import tree_sitter_python as tspy
 from httpx import ASGITransport, AsyncClient
 from tree_sitter import Language, Parser
 
-from app.analysis.clone_detection import (
+from eidos.analysis.clone_detection import (
     CloneInfo,
     compute_similarity,
     detect_clones,
     statement_windows,
     structural_fingerprint,
 )
-from app.analysis.code_health import HealthConfig
-from app.main import app
-from app.storage.database import get_db
-from app.storage.models import Repo, RepoSnapshot, SnapshotStatus, Symbol
+from eidos.analysis.code_health import HealthConfig
+from eidos.main import app
+from eidos.storage.database import get_db
+from eidos.storage.models import Repo, RepoSnapshot, SnapshotStatus, Symbol
 from tests.conftest import create_tables, drop_tables, override_get_db
 
 app.dependency_overrides[get_db] = override_get_db
@@ -284,7 +284,7 @@ class TestRealPythonClones:
         assert fps[0] != fps[2]
 
     def test_pipeline_enriches_fingerprint(self, tmp_path):
-        from app.analysis.pipeline import analyze_snapshot_files
+        from eidos.analysis.pipeline import analyze_snapshot_files
 
         code = textwrap.dedent("""\
             def clone_a(x):
@@ -368,8 +368,8 @@ def _find_java_methods(node, results):
 
 class TestCloneHealthRules:
     def _graph_with_clones(self, clone_pairs):
-        from app.analysis.graph_builder import CodeGraph
-        from app.analysis.models import SymbolInfo, SymbolKind
+        from eidos.analysis.graph_builder import CodeGraph
+        from eidos.analysis.models import SymbolInfo, SymbolKind
 
         g = CodeGraph()
         for name, fp in clone_pairs:
@@ -386,7 +386,7 @@ class TestCloneHealthRules:
         return g
 
     def test_dup001_exact_clone(self):
-        from app.analysis.health_rules.clones import ExactCloneRule
+        from eidos.analysis.health_rules.clones import ExactCloneRule
 
         g = self._graph_with_clones(
             [
@@ -400,7 +400,7 @@ class TestCloneHealthRules:
         assert all(f.rule_id == "DUP001" for f in findings)
 
     def test_dup001_no_clones(self):
-        from app.analysis.health_rules.clones import ExactCloneRule
+        from eidos.analysis.health_rules.clones import ExactCloneRule
 
         g = self._graph_with_clones(
             [
@@ -413,7 +413,7 @@ class TestCloneHealthRules:
         assert len(findings) == 0
 
     def test_dup003_cluster(self):
-        from app.analysis.health_rules.clones import CloneClusterRule
+        from eidos.analysis.health_rules.clones import CloneClusterRule
 
         g = self._graph_with_clones(
             [
@@ -428,7 +428,7 @@ class TestCloneHealthRules:
         assert findings[0].rule_id == "DUP003"
 
     def test_dup003_no_cluster_with_3(self):
-        from app.analysis.health_rules.clones import CloneClusterRule
+        from eidos.analysis.health_rules.clones import CloneClusterRule
 
         g = self._graph_with_clones(
             [
@@ -486,7 +486,7 @@ class TestClonesAPI:
 
     @pytest_asyncio.fixture
     async def client(self):
-        with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
+        with patch("eidos.api.repos.run_ingestion", new_callable=AsyncMock):
             transport = ASGITransport(app=app)
             async with AsyncClient(transport=transport, base_url="http://test") as ac:
                 yield ac

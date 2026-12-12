@@ -16,7 +16,7 @@ import logging
 class TestLoggingConfiguration:
     def test_internal_mode_uses_text_format(self):
         """In internal mode, logging should use standard text format."""
-        from app.core.config import settings
+        from eidos.core.config import settings
 
         # Internal is the test default
         assert settings.edition == "internal"

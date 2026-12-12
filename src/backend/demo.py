@@ -11,4 +11,4 @@ if __name__ == "__main__":
     print("  In-memory database, no auth, no rate limit")
     print("  Open http://localhost:8000/docs")
 
-    uvicorn.run("app.main:app", host="0.0.0.0", port=8000, reload=False)
+    uvicorn.run("eidos.main:app", host="0.0.0.0", port=8000, reload=False)

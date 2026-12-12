@@ -21,7 +21,7 @@ pip install -e ".[dev]"
 
 ```powershell
 $env:EIDOS_DEMO_MODE = "true"
-uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+uvicorn eidos.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
 `EIDOS_DEMO_MODE` turns on SQLite and turns off sign-in and the rate limit. Keep it on your own machine.
@@ -40,7 +40,7 @@ EIDOS_SUPERADMIN_EMAIL=<your address>
 
 ```bash
 docker compose -f ../../deploy/docker-compose.yml up -d postgres
-uvicorn app.main:app --port 8000
+uvicorn eidos.main:app --port 8000
 ```
 
 Create the superadmin account before the server is reachable by anyone else.

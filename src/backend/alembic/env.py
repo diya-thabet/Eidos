@@ -8,8 +8,8 @@ from logging.config import fileConfig
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from alembic import context
-from app.core.config import settings
-from app.storage.models import Base
+from eidos.core.config import settings
+from eidos.storage.models import Base
 
 config = context.config
 

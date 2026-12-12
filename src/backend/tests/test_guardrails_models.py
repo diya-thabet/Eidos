@@ -4,7 +4,7 @@ Tests for the guardrails models.
 Covers: EvalReport scoring, severity computation, edge cases.
 """
 
-from app.guardrails.models import (
+from eidos.guardrails.models import (
     EvalCategory,
     EvalCheck,
     EvalReport,

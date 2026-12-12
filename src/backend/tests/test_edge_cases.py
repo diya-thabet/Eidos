@@ -11,19 +11,19 @@ import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select
 
-from app.analysis.graph_builder import CodeGraph
-from app.analysis.models import EdgeInfo, EdgeType, FileAnalysis, SymbolInfo, SymbolKind
-from app.guardrails.hallucination_detector import check_hallucinated_symbols
-from app.guardrails.models import EvalCategory, EvalCheck, EvalReport, EvalSeverity
-from app.guardrails.sanitizer import (
+from eidos.analysis.graph_builder import CodeGraph
+from eidos.analysis.models import EdgeInfo, EdgeType, FileAnalysis, SymbolInfo, SymbolKind
+from eidos.guardrails.hallucination_detector import check_hallucinated_symbols
+from eidos.guardrails.models import EvalCategory, EvalCheck, EvalReport, EvalSeverity
+from eidos.guardrails.sanitizer import (
     check_prompt_injection,
     sanitize_input,
     sanitize_output,
 )
-from app.main import app
-from app.reviews.diff_parser import parse_unified_diff
-from app.storage.database import get_db
-from app.storage.models import (
+from eidos.main import app
+from eidos.reviews.diff_parser import parse_unified_diff
+from eidos.storage.database import get_db
+from eidos.storage.models import (
     Repo,
     RepoSnapshot,
     SnapshotStatus,
@@ -49,7 +49,7 @@ async def setup_db():
 
 @pytest_asyncio.fixture
 async def client():
-    with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
+    with patch("eidos.api.repos.run_ingestion", new_callable=AsyncMock):
         transport = ASGITransport(app=app)
         async with AsyncClient(transport=transport, base_url="http://test") as ac:
             yield ac

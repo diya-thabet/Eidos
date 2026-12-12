@@ -11,11 +11,11 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from app.auth.github_oauth import GitHubUser
-from app.auth.token_service import create_access_token
-from app.main import app
-from app.storage.database import get_db
-from app.storage.models import User
+from eidos.auth.github_oauth import GitHubUser
+from eidos.auth.token_service import create_access_token
+from eidos.main import app
+from eidos.storage.database import get_db
+from eidos.storage.models import User
 from tests.conftest import (
     create_tables,
     drop_tables,
@@ -49,7 +49,7 @@ async def setup_db():
 
 @pytest_asyncio.fixture
 async def client():
-    with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
+    with patch("eidos.api.repos.run_ingestion", new_callable=AsyncMock):
         transport = ASGITransport(app=app)
         async with AsyncClient(
             transport=transport,
@@ -62,14 +62,14 @@ async def client():
 class TestLoginEndpoint:
     @pytest.mark.asyncio
     async def test_login_no_oauth_configured(self, client):
-        with patch("app.api.auth.settings") as ms:
+        with patch("eidos.api.auth.settings") as ms:
             ms.github_client_id = ""
             resp = await client.get("/auth/login")
         assert resp.status_code == 501
 
     @pytest.mark.asyncio
     async def test_login_redirects(self, client):
-        with patch("app.api.auth.settings") as ms:
+        with patch("eidos.api.auth.settings") as ms:
             ms.github_client_id = "test-client-id"
             ms.github_redirect_uri = "http://localhost:8000/auth/callback"
             resp = await client.get("/auth/login")
@@ -80,7 +80,7 @@ class TestLoginEndpoint:
 class TestCallbackEndpoint:
     @pytest.mark.asyncio
     async def test_callback_no_oauth_configured(self, client):
-        with patch("app.api.auth.settings") as ms:
+        with patch("eidos.api.auth.settings") as ms:
             ms.github_client_id = ""
             resp = await client.get("/auth/callback?code=abc&state=xyz")
         assert resp.status_code == 501
@@ -95,9 +95,9 @@ class TestCallbackEndpoint:
             avatar_url="https://github.com/avatar",
         )
         with (
-            patch("app.api.auth.settings") as ms,
-            patch("app.api.auth.exchange_code", new_callable=AsyncMock) as mock_exchange,
-            patch("app.api.auth.fetch_github_user", new_callable=AsyncMock) as mock_fetch,
+            patch("eidos.api.auth.settings") as ms,
+            patch("eidos.api.auth.exchange_code", new_callable=AsyncMock) as mock_exchange,
+            patch("eidos.api.auth.fetch_github_user", new_callable=AsyncMock) as mock_fetch,
         ):
             ms.github_client_id = "test-id"
             ms.github_client_secret = "test-secret"
@@ -121,9 +121,9 @@ class TestCallbackEndpoint:
             avatar_url="https://avatar.new",
         )
         with (
-            patch("app.api.auth.settings") as ms,
-            patch("app.api.auth.exchange_code", new_callable=AsyncMock) as mock_exchange,
-            patch("app.api.auth.fetch_github_user", new_callable=AsyncMock) as mock_fetch,
+            patch("eidos.api.auth.settings") as ms,
+            patch("eidos.api.auth.exchange_code", new_callable=AsyncMock) as mock_exchange,
+            patch("eidos.api.auth.fetch_github_user", new_callable=AsyncMock) as mock_fetch,
         ):
             ms.github_client_id = "test-id"
             ms.github_client_secret = "test-secret"
@@ -139,8 +139,8 @@ class TestCallbackEndpoint:
     @pytest.mark.asyncio
     async def test_callback_bad_code(self, client):
         with (
-            patch("app.api.auth.settings") as ms,
-            patch("app.api.auth.exchange_code", new_callable=AsyncMock) as mock_exchange,
+            patch("eidos.api.auth.settings") as ms,
+            patch("eidos.api.auth.exchange_code", new_callable=AsyncMock) as mock_exchange,
         ):
             ms.github_client_id = "test-id"
             mock_exchange.side_effect = ValueError("bad code")
@@ -159,7 +159,7 @@ class TestMeEndpoint:
     @pytest.mark.asyncio
     async def test_me_authenticated(self, client):
         token = create_access_token("u-existing")
-        with patch("app.auth.dependencies.settings") as ms:
+        with patch("eidos.auth.dependencies.settings") as ms:
             ms.auth_enabled = True
             resp = await client.get(
                 "/auth/me",

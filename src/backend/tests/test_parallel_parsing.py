@@ -17,8 +17,8 @@ from pathlib import Path
 
 import pytest
 
-from app.analysis.models import FileAnalysis
-from app.analysis.pipeline import (
+from eidos.analysis.models import FileAnalysis
+from eidos.analysis.pipeline import (
     _MAX_WORKERS,
     _parse_parallel,
     _parse_sequential,

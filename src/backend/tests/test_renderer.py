@@ -5,8 +5,8 @@ Covers: document rendering, section hierarchy, citations appendix,
 symbol links, and edge cases.
 """
 
-from app.docgen.models import Citation, DocSection, DocType, GeneratedDocument
-from app.docgen.renderer import render_markdown
+from eidos.docgen.models import Citation, DocSection, DocType, GeneratedDocument
+from eidos.docgen.renderer import render_markdown
 
 
 def _make_doc(sections=None, scope_id=""):

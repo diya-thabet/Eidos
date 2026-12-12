@@ -7,13 +7,13 @@ factory function, and interface contract.
 
 import pytest
 
-from app.indexing.summarizer import (
+from eidos.indexing.summarizer import (
     LLMSummariser,
     StubSummariser,
     Summariser,
     create_summariser,
 )
-from app.indexing.summary_schema import (
+from eidos.indexing.summary_schema import (
     Citation,
     Confidence,
     FileSummary,

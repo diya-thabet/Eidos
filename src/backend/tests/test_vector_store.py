@@ -7,7 +7,7 @@ filtering, deletion, and edge cases.
 
 import pytest
 
-from app.indexing.vector_store import InMemoryVectorStore, VectorRecord, _cosine_similarity
+from eidos.indexing.vector_store import InMemoryVectorStore, VectorRecord, _cosine_similarity
 
 
 @pytest.fixture

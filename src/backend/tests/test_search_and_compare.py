@@ -19,9 +19,9 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from app.main import app
-from app.storage.database import get_db
-from app.storage.models import (
+from eidos.main import app
+from eidos.storage.database import get_db
+from eidos.storage.models import (
     Edge,
     GeneratedDoc,
     Repo,
@@ -206,7 +206,7 @@ async def setup_db():
 
 @pytest_asyncio.fixture
 async def client():
-    with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
+    with patch("eidos.api.repos.run_ingestion", new_callable=AsyncMock):
         transport = ASGITransport(app=app)
         async with AsyncClient(transport=transport, base_url="http://test") as ac:
             yield ac
@@ -527,24 +527,24 @@ class TestExportAPI:
 
 class TestSearchScoring:
     def test_exact_name_match_highest_score(self):
-        from app.api.search import _score_text
+        from eidos.api.search import _score_text
 
         assert _score_text("OrderService", "OrderService") == 10.0
 
     def test_partial_match(self):
-        from app.api.search import _score_text
+        from eidos.api.search import _score_text
 
         score = _score_text("OrderService", "Order")
         assert score == 5.0
 
     def test_no_match(self):
-        from app.api.search import _score_text
+        from eidos.api.search import _score_text
 
         score = _score_text("OrderService", "zzzzz")
         assert score == 0.1
 
     def test_case_insensitive(self):
-        from app.api.search import _score_text
+        from eidos.api.search import _score_text
 
         score = _score_text("OrderService", "orderservice")
         assert score == 10.0

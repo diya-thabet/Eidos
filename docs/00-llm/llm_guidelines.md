@@ -18,10 +18,10 @@ Proposed from the code; the owner confirms or changes them.
 
 | # | Invariant | How it is enforced |
 |---|---|---|
-| I-1 | Nobody reaches a repository they were not given access to | `app/auth/access.py`, `tests/test_access_control.py` |
+| I-1 | Nobody reaches a repository they were not given access to | `eidos/auth/access.py`, `tests/test_access_control.py` |
 | I-2 | Server settings and roles change only by someone allowed to | role and scope checks, same test file |
-| I-3 | Git tokens and LLM keys are stored encrypted and never returned or logged | `app/auth/crypto.py` |
-| I-4 | An answer about code cites real files and symbols | `app/guardrails/` |
+| I-3 | Git tokens and LLM keys are stored encrypted and never returned or logged | `eidos/auth/crypto.py` |
+| I-4 | An answer about code cites real files and symbols | `eidos/guardrails/` |
 
 A new route that reaches a repository names it `{repo_id}` in the path, so the guard covers it. A route that
 takes repository ids any other way (request body, search results) filters them itself and gets its own test.
@@ -38,9 +38,9 @@ Run from `src/backend/`:
 ```bash
 pip install -e ".[dev]"
 ruff check .
-mypy app
-pytest --cov=app
-uvicorn app.main:app --reload
+mypy eidos
+pytest --cov=eidos
+uvicorn eidos.main:app --reload
 ```
 
 From the repository root:

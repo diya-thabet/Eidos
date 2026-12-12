@@ -13,20 +13,20 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from app.analysis.code_health import HealthConfig  # noqa: F401 - resolve circular
-from app.analysis.dead_code import (
+from eidos.analysis.code_health import HealthConfig  # noqa: F401 - resolve circular
+from eidos.analysis.dead_code import (
     analyze_dead_code,
 )
-from app.analysis.graph_builder import CodeGraph
-from app.analysis.models import (
+from eidos.analysis.graph_builder import CodeGraph
+from eidos.analysis.models import (
     EdgeInfo,
     EdgeType,
     SymbolInfo,
     SymbolKind,
 )
-from app.main import app
-from app.storage.database import get_db
-from app.storage.models import (
+from eidos.main import app
+from eidos.storage.database import get_db
+from eidos.storage.models import (
     Edge,
     Repo,
     RepoSnapshot,
@@ -262,7 +262,7 @@ class TestDeadCodeHealthRules:
         return rule_cls().check(g, HealthConfig())
 
     def test_dc001_unreachable_function(self):
-        from app.analysis.health_rules.dead_code import (
+        from eidos.analysis.health_rules.dead_code import (
             UnreachableFunctionRule,
         )
 
@@ -273,7 +273,7 @@ class TestDeadCodeHealthRules:
         assert any(f.rule_id == "DC001" for f in findings)
 
     def test_dc001_no_fire_reachable(self):
-        from app.analysis.health_rules.dead_code import (
+        from eidos.analysis.health_rules.dead_code import (
             UnreachableFunctionRule,
         )
 
@@ -286,7 +286,7 @@ class TestDeadCodeHealthRules:
         assert len(dc001) == 0
 
     def test_dc002_unreachable_class(self):
-        from app.analysis.health_rules.dead_code import (
+        from eidos.analysis.health_rules.dead_code import (
             UnreachableClassRule,
         )
 
@@ -300,7 +300,7 @@ class TestDeadCodeHealthRules:
         assert any(f.rule_id == "DC002" for f in findings)
 
     def test_dc003_dead_module(self):
-        from app.analysis.health_rules.dead_code import DeadModuleRule
+        from eidos.analysis.health_rules.dead_code import DeadModuleRule
 
         findings = self._run_rule(
             DeadModuleRule,
@@ -313,7 +313,7 @@ class TestDeadCodeHealthRules:
         assert any(f.rule_id == "DC003" for f in findings)
 
     def test_dc004_dead_import(self):
-        from app.analysis.health_rules.dead_code import DeadImportRule
+        from eidos.analysis.health_rules.dead_code import DeadImportRule
 
         findings = self._run_rule(
             DeadImportRule,
@@ -401,7 +401,7 @@ class TestDeadCodeAPI:
 
     @pytest_asyncio.fixture
     async def client(self):
-        with patch("app.api.repos.run_ingestion", new_callable=AsyncMock):
+        with patch("eidos.api.repos.run_ingestion", new_callable=AsyncMock):
             transport = ASGITransport(app=app)
             async with AsyncClient(transport=transport, base_url="http://test") as ac:
                 yield ac

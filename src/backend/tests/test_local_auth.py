@@ -13,9 +13,9 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from app.core.config import settings
-from app.main import app
-from app.storage.database import get_db
+from eidos.core.config import settings
+from eidos.main import app
+from eidos.storage.database import get_db
 from tests.conftest import create_tables, drop_tables, override_get_db
 
 app.dependency_overrides[get_db] = override_get_db
@@ -34,9 +34,9 @@ async def setup_db():
 async def client():
     """Async HTTP test client with auth enabled for local auth tests."""
     with (
-        patch("app.auth.dependencies.settings") as dep_settings,
-        patch("app.api.auth.settings") as api_settings,
-        patch("app.api.repos.run_ingestion", new_callable=AsyncMock),
+        patch("eidos.auth.dependencies.settings") as dep_settings,
+        patch("eidos.api.auth.settings") as api_settings,
+        patch("eidos.api.repos.run_ingestion", new_callable=AsyncMock),
     ):
         # Enable auth in the dependencies used by the endpoints under test
         dep_settings.auth_enabled = True
@@ -200,7 +200,7 @@ async def test_case_insensitive_email(client):
 
 def test_password_hash_and_verify():
     """Test password hashing and verification directly."""
-    from app.auth.password import hash_password, verify_password
+    from eidos.auth.password import hash_password, verify_password
 
     pw = "mySecret!123"
     hashed = hash_password(pw)
@@ -211,7 +211,7 @@ def test_password_hash_and_verify():
 
 def test_empty_hash():
     """Test that empty hash returns False."""
-    from app.auth.password import verify_password
+    from eidos.auth.password import verify_password
 
     assert verify_password("anything", "") is False
     assert verify_password("anything", None) is False

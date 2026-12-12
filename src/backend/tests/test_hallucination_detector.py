@@ -5,7 +5,7 @@ Covers: symbol verification, relationship verification,
 partial matches, edge cases, and severity scoring.
 """
 
-from app.guardrails.hallucination_detector import (
+from eidos.guardrails.hallucination_detector import (
     check_hallucinated_relationships,
     check_hallucinated_symbols,
 )

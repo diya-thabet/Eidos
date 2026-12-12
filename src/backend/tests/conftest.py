@@ -8,8 +8,8 @@ used by all API tests. Ensures consistent DB state across test modules.
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from app.core.config import settings
-from app.storage.models import Base
+from eidos.core.config import settings
+from eidos.storage.models import Base
 
 # ---- Global test defaults ------------------------------------------------
 # The .env may set EIDOS_AUTH_ENABLED=true for local development.
