@@ -102,6 +102,10 @@ class TestBuildQuestion:
         assert q.target_symbol == "MyApp.Foo"
         assert q.snapshot_id == "snap-001"
 
+    def test_scope_word_inside_a_symbol_name_is_not_a_codebase_question(self):
+        q = build_question("Explain what happens in `MyApp.Report`", "snap-001")
+        assert q.question_type != QuestionType.ARCHITECTURE
+
     def test_impact_gets_higher_max_hops(self):
         q = build_question("What would break if I change Foo?", "snap-001")
         assert q.question_type == QuestionType.IMPACT

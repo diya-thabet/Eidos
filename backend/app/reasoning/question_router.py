@@ -85,6 +85,11 @@ _PATTERNS: list[tuple[QuestionType, list[str]]] = [
 ]
 
 
+_SCOPE_WORDS = re.compile(
+    r"\b(?:codebase|repository|repo|project|application|app|system|software)\b"
+)
+
+
 def classify_question(text: str) -> QuestionType:
     """
     Classify a question into a QuestionType based on keyword patterns.
@@ -107,19 +112,8 @@ def classify_question(text: str) -> QuestionType:
 
 def _is_codebase_overview_question(lower: str) -> bool:
     """Detect broad questions about the whole indexed repository."""
-    has_scope = any(
-        word in lower
-        for word in (
-            "codebase",
-            "repository",
-            "repo",
-            "project",
-            "application",
-            "app",
-            "system",
-            "software",
-        )
-    )
+    # Whole words only: "app" must not match inside "MyApp" or "happens".
+    has_scope = bool(_SCOPE_WORDS.search(lower))
     has_overview_intent = any(
         phrase in lower
         for phrase in (

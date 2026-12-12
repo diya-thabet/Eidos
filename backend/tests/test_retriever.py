@@ -136,8 +136,13 @@ class TestRetrieveContext:
         )
         async with _sm() as db:
             ctx = await retrieve_context(db, q)
-        assert len(ctx.symbols) == 1
-        assert ctx.symbols[0]["fq_name"] == "MyApp.UserService"
+        # The exact match comes first, followed by its graph neighbours.
+        assert [s["fq_name"] for s in ctx.symbols][0] == "MyApp.UserService"
+        assert {s["fq_name"] for s in ctx.symbols} == {
+            "MyApp.UserService",
+            "MyApp.UserService.GetById",
+            "MyApp.UserService.Delete",
+        }
 
     @pytest.mark.asyncio
     async def test_retrieves_symbol_partial_match(self):
