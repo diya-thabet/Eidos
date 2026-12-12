@@ -1,0 +1,40 @@
+---
+title: "Kubernetes (local cluster)"
+area: operations
+tags: [operations]
+source: "docs/archive/KUBERNETES.md, not run"
+status: live
+last_updated: 2026-12-12
+---
+
+# Kubernetes (local cluster)
+
+For testing with kind or minikube. **Sign-in is off in these files: never expose this deployment.**
+
+```bash
+./k8s/deploy-local.sh kind        # or: minikube
+```
+
+By hand:
+
+```bash
+kind create cluster --name eidos-dev
+docker build -t eidos-api:latest ./backend
+kind load docker-image eidos-api:latest --name eidos-dev
+kubectl apply -f k8s/namespace.yaml -f k8s/configmap.yaml -f k8s/secrets.yaml
+kubectl apply -f k8s/infrastructure.yaml -f k8s/api.yaml
+kubectl -n eidos get pods -w
+```
+
+| Service | Ports | Storage | CPU, memory limit |
+|---|---|---|---|
+| postgres | 5432 | 2 Gi | 500m, 512Mi |
+| redis | 6379 | none | 200m, 128Mi |
+| qdrant | 6333, 6334 | 2 Gi | 500m, 512Mi |
+| eidos-api | 8000, NodePort 30080 | 5 Gi for clones | 1000m, 1Gi |
+
+kind: `curl http://localhost:30080/health`. minikube:
+`minikube -p eidos-dev service eidos-api-nodeport -n eidos --url`.
+
+Remove with `kind delete cluster --name eidos-dev` or `minikube delete -p eidos-dev`. A pending pod usually
+means a volume claim; "image not found" means the image was not loaded into the cluster.

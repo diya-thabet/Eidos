@@ -2,9 +2,9 @@
 
 # Eidos — Code Intelligence Platform
 
-Analyzes any codebase across **9 languages**, auto-generates documentation with citations, detects code health issues with **66 rules**, computes complexity / coupling / clone metrics, and reviews PRs for logic and behavior risks.
+Analyzes any codebase across **8 languages**, auto-generates documentation with citations, detects code health issues with **66 rules**, computes complexity / coupling / clone metrics, and reviews PRs for logic and behavior risks.
 
-**Supported languages:** C#, Java, Python, TypeScript, Go, Rust, C, C++, Kotlin
+**Supported languages:** C#, Java, Python, TypeScript, Go, Rust, C, C++
 
 ## Quick Start
 

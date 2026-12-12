@@ -13,7 +13,7 @@ The memory between sessions. Read it first; update it last.
 
 ## 1. Snapshot
 
-Eidos analyses source code (nine languages): symbol graph, code health rules, documentation, pull request review
+Eidos analyses source code (eight languages): symbol graph, code health rules, documentation, pull request review
 and questions about the code. FastAPI backend, Next.js frontend. Being brought up to the owner's standard.
 
 ## 2. Settled decisions
@@ -40,6 +40,11 @@ and questions about the code. FastAPI backend, Next.js frontend. Being brought u
 - Some files are not UTF-8 (`backend/.env.example`, archived docs). Edit them byte-safely.
 - Embeddings use an in-memory store by default, so they are lost on restart.
 - Changing `EIDOS_SECRET_KEY` makes stored tokens and LLM keys unreadable.
+- Declare fixed paths (`/llm-providers/status`) before `/{provider_id}` ones.
+- Routes declared as `@router.post("")` redirect a trailing slash: call `/repos`, not `/repos/`.
+- On Windows, new Python files must be UTF-8 (a cp1252 dash breaks ruff). Delete temporary scripts.
+- Upload endpoints need `python-multipart`.
+- After changing routes, models, health rules or settings, run `python tools/docs/gen_reference.py`.
 - CodeScene has no pull request gate yet; run its safeguard by hand before committing.
 
 ## 5. Current state
