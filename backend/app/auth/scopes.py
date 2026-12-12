@@ -98,6 +98,15 @@ def validate_scopes(scopes: list[str]) -> list[str]:
     return [s for s in scopes if s not in SCOPES]
 
 
+def _caller_has_scope(request: Request, user: Any, scope: str) -> bool:
+    """True when the user's role grants the scope and, for API keys, the key does too."""
+    role = getattr(user, "role", None)
+    if role is None or not has_scope(parse_scopes(get_role_scopes(role)), scope):
+        return False
+    key_scopes = getattr(request.state, "api_key_scopes", None)
+    return key_scopes is None or has_scope(parse_scopes(key_scopes), scope)
+
+
 # ---------------------------------------------------------------------------
 # FastAPI dependency
 # ---------------------------------------------------------------------------
@@ -118,25 +127,13 @@ def require_scope(scope: str) -> Any:
     """
     from app.auth.dependencies import get_current_user
     from app.storage.database import get_db
-    from app.storage.models import User
 
     async def _check(
         request: Request,
         _user: Any = Depends(get_current_user),
         _db: Any = Depends(get_db),
     ) -> None:
-        # Determine granted scopes
-        granted_str = getattr(request.state, "api_key_scopes", None)
-
-        if granted_str is None:
-            # JWT user — apply role-based scopes
-            if isinstance(_user, User) and hasattr(_user, "role"):
-                granted_str = get_role_scopes(_user.role)
-            else:
-                return  # Unknown user type, allow (safety fallback)
-
-        granted = parse_scopes(granted_str)
-        if not has_scope(granted, scope):
+        if not _caller_has_scope(request, _user, scope):
             await _log_denial_async(_db, request, _user, "scope_check_failed", scope)
             raise HTTPException(
                 status_code=403,
@@ -180,7 +177,6 @@ def protected(
     """
     from app.auth.dependencies import get_current_user
     from app.storage.database import get_db
-    from app.storage.models import User
 
     async def _check(
         request: Request,
@@ -199,15 +195,7 @@ def protected(
 
         # 2. Scope check
         if scope is not None:
-            granted_str = getattr(request.state, "api_key_scopes", None)
-            if granted_str is None:
-                if isinstance(_user, User) and hasattr(_user, "role"):
-                    granted_str = get_role_scopes(_user.role)
-                else:
-                    granted_str = "*"
-
-            granted = parse_scopes(granted_str)
-            if not has_scope(granted, scope):
+            if not _caller_has_scope(request, _user, scope):
                 await _log_denial_async(_db, request, _user, "scope_check_failed", scope)
                 raise HTTPException(
                     status_code=403,

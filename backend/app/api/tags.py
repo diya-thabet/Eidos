@@ -7,9 +7,11 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth.access import visible_repos
+from app.auth.dependencies import get_current_user
 from app.auth.scopes import require_scope
 from app.storage.database import get_db
-from app.storage.models import RepoSnapshot, SnapshotTag
+from app.storage.models import Repo, RepoSnapshot, SnapshotTag, User
 
 router = APIRouter(dependencies=[Depends(require_scope("read:snapshots"))])
 
@@ -223,10 +225,14 @@ async def find_snapshots_by_tag(
 async def tag_stats(
     limit: int = Query(50, ge=1, le=200),
     db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
 ) -> list[TagStatsOut]:
-    """Return tag usage counts across all snapshots, sorted by most used."""
+    """Return tag usage counts in the caller's repositories, sorted by most used."""
     result = await db.execute(
         select(SnapshotTag.tag, func.count(SnapshotTag.id))
+        .join(RepoSnapshot, RepoSnapshot.id == SnapshotTag.snapshot_id)
+        .join(Repo, Repo.id == RepoSnapshot.repo_id)
+        .where(visible_repos(user))
         .group_by(SnapshotTag.tag)
         .order_by(func.count(SnapshotTag.id).desc())
         .limit(limit)

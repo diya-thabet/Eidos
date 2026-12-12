@@ -22,6 +22,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.storage.database import get_db
 from app.storage.models import Repo, RepoSnapshot
 
@@ -66,9 +67,8 @@ async def github_webhook(
     body = await request.body()
 
     # Verify signature if webhook secret is configured
-    from app.core.config import settings
 
-    webhook_secret = settings.webhook_secret
+    webhook_secret = _webhook_secret()
     if webhook_secret:
         if not x_hub_signature_256:
             raise HTTPException(status_code=401, detail="Missing signature header")
@@ -105,12 +105,8 @@ async def gitlab_webhook(
     Verifies shared secret token if ``EIDOS_WEBHOOK_SECRET`` is set.
     Only processes ``Push Hook`` events.
     """
-    from app.core.config import settings
 
-    webhook_secret = settings.webhook_secret
-    if webhook_secret:
-        if x_gitlab_token != webhook_secret:
-            raise HTTPException(status_code=401, detail="Invalid token")
+    _check_shared_token(x_gitlab_token)
 
     if x_gitlab_event != "Push Hook":
         return WebhookResponse(accepted=False, message=f"Ignored event: {x_gitlab_event}")
@@ -131,22 +127,22 @@ async def gitlab_webhook(
 )
 async def generic_push_webhook(
     request: Request,
+    x_webhook_token: str | None = Header(None),
     db: AsyncSession = Depends(get_db),
 ) -> Any:
     """
     Generic webhook for any Git provider.
 
+    Send the shared secret in ``X-Webhook-Token``.
+
     Expects JSON body with: ``repo_url``, ``branch``, and optionally ``commit_sha``.
     """
-    payload = await request.json()
-    repo_url = payload.get("repo_url", "")
-    branch = payload.get("branch", "")
-    commit_sha = payload.get("commit_sha")
+    _check_shared_token(x_webhook_token)
 
-    if not repo_url:
-        raise HTTPException(status_code=400, detail="Missing repo_url")
-    if not branch:
-        raise HTTPException(status_code=400, detail="Missing branch")
+    payload = await request.json()
+    repo_url = _required_field(payload, "repo_url")
+    branch = _required_field(payload, "branch")
+    commit_sha = payload.get("commit_sha")
 
     # Find matching repo
     result = await db.execute(
@@ -167,6 +163,29 @@ async def generic_push_webhook(
 # ---------------------------------------------------------------------------
 # Internal helpers
 # ---------------------------------------------------------------------------
+
+
+def _webhook_secret() -> str:
+    """The shared secret; with sign-in enabled, webhooks are refused until one is set."""
+    if settings.auth_enabled and not settings.webhook_secret:
+        raise HTTPException(status_code=503, detail="Webhooks need EIDOS_WEBHOOK_SECRET")
+    return settings.webhook_secret
+
+
+def _check_shared_token(provided: str | None) -> None:
+    """Compare the caller's token with the shared secret, when there is one."""
+    secret = _webhook_secret()
+    if not secret:
+        return
+    if not hmac.compare_digest((provided or "").encode(), secret.encode()):
+        raise HTTPException(status_code=401, detail="Invalid token")
+
+
+def _required_field(payload: dict[str, Any], name: str) -> str:
+    value = str(payload.get(name, ""))
+    if not value:
+        raise HTTPException(status_code=400, detail=f"Missing {name}")
+    return value
 
 
 async def _process_push(

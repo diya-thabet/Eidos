@@ -3,7 +3,7 @@ import sys
 from contextlib import asynccontextmanager
 from typing import Any
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 
 from app.api import admin as admin_api
 from app.api import analysis as analysis_api
@@ -39,6 +39,8 @@ from app.api import trends as trends_api
 from app.api import webhooks as webhook_api
 from app.api.metrics import MetricsMiddleware
 from app.api.metrics import router as metrics_router
+from app.auth.access import guard_repo_path
+from app.auth.dependencies import require_role
 from app.core.config import settings
 from app.core.middleware import install_middleware
 from app.storage.database import engine
@@ -119,6 +121,7 @@ def _sqlite_add_missing_columns(connection: Any) -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> Any:
     logger = logging.getLogger(__name__)
+    settings.check_secure()
     try:
         if settings.in_memory_db or settings.database_url.startswith("sqlite"):
             # SQLite (tests/dev): use create_all since Alembic doesn't support async SQLite well
@@ -185,6 +188,7 @@ app = FastAPI(
     ),
     openapi_tags=tags_metadata,
     lifespan=lifespan,
+    dependencies=[Depends(guard_repo_path)],
 )
 
 # Install production middleware stack (CORS, rate limiting, logging, error handling, request IDs)
@@ -271,7 +275,7 @@ async def version() -> Any:
     }
 
 
-@app.get("/settings")
+@app.get("/settings", dependencies=[Depends(require_role("superadmin"))])
 async def get_settings() -> Any:
     """Return all configurable settings (secrets are masked)."""
     return {
@@ -324,7 +328,7 @@ async def get_settings() -> Any:
     }
 
 
-@app.patch("/settings")
+@app.patch("/settings", dependencies=[Depends(require_role("superadmin"))])
 async def update_settings(body: dict[str, Any]) -> Any:
     """Update runtime settings. Only specific fields are mutable."""
     mutable = {
@@ -333,7 +337,7 @@ async def update_settings(body: dict[str, Any]) -> Any:
         "auth_enabled", "jwt_expire_seconds",
         "github_client_id", "github_client_secret", "github_redirect_uri",
         "google_client_id", "google_client_secret", "google_redirect_uri",
-        "superadmin_email", "secret_key",
+        "superadmin_email",
         "rate_limit_enabled", "rate_limit_per_second", "rate_limit_burst",
         "cors_origins", "webhook_secret", "repos_data_dir",
         "delete_clones_after_indexing", "db_echo",

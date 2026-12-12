@@ -163,12 +163,10 @@ def require_role(*allowed_roles: str) -> Any:
     Usage:
         @router.get("/admin/users", dependencies=[Depends(require_role("superadmin", "admin"))])
 
-    In ``internal`` edition all role checks are bypassed.
+    Enforced whenever authentication is enabled, in every edition.
     """
 
     async def _check(user: User = Depends(get_current_user)) -> User:
-        if settings.edition == "internal":
-            return user
         if not settings.auth_enabled:
             return user
         if user.role not in allowed_roles:

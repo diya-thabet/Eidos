@@ -4,11 +4,12 @@ import uuid
 from typing import Any
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, HttpUrl
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.auth.access import visible_repos
 from app.auth.crypto import encrypt
 from app.auth.dependencies import get_current_user
 from app.auth.scopes import require_scope
@@ -44,25 +45,29 @@ router = APIRouter()
 
 
 class BranchListRequest(BaseModel):
-    url: str
+    url: HttpUrl  # web URLs only: git also accepts options and command transports here
     token: str = ""
 
 
-@router.post("/branches", summary="List remote branches for a Git URL")
+@router.post(
+    "/branches",
+    summary="List remote branches for a Git URL",
+    dependencies=[Depends(require_scope("write:repos"))],
+)
 async def list_branches(body: BranchListRequest) -> Any:
     """Use git ls-remote to list branches without cloning."""
     import asyncio
 
     from app.core.ingestion import _inject_token
 
-    clone_url = _inject_token(body.url, body.token)
+    clone_url = _inject_token(str(body.url), body.token)
 
     def _ls_remote() -> list[str]:
         import subprocess
 
         try:
             result = subprocess.run(
-                ["git", "ls-remote", "--heads", clone_url],
+                ["git", "ls-remote", "--heads", "--", clone_url],
                 capture_output=True,
                 text=True,
                 timeout=15,
@@ -268,9 +273,12 @@ async def update_repo(
             dependencies=[Depends(require_scope("read:repos"))])
 async def list_repos(
     db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
 ) -> Any:
-    """List all repositories."""
-    result = await db.execute(select(Repo).order_by(Repo.created_at.desc()))
+    """List the repositories the caller can access."""
+    result = await db.execute(
+        select(Repo).where(visible_repos(user)).order_by(Repo.created_at.desc())
+    )
     repos = result.scalars().all()
     return [
         RepoOut(

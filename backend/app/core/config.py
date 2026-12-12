@@ -72,6 +72,12 @@ class Settings(BaseSettings):
         """Extract the dialect+driver from the database URL (e.g. 'postgresql+asyncpg')."""
         return self.database_url.split("://")[0] if "://" in self.database_url else ""
 
+    def check_secure(self) -> None:
+        """Refuse to run with sign-in enabled and the publicly known default key."""
+        default_key = type(self).model_fields["secret_key"].default
+        if self.auth_enabled and self.secret_key == default_key:
+            raise RuntimeError("Set EIDOS_SECRET_KEY: the default key is public")
+
     def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
         if self.demo_mode:
