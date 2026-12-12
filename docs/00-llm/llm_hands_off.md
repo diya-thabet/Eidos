@@ -55,6 +55,8 @@ and questions about the code. FastAPI backend, Next.js frontend. Being brought u
 - Upload endpoints need `python-multipart`.
 - After changing routes, models, health rules or settings, run `python tools/docs/gen_reference.py`.
 - CodeScene has no pull request gate yet; run its safeguard by hand before committing.
+- Parsing uses worker processes: a script that calls the analysis on Windows needs `if __name__ == "__main__":`.
+- A blank `pytest -m` expression selects no tests; CI names both sides instead.
 
 ## 5. Current state
 
@@ -73,10 +75,12 @@ The order is in [the backlog](../07-management/backlog.md).
 ### 2026-12-12: detailed docs, redesign plan, formatting, CI gates
 
 - Done: docs filled and checked against code; redesign plan accepted (PR 5); backend formatted (PR 6); CI gates
-  and faster CI on `ci/quality-gates`, waiting for the owner's yes to merge.
+  and faster CI (PR 7, PR 9); a dead parsing worker now fails the analysis (PR 8).
 - Found: the Alembic migration does not run; the Next.js app is a mock-up; several parts are not connected.
 - Not done: phase 1 onward of the [plan](../04-phases/redesign-plan.md). Licence not chosen.
-- Next: phase 0 leftovers (API contract snapshot), then the move to `src/`.
+- Measured, without coverage, 9,700 symbols: scoring health 11.6 s, importing a snapshot 13 s. Not yet improved.
+- Idea offered, not yet answered: list the files that could not be parsed in the results.
+- Next: phase 0 leftovers (API contract snapshot, coverage gate), then the move to `src/`.
 
 ### 2026-12-12: hygiene, access control, docs
 
