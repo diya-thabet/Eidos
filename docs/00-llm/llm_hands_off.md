@@ -84,7 +84,10 @@ The order is in [the backlog](../07-management/backlog.md).
 - Not done: phase 1 onward of the [plan](../04-phases/redesign-plan.md). Licence not chosen.
 - Measured, without coverage, 9,700 symbols: scoring health 11.6 s, importing a snapshot 13 s. Not yet improved.
 - Idea offered, not yet answered: list the files that could not be parsed in the results.
-- Next: phase 0 leftovers (API contract snapshot, coverage gate), then the move to `src/`.
+- Then: API contract recorded and coverage gate 87 % (PR 11); code moved to `src/` and containers to `deploy/`
+  (PR 12); package renamed to `eidos` (PR 13). Phases 0 and 1 of the [plan](../04-phases/redesign-plan.md) are done.
+- Not checked: no container image has been built since the move.
+- Next: phase 2, PostgreSQL only, with a migration that runs. It changes how the server is run locally (Docker).
 
 ### 2026-12-12: hygiene, access control, docs
 
