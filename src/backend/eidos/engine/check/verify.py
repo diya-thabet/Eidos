@@ -1,13 +1,15 @@
 """Judge each claim: true, false, or not verifiable.
 
-"False" is said only when the lookup is complete: a file is not in the folder, or a name appears
-nowhere in the code. The call graph is not complete, so a missing call is never "false".
+"False" is said only when the lookup is complete: a file is not in the repository, or a name that
+should be the project's own appears nowhere in it. A type's members can be inherited, generated or
+declared in another file, and the call graph has gaps, so neither is ever grounds for "false".
 """
 
 from __future__ import annotations
 
 import os
 import re
+import subprocess
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from fnmatch import fnmatch
@@ -26,7 +28,16 @@ _NOT_OURS = frozenset(
 )
 _NOT_CODE = (".md", ".markdown", ".rst", ".txt")
 # they record the past, so what they name may rightly be gone
-_HISTORY = ("changelog", "changes", "history", "releases", "release_notes")
+_HISTORY = frozenset(
+    {"changelog", "changes", "history", "releases", "news"}
+    | {"upgrading", "upgrade", "migration", "migrating"}
+)
+# methods a language or a library gives a type without the code saying so
+_GIVEN = frozenset({"toString", "equals", "hashCode", "ToString", "Equals", "GetHashCode"})
+# the compiler has these; a repository rarely does
+_HEADERS = (".h", ".hpp")
+# a name made of several words: apply_discount, applyDiscount
+_COMPOUND = re.compile(r"[A-Za-z0-9]_[A-Za-z]|[a-z0-9][A-Z]")
 _TYPES = (SymbolKind.CLASS, SymbolKind.INTERFACE, SymbolKind.STRUCT, SymbolKind.RECORD)
 _WORD = re.compile(r"[A-Za-z_]\w*")
 
@@ -49,15 +60,43 @@ def walk(root: Path) -> Iterator[tuple[str, bool]]:
             yield relative, name in folders
 
 
+def _git(root: Path, *arguments: str) -> subprocess.CompletedProcess[str] | None:
+    try:
+        return subprocess.run(
+            ["git", "-C", str(root), *arguments], capture_output=True, encoding="utf-8"
+        )
+    except OSError:
+        return None
+
+
+def _listed_by_git(root: Path) -> list[str] | None:
+    """The files a fresh checkout would have, plus new ones; None outside a git repository."""
+    result = _git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
+    if result is None or result.returncode:
+        return None
+    return [path for path in result.stdout.split("\0") if path and (root / path).is_file()]
+
+
 class _Code:
     """What the folder holds, gathered once for all documents."""
 
     def __init__(self, root: Path) -> None:
         self.root = root
-        self.graph: CodeGraph = analyze_snapshot_files(root, scan_files(root))
-        entries = list(walk(root))
-        self.folders = [path for path, is_folder in entries if is_folder]
-        self.files = [path for path, is_folder in entries if not is_folder]
+        on_disk = list(walk(root))
+        self.files = [path for path, is_folder in on_disk if not is_folder]
+        self.folders = [path for path, is_folder in on_disk if is_folder]
+        # here, but not in a fresh checkout: the same documents must be judged the same everywhere
+        self.local_only: list[str] = []
+        listed = _listed_by_git(root)
+        if listed is not None:
+            kept = set(listed)
+            folders = {parent.as_posix() for path in listed for parent in Path(path).parents}
+            self.local_only = [p for p, _ in on_disk if p not in kept and p not in folders]
+            self.files = listed
+            self.folders = sorted(folders - {"."})
+        known = set(self.files)
+        records = [record for record in scan_files(root) if record["path"] in known]
+        self.graph: CodeGraph = analyze_snapshot_files(root, records)
         self.words = self._words()
         # "src.shop.__init__.f" is written "shop.f" by people
         self.symbols = {
@@ -69,20 +108,14 @@ class _Code:
             for path in self.files + self.folders
         }
 
-    def _words_of(self, file_path: str) -> set[str]:
-        source = self.root / file_path
-        return set(_WORD.findall(source.read_text(encoding="utf-8", errors="ignore")))
-
     def _words(self) -> set[str]:
         """Every identifier in every file that is not a document, whatever its language."""
         words: set[str] = set()
         for path in self.files:
-            if (
-                path.lower().endswith(_NOT_CODE)
-                or (self.root / path).stat().st_size > MAX_FILE_SIZE
-            ):
+            full = self.root / path
+            if path.lower().endswith(_NOT_CODE) or full.stat().st_size > MAX_FILE_SIZE:
                 continue
-            words |= self._words_of(path)
+            words.update(_WORD.findall(full.read_text(encoding="utf-8", errors="ignore")))
         return words
 
     def find_path(self, claimed: str) -> str | None:
@@ -96,17 +129,24 @@ class _Code:
     def is_module(self, name: str) -> bool:
         return any(module == name or module.endswith("." + name) for module in self.modules)
 
-    def lacks_member(self, owner: str, member: str) -> bool:
-        """True only if `owner` is one type of ours that cannot have inherited `member`."""
+    def is_local_only(self, claimed: str) -> bool:
+        wanted = claimed.removeprefix("./").rstrip("/")
+        if any(p == wanted or p.endswith("/" + wanted) for p in self.local_only):
+            return True
+        result = _git(self.root, "check-ignore", "-q", "--", claimed)
+        return result is not None and result.returncode == 0
+
+    def is_ours(self, owner: str) -> bool:
+        """Whether every member of `owner` is written somewhere in this repository."""
         types = [s for s in self.find_symbols(owner) if s.kind in _TYPES]
-        if len(types) != 1 or types[0].base_types:
-            return False
+        if not types:
+            return self.is_module(owner)
         inherits = any(
-            edge.source_fq_name == types[0].fq_name
+            edge.source_fq_name in {s.fq_name for s in types}
             and edge.edge_type in (EdgeType.INHERITS, EdgeType.IMPLEMENTS)
             for edge in self.graph.edges
         )
-        return not inherits and member not in self._words_of(types[0].file_path)
+        return not inherits and not any(s.base_types for s in types)
 
 
 def _location(symbol: SymbolInfo) -> str:
@@ -115,7 +155,13 @@ def _location(symbol: SymbolInfo) -> str:
 
 def _judge_path(code: _Code, claim: Claim) -> tuple[str, str]:
     found = code.find_path(claim.text)
-    return ("true", found) if found else ("false", "no such file or folder")
+    if found:
+        return "true", found
+    if claim.text.endswith(_HEADERS):
+        return "unverified", "may be a system header"
+    if code.is_local_only(claim.text):
+        return "unverified", "ignored by git"
+    return "false", "no such file or folder"
 
 
 def _judge_symbol(code: _Code, claim: Claim) -> tuple[str, str]:
@@ -127,10 +173,11 @@ def _judge_symbol(code: _Code, claim: Claim) -> tuple[str, str]:
     if not called:
         return ("true", name) if code.is_module(name) else ("unverified", "")
     owner, _, member = name.rpartition(".")
-    if member not in code.words:
+    given = member in _GIVEN or member.startswith("__")
+    # "assert" or "sorted" may come from any library; "apply_discount" is someone's own name
+    ours = code.is_ours(owner) if owner else bool(_COMPOUND.search(member))
+    if member not in code.words and not given and ours:
         return "false", f"'{member}' appears nowhere in the code"
-    if owner and code.lacks_member(owner, member):
-        return "false", f"{owner} has no '{member}'"
     return "unverified", ""
 
 
@@ -158,7 +205,7 @@ def find_documents(root: Path, exclude: Iterable[str] = ()) -> list[Path]:
         for path, is_folder in walk(root)
         if not is_folder
         and path.lower().endswith((".md", ".markdown"))
-        and Path(path).stem.lower() not in _HISTORY
+        and not _HISTORY.intersection(re.split(r"[-_. ]+", Path(path).stem.lower()))
         and not any(fnmatch(path, pattern) for pattern in patterns)
     )
 

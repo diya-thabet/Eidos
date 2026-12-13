@@ -5,6 +5,7 @@ The rule behind every case: "false" fails someone's build, so it is said only wh
 
 from __future__ import annotations
 
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -69,7 +70,7 @@ def test_what_exists_is_true(tmp_path, claim):
         "shop/payments/",
         "apply_discount()",
         "Cart.remove_item()",
-        "Cart.renderPage()",  # the name exists, but not on this class
+        "shop.cart.apply_discount()",
     ],
 )
 def test_what_is_certainly_missing_is_false(tmp_path, claim):
@@ -83,7 +84,16 @@ def test_what_is_certainly_missing_is_false(tmp_path, claim):
         "json.dumps()",
         "renderPage()",  # a language Eidos does not parse
         "shop.settings.debug",  # could be an attribute
-        "Gift.total_price()",  # inherited
+        "Cart.renderPage()",  # a member can be declared in another file
+        "Gift.no_such_method()",  # it may be inherited
+        "stdint.h",  # a system header
+        "sys/types.h",
+        "assert()",  # one plain word may come from any library
+        "sorted()",
+        "json.loads()",  # someone else's module
+        "os.makedirs()",
+        "Cart.toString()",  # every class of some languages has it
+        "Cart.__eq__()",
     ],
 )
 def test_what_cannot_be_settled_is_not_called_false(tmp_path, claim):
@@ -102,6 +112,7 @@ def test_what_cannot_be_settled_is_not_called_false(tmp_path, claim):
         "pip install -e .",
         "package.json",  # a kind of file, not necessarily one of ours
         "--json",
+        "plans/YYYY-MM-DD-issue-NNN.md",  # a pattern for a name
         ".py",  # a kind of file
         "?limit=50&file_path=main.py",
         "kind=class&path=a.py",
@@ -169,3 +180,29 @@ def test_a_changelog_tells_history_so_it_is_read_only_when_asked_for(tmp_path, c
 
     assert main(["check", str(tmp_path)]) == 0
     assert main(["check", str(tmp_path), "--doc", str(changelog)]) == 1
+
+
+def test_a_span_with_two_backticks_is_not_a_claim(tmp_path):
+    assert _check(tmp_path, "Write `` `gone()` calls `lost()` `` like this.\n") == {}
+
+
+@pytest.mark.parametrize(
+    "name", ["UPGRADING.md", "MIGRATION.md", "NEWS.md", "UPGRADE_GUIDE_V2.md", "v2-migration.md"]
+)
+def test_documents_about_what_changed_are_read_only_when_asked_for(tmp_path, name):
+    _check(tmp_path, "fine\n")
+    (tmp_path / name).write_text("Replaces `removed.py`.\n", encoding="utf-8")
+
+    assert main(["check", str(tmp_path)]) == 0
+
+
+def test_in_a_git_repository_an_ignored_file_is_neither_true_nor_false(tmp_path):
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    (tmp_path / ".gitignore").write_text("local/\n", encoding="utf-8")
+    (tmp_path / "local").mkdir()
+    (tmp_path / "local" / "secret.py").write_text("x = 1\n", encoding="utf-8")
+
+    # a fresh checkout does not have it: the same answer on every machine
+    results = _check(tmp_path, "`local/secret.py` and `local/other.py`\n")
+
+    assert results == {"local/secret.py": "unverified", "local/other.py": "unverified"}

@@ -21,8 +21,12 @@ _PATH_EXTENSIONS = SOURCE_EXTENSIONS | frozenset(LANGUAGE_MAP) | {".md", ".toml"
 _SPAN = re.compile(r"(?<!`)`([^`\n]+)`(?!`)")
 _FENCE = re.compile(r"^\s*(```|~~~)")
 _SYMBOL = re.compile(r"^[A-Za-z_]\w*(?:(?:\.|::)[A-Za-z_]\w*)*(\(\))?$")
+# "2026-MM-DD" and "issue-NNN" describe how to name a file; they name none
+_PLACEHOLDER = re.compile(r"YYYY|NNN|XXX|MM-DD|\.\.\.")
 _CALL = re.compile(r"`([^`\n]+\(\))`\s+calls\s+`([^`\n]+\(\))`")
 _IGNORE = "eidos: ignore"
+# `` `like this` `` shows markup: it states nothing
+_QUOTED = re.compile(r"``.+?``")
 
 
 @dataclass(frozen=True)
@@ -34,6 +38,8 @@ class Claim:
 
 
 def _is_path(span: str) -> bool:
+    if _PLACEHOLDER.search(span):
+        return False
     if span.startswith(("/", "-")) or "://" in span or any(c in span for c in " <>{}*$~|?=&"):
         return False
     name = span.rstrip("/").rsplit("/", 1)[-1]
@@ -53,6 +59,7 @@ def _is_symbol(span: str) -> bool:
 
 
 def _claims_on(line: str, number: int) -> Iterator[Claim]:
+    line = _QUOTED.sub("", line)
     for caller, callee in _CALL.findall(line):
         yield Claim("call", caller, number, callee)
     for span in _SPAN.findall(line):

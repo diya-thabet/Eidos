@@ -60,9 +60,17 @@ differ is a code graph across eight languages: methods of a class, and who calls
 First version (`eidos check`): paths, symbols and "A calls B" written in backticks. It does not read plain
 sentences or fenced file trees, so it would not have caught the false file in the old README's tree.
 
-First measurement, on Eidos's own documentation: the first run reported 24 false, of which 15 were the checker's
-own mistakes (bare extensions, a query string), 1 described a planned file, and 8 were real: the frontend
-changelog lists hooks that were never committed. After the fixes: 60 true, 0 false, 12 not verifiable.
+Measurements of 2026-12-13, every "false" checked by hand.
+
+| Set | Result | What it is worth |
+|---|---|---|
+| Eidos's own docs, while building it | 60 true, 0 false, 12 not verifiable | the checker was tuned on it |
+| 12 public repositories it had not seen (those the download tests clone) | 28 false, **1 of them right** | the honest first number |
+| The same 12 after fixing the three causes | 99 true, 1 false (right), 206 not verifiable | tuned on them now, not independent |
+
+The three causes: upgrade guides naming removed functions, C system headers and library functions such as
+`assert()`, and a file name pattern with a date in it. A fresh set of repositories is needed before quoting any
+accuracy figure.
 
 ## Spreading it, approved by the owner, 2026-12-12
 

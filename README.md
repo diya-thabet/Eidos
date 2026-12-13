@@ -59,10 +59,12 @@ eidos check                                  # every Markdown file under this fo
 eidos check . --exclude "docs/archive/*"     # leave some out
 ```
 
-It reads what you put in backticks: files (`shop/cart.py`), symbols (`Cart.add()`) and calls <!-- eidos: ignore -->
-(`` `Cart.add()` calls `Cart.total()` ``). It says **false** only when certain (the file is not there, or the name
-appears nowhere in the code), and the command then fails, naming the line. Anything it cannot settle is counted as
-not verifiable. Fenced examples and changelogs are skipped, and `<!-- eidos: ignore -->` silences a line.
+It reads what you put in backticks: files, symbols and calls (`` `Cart.add()` calls `Cart.total()` ``). It reports
+**false** when a file is not in the repository, or a name that should be your own appears nowhere in it, and the
+command then fails, naming the line. Anything it cannot settle is counted as not verifiable: other people's
+libraries, inherited methods, system headers, calls the graph does not show. Fenced examples, changelogs and
+upgrade guides are skipped, and `<!-- eidos: ignore -->` silences a line. It is new: expect some wrong reports, and
+see the [measurements](docs/01-product/positioning.md).
 
 ### Run the server
 

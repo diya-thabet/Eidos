@@ -21,6 +21,7 @@ Phases are in the [redesign plan](../04-phases/redesign-plan.md). Next in line:
   without evidence. Better: resolve from the object's type, or leave unresolved.
 - **Frontend changelog claims eight hooks that were never committed** (`use-search.ts` and others in <!-- eidos: ignore -->
   `src/frontend/docs/CHANGELOG.md`). Found by `eidos check` on 2026-12-13.
+- **Measure `eidos check` again** on repositories not used so far, before quoting an accuracy figure.
 - **A real cycle.** `engine.rules.code_health` and the rule modules import each other.
 - **Weak answers.** "Who calls escape?" is classified as a general question and answered with a generic summary.
 
