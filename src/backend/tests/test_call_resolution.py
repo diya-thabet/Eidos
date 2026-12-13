@@ -128,3 +128,74 @@ def test_a_plain_call_means_the_function_where_methods_need_a_receiver(tmp_path,
 
     assert any(target.endswith("save") for target in targets), targets
     assert not [target for target in targets if target.endswith("A.save")], targets
+
+
+def _resolved(tmp_path: Path, files: dict[str, str]) -> list[str]:
+    """What the calls made inside `run` resolved to, among the symbols of the folder."""
+    for name, source in files.items():
+        (tmp_path / name).write_text(source, encoding="utf-8")
+    graph = analyze_snapshot_files(tmp_path, scan_files(tmp_path))
+    return sorted(
+        edge.target_fq_name
+        for edge in graph.edges
+        if edge.edge_type == EdgeType.CALLS
+        and edge.source_fq_name.endswith("run")
+        and edge.target_fq_name in graph.symbols
+    )
+
+
+def test_a_call_on_an_object_is_not_a_function_that_happens_to_share_the_name(tmp_path):
+    files = {
+        "lib.py": "def run(stream):\n    stream.write('x')\n",
+        "example.py": "def write():\n    pass\n",
+    }
+
+    assert _resolved(tmp_path, files) == []
+
+
+def test_a_call_on_an_object_is_left_open_when_several_methods_could_be_meant(tmp_path):
+    files = {
+        "m.py": "class A:\n    def save(self):\n        pass\n\n\n"
+        "class B:\n    def save(self):\n        pass\n\n\n"
+        "def run(store):\n    store.save()\n"
+    }
+
+    assert _resolved(tmp_path, files) == []
+
+
+def test_a_call_on_an_object_with_one_possible_method_is_that_method(tmp_path):
+    files = {
+        "m.py": (
+            "class A:\n    def save(self):\n        pass\n\n\ndef run(store):\n    store.save()\n"
+        )
+    }
+
+    assert _resolved(tmp_path, files) == ["m.A.save"]
+
+
+def test_the_name_of_a_module_or_class_picks_among_them(tmp_path):
+    files = {
+        "text.py": "def clean():\n    pass\n",
+        "data.py": "def clean():\n    pass\n\n\nclass Row:\n    def clean(self):\n        pass\n",
+        "m.py": (
+            "import text\nfrom data import Row\n\n\n"
+            "def run():\n    text.clean()\n    Row.clean(None)\n"
+        ),
+    }
+
+    assert _resolved(tmp_path, files) == ["data.Row.clean", "text.clean"]
+
+
+def test_a_builtin_is_not_a_function_of_the_same_name_in_another_file(tmp_path):
+    files = {
+        "lib.py": "def run(path):\n    open(path)\n",
+        "example.py": "def open():\n    pass\n",
+    }
+
+    assert _resolved(tmp_path, files) == []
+
+
+def test_a_builtin_name_defined_in_the_same_file_is_that_definition(tmp_path):
+    files = {"lib.py": "def open(path):\n    pass\n\n\ndef run(path):\n    open(path)\n"}
+
+    assert _resolved(tmp_path, files) == ["lib.open"]

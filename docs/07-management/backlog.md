@@ -17,15 +17,16 @@ Phases are in the [redesign plan](../04-phases/redesign-plan.md). Next in line:
 
 - **Repeated findings.** `DS001`, `AR001` and `MC005` report the same dependency cycle three ways (83 findings of
   this kind on `click`). Keep one. The cycles also rest on calls matched by name, so some may not exist.
-- **Calls on another object** (`store.save()`) are matched by name alone, so with two `save` methods one is picked
-  without evidence. Better: resolve from the object's type, or leave unresolved.
+- **Calls on an object** are resolved only when the receiver names a module or type, or one method could be meant.
+  Resolving from the object's type would find more.
+- **Review is noisy.** Every line with `await` is flagged as concurrency risk, and the score reaches 100 on an
+  ordinary refactor.
 - **Frontend changelog claims eight hooks that were never committed** (`use-search.ts` and others in <!-- eidos: ignore -->
   `src/frontend/docs/CHANGELOG.md`). Found by `eidos check` on 2026-12-13.
 - **Measure `eidos check` again** on repositories not used so far, before quoting an accuracy figure.
 - **A real cycle.** `engine.rules.code_health` and the rule modules import each other.
 - **Weak answers.** "Who calls escape?" is classified as a general question and answered with a generic summary.
 
-1. Documentation and review into the engine, with `eidos docs` and `review`.
 1. `eidos check` in CI on this repository, and measured on other projects' documentation.
 2. Speed on large repositories: health scoring and snapshot import.
 3. CodeScene pull request gate, then the remaining hotspots.

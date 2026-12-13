@@ -52,6 +52,14 @@ eidos analyze path/to/project --json   # everything, for a pipeline
 
 It exits successfully whatever it finds, so it does not fail a build yet.
 
+### Write documentation and review a change
+
+```bash
+eidos docs                          # pages written from the code, under eidos-docs/
+eidos review --base main            # what the branch puts at risk, and who may break
+eidos review --fail-on high         # the same for uncommitted work, failing on high risk
+```
+
 ### Check that the documentation is true
 
 ```bash
@@ -95,7 +103,6 @@ curl localhost:8000/repos/<repo>/snapshots/<snapshot>/export/sarif
 
 Planned, not built yet:
 
-- **More commands**: `eidos docs` and `eidos review`, for any CI pipeline.
 - **A stronger truth checker**: claims written in plain sentences, not only in backticks.
 - **Architecture rules** that fail the build on a forbidden dependency.
 - A CI action, a VS Code extension, an assistant (MCP) server and a new web interface.

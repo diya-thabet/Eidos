@@ -99,7 +99,8 @@ The order is in [the backlog](../07-management/backlog.md).
   attributed to a method of the same name.
 - Added `eidos check` (first version). Positioning has its limits and measurements.
 - Design rules now warn; only very high complexity and the security rules are errors. The owner can reverse this.
-- Next: documentation and review into the engine, then `eidos docs` and `review`.
+- Phase 3 done: documentation and review are in the engine, with `eidos docs` and `eidos review`.
+- Next: phase 4 (server modules, job queue) or the backlog's accuracy and noise items.
 
 ### 2026-12-12: hygiene, access control, docs
 

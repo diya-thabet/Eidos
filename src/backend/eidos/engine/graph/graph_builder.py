@@ -5,6 +5,7 @@ from extracted file analyses.
 
 from __future__ import annotations
 
+import builtins
 import logging
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -23,6 +24,7 @@ logger = logging.getLogger(__name__)
 
 # a call on one of these, or on nothing where the language allows it, may mean the own class
 _OWN_RECEIVERS = frozenset({None, "self", "this", "cls", "Self"})
+_BUILTINS = frozenset(dir(builtins))
 _TYPE_KINDS = frozenset(
     {SymbolKind.CLASS, SymbolKind.INTERFACE, SymbolKind.STRUCT, SymbolKind.ENUM, SymbolKind.RECORD}
 )
@@ -88,15 +90,24 @@ class CodeGraph:
             suffix_map[parts[-1]] = fq  # just method name (last resort)
 
         free_functions = self._free_symbols_by_name()
+        members = self._members_by_name()
         for edge in self.edges:
             if edge.target_fq_name in self.symbols:
                 continue
             name = edge.target_fq_name
             if edge.edge_type == EdgeType.CALLS and edge.receiver == "":
                 # a plain call cannot mean a method: unresolved is better than wrong
-                resolved = self._pick_free(free_functions.get(name, []), edge.file_path)
+                candidates = free_functions.get(name, [])
+                if edge.file_path.endswith(".py") and name in _BUILTINS:
+                    # another file's "open" is not what "open(path)" means here
+                    candidates = [s for s in candidates if s.file_path == edge.file_path]
+                resolved = self._pick_free(candidates, edge.file_path)
             elif edge.edge_type == EdgeType.CALLS and edge.receiver in _OWN_RECEIVERS:
                 resolved = self._own_member(edge.source_fq_name, name) or suffix_map.get(name)
+            elif edge.edge_type == EdgeType.CALLS:
+                resolved = self._on_receiver(
+                    str(edge.receiver), free_functions.get(name, []), members.get(name, [])
+                )
             else:
                 resolved = suffix_map.get(name)
             if resolved:
@@ -113,6 +124,27 @@ class CodeGraph:
             if not self._is_member(symbol):
                 by_name[symbol.name].append(symbol)
         return by_name
+
+    def _members_by_name(self) -> dict[str, list[SymbolInfo]]:
+        by_name: dict[str, list[SymbolInfo]] = defaultdict(list)
+        for symbol in self.symbols.values():
+            if self._is_member(symbol):
+                by_name[symbol.name].append(symbol)
+        return by_name
+
+    @staticmethod
+    def _on_receiver(
+        receiver: str, free: list[SymbolInfo], members: list[SymbolInfo]
+    ) -> str | None:
+        """What `receiver.name()` means: the receiver names a type or a module, or there is
+        only one method it could be. Otherwise it stays open."""
+        last = receiver.replace("::", ".").rsplit(".", 1)[-1]
+        of_type = [s for s in members if (s.parent_fq_name or "").rsplit(".", 1)[-1] == last]
+        in_module = [s for s in free if last in _module_names(s)]
+        for candidates in (of_type, in_module, members):
+            if len(candidates) == 1:
+                return candidates[0].fq_name
+        return None
 
     @staticmethod
     def _pick_free(candidates: list[SymbolInfo], file_path: str) -> str | None:
@@ -217,6 +249,14 @@ class CodeGraph:
                 files=sorted(ns_files.get(ns, set())),
                 dependencies=sorted(ns_deps.get(ns, set())),
             )
+
+
+def _module_names(symbol: SymbolInfo) -> set[str]:
+    """What code may call the module holding `symbol`: its namespace, file or folder name."""
+    path = symbol.file_path.replace("\\", "/").split("/")
+    names = {path[-1].rsplit(".", 1)[0], symbol.namespace.rsplit(".", 1)[-1]}
+    names.update(path[-2:-1])
+    return names - {""}
 
 
 def build_graph(analyses: list[FileAnalysis]) -> CodeGraph:
