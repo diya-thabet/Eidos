@@ -282,6 +282,13 @@ async def _export_symbols(db: AsyncSession, sid: str) -> list[dict[str, Any]]:
             sym["mod"] = s.modifiers
         if s.return_type:
             sym["rt"] = s.return_type
+        # what was measured; files exported before these were written simply lack them
+        if s.metadata_json:
+            sym["meta"] = s.metadata_json
+        if s.cyclomatic_complexity:
+            sym["cc"] = s.cyclomatic_complexity
+        if s.cognitive_complexity:
+            sym["cg"] = s.cognitive_complexity
         symbols.append(sym)
     return symbols
 
@@ -403,6 +410,9 @@ def _import_symbols(db: AsyncSession, sid: str, data: list[dict[str, Any]]) -> i
                 signature=s.get("sig", ""),
                 modifiers=s.get("mod", ""),
                 return_type=s.get("rt", ""),
+                metadata_json=s.get("meta"),
+                cyclomatic_complexity=s.get("cc", 0),
+                cognitive_complexity=s.get("cg", 0),
             )
         )
     return len(data)

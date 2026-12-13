@@ -11,7 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from eidos.analysis.metrics import snapshot_metrics
-from eidos.api.dependencies import verify_snapshot
+from eidos.api.dependencies import require_analysed, verify_snapshot
 from eidos.auth.scopes import require_scope
 from eidos.engine.rules.health_score import compute_health_score
 from eidos.storage.database import get_db
@@ -89,6 +89,7 @@ async def get_health_score(
     _snapshot: RepoSnapshot = Depends(verify_snapshot),
 ) -> HealthScoreOut:
     """Get the health score. Computes and persists if not already stored."""
+    require_analysed(_snapshot)
     # Check existing
     if not recompute:
         result = await db.execute(

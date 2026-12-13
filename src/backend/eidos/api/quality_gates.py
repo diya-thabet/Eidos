@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from eidos.analysis.metrics import snapshot_metrics
+from eidos.api.dependencies import require_analysed
 from eidos.auth.scopes import require_scope
 from eidos.engine.rules.gate_evaluator import (
     GATE_CONFIG_SCHEMA,
@@ -265,6 +266,7 @@ async def evaluate_snapshot_gate(
     if gate is None or gate.repo_id != repo_id:
         raise HTTPException(status_code=404, detail="Quality gate not found")
 
+    require_analysed(snapshot)
     config = parse_gate_config(gate.config_json)
     metrics = await _get_snapshot_metrics(db, snapshot_id)
 

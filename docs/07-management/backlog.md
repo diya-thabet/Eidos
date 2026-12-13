@@ -23,6 +23,9 @@ Phases are in the [redesign plan](../04-phases/redesign-plan.md). Next in line:
   however large the project.
 - **Scores computed before 2026-12-13 are cached** and counted no findings. `?recompute=true` or a new analysis
   replaces them; snapshots analysed earlier also lack docstrings and clone fingerprints.
+- **"Has tests" is a substring match**: a file called `latest.py` counts as a test.
+- **Export leaves out dependencies and git history**, so an imported snapshot reports neither.
+- **Gate evaluation** runs every rule and clone detection on each call, with no cache.
 - **Built-in names outside Python.** `malloc()` in C or `setTimeout()` in TypeScript still resolves to the only
   definition of that name in another file.
 - **`eidos review --diff`** does not follow removed or renamed symbols: a patch names no earlier version.

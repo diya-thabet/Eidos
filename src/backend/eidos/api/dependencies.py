@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from eidos.storage.database import get_db
-from eidos.storage.models import RepoSnapshot
+from eidos.storage.models import RepoSnapshot, SnapshotStatus
 
 
 async def verify_snapshot(
@@ -35,3 +35,11 @@ async def verify_snapshot(
     if snap is None:
         raise HTTPException(status_code=404, detail="Snapshot not found")
     return snap
+
+
+def require_analysed(snapshot: RepoSnapshot) -> None:
+    """Refuse to judge an analysis that has not finished: half a graph gives a wrong verdict."""
+    if snapshot.status != SnapshotStatus.completed:
+        raise HTTPException(
+            status_code=409, detail=f"Snapshot is not analysed yet (status: {snapshot.status})"
+        )
