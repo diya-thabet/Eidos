@@ -48,6 +48,22 @@ Documentation drift checks and code graphs for assistants already exist, as youn
 Two web searches showed no tool doing the truth checker this way. That is not proof: research it properly before
 building.
 
+## Truth checker: research of 2026-12-13
+
+One web search, results not tried out: several small open-source tools already check documentation against code,
+among them [docproof](https://github.com/melbinjp/docproof),
+[readme-lies](https://pypi.org/project/readme-lies/0.1.0/),
+[doccheck](https://github.com/PrathameshKulkarni2k4/doccheck) and
+[docverity](https://glama.ai/mcp/servers/deveshagarwal/docverity). So "nobody does this" is wrong. Where Eidos can
+differ is a code graph across eight languages: methods of a class, and who calls whom.
+
+First version (`eidos check`): paths, symbols and "A calls B" written in backticks. It does not read plain
+sentences or fenced file trees, so it would not have caught the false file in the old README's tree.
+
+First measurement, on Eidos's own documentation: the first run reported 24 false, of which 15 were the checker's
+own mistakes (bare extensions, a query string), 1 described a planned file, and 8 were real: the frontend
+changelog lists hooks that were never committed. After the fixes: 60 true, 0 false, 12 not verifiable.
+
 ## Spreading it, approved by the owner, 2026-12-12
 
 | Idea | What it is | Condition |

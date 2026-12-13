@@ -1,4 +1,4 @@
-"""`eidos analyze <folder>`: what is in the code, and what looks wrong."""
+"""`eidos analyze`: what is in the code. `eidos check`: whether the documentation is true."""
 
 from __future__ import annotations
 
@@ -8,10 +8,12 @@ import logging
 import sys
 from collections import Counter
 from collections.abc import Iterable
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
 from eidos.engine.analyze import ParsingFailed, analyze_snapshot_files
+from eidos.engine.check import CheckResult, check_documents, find_documents
 from eidos.engine.files import scan_files
 from eidos.engine.rules.code_health import run_health_check
 
@@ -80,12 +82,56 @@ def as_text(report: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _check_as_text(results: list[CheckResult]) -> str:
+    counts = Counter(result.verdict for result in results)
+    lines = [
+        f"{r.document}:{r.line}  false  `{r.claim}`  {r.evidence}"
+        for r in results
+        if r.verdict == "false"
+    ]
+    lines.append(
+        f"{counts['true']} true, {counts['false']} false, {counts['unverified']} not verifiable"
+    )
+    return "\n".join(lines)
+
+
+def _analyze(arguments: argparse.Namespace) -> int:
+    report = build_report(arguments.folder.resolve())
+    print(json.dumps(report, indent=2) if arguments.json else as_text(report))
+    return 0
+
+
+def _check(arguments: argparse.Namespace) -> int:
+    root = arguments.folder.resolve()
+    documents = [path.resolve() for path in arguments.doc] or find_documents(
+        root, arguments.exclude
+    )
+    results = check_documents(root, documents)
+    if arguments.json:
+        print(json.dumps([asdict(result) for result in results], indent=2))
+    else:
+        print(_check_as_text(results))
+    return 1 if any(result.verdict == "false" for result in results) else 0
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="eidos", description="Facts about a codebase.")
     commands = parser.add_subparsers(dest="command", required=True)
     analyze = commands.add_parser("analyze", help="analyse a folder and list what looks wrong")
     analyze.add_argument("folder", type=Path)
     analyze.add_argument("--json", action="store_true", help="print the full report as JSON")
+    analyze.set_defaults(run=_analyze)
+
+    check = commands.add_parser("check", help="find statements in the documentation that are false")
+    check.add_argument("folder", type=Path, nargs="?", default=Path("."))
+    check.add_argument(
+        "--doc", type=Path, action="append", default=[], help="check only this document"
+    )
+    check.add_argument(
+        "--exclude", action="append", default=[], metavar="PATTERN", help="leave out documents"
+    )
+    check.add_argument("--json", action="store_true", help="print every claim as JSON")
+    check.set_defaults(run=_check)
     return parser
 
 
@@ -98,10 +144,15 @@ def main(argv: list[str] | None = None) -> int:
     arguments = parser.parse_args(argv)
     if not arguments.folder.is_dir():
         parser.error(f"not a folder: {arguments.folder}")
+    outside = [
+        path
+        for path in getattr(arguments, "doc", [])
+        if not path.is_file() or not path.resolve().is_relative_to(arguments.folder.resolve())
+    ]
+    if outside:
+        parser.error(f"not a document inside the folder: {outside[0]}")
     try:
-        report = build_report(arguments.folder.resolve())
+        return int(arguments.run(arguments))
     except ParsingFailed as error:
         print(f"eidos: {error}", file=sys.stderr)
-        return 1
-    print(json.dumps(report, indent=2) if arguments.json else as_text(report))
-    return 0
+        return 2

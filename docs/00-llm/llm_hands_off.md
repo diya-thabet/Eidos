@@ -96,7 +96,8 @@ The order is in [the backlog](../07-management/backlog.md).
 - Not checked: no container image has been built since the move.
 - Phase 3, first part: analysis moved to `eidos.engine`, `eidos analyze <folder>` added. Fixed: a plain call was
   attributed to a method of the same name.
-- Next: phase 3, the rest: documentation and review into the engine, then `eidos docs`, `review`, `check`.
+- Added `eidos check` (first version). It says false only when certain; see positioning for what it cannot do.
+- Next: documentation and review into the engine, then `eidos docs` and `review`.
 
 ### 2026-12-12: hygiene, access control, docs
 
