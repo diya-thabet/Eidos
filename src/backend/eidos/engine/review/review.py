@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from eidos.engine.review.diff_parser import map_lines_to_symbols, parse_unified_diff
 from eidos.engine.review.heuristics import run_all_heuristics
 from eidos.engine.review.impact import MAX_HOPS, compute_risk_score, find_impacted
 from eidos.engine.review.index import CodeIndex
 from eidos.engine.review.models import (
     ChangedSymbol,
+    FileDiff,
     FindingCategory,
     ReviewFinding,
     ReviewReport,
@@ -16,9 +19,18 @@ from eidos.engine.review.models import (
 
 
 def review(
-    diff_text: str, index: CodeIndex, *, max_hops: int = MAX_HOPS, new_code: bool = False
+    diff_text: str,
+    index: CodeIndex,
+    *,
+    before: CodeIndex | None = None,
+    max_hops: int = MAX_HOPS,
+    new_code: bool = False,
 ) -> ReviewReport:
-    """What the change in `diff_text` puts at risk. `new_code`: see `map_lines_to_symbols`."""
+    """What the change in `diff_text` puts at risk.
+
+    `before` is the index of the changed files as they were. With it, removed and renamed symbols
+    are followed. `new_code` says that `index` was read from the files as they are now.
+    """
     # Step 1: Parse diff
     file_diffs = parse_unified_diff(diff_text)
 
@@ -35,7 +47,11 @@ def review(
 
     for fd in file_diffs:
         # Look up symbols in this file
-        matched = map_lines_to_symbols(fd, index.symbols_in(fd.path), new_code=new_code)
+        if before is None:
+            symbols = index.symbols_in(fd.path)
+            matched = map_lines_to_symbols(fd, symbols, lines="new" if new_code else "both")
+        else:
+            matched = _compare(fd, before, index)
 
         for m in matched:
             all_changed_symbols.append(
@@ -110,3 +126,28 @@ def review(
         risk_score=risk_score,
         risk_level=risk_level,
     )
+
+
+def _compare(fd: FileDiff, before: CodeIndex, after: CodeIndex) -> list[dict[str, Any]]:
+    """The symbols of one file that the change added, modified or removed."""
+    old_path = fd.old_path or fd.path
+    new = {
+        s["fq_name"]: {
+            **s,
+            "change_type": "modified" if s["fq_name"] in before.symbols else "added",
+        }
+        for s in map_lines_to_symbols(fd, after.symbols_in(fd.path), lines="added")
+    }
+    for symbol in map_lines_to_symbols(fd, before.symbols_in(old_path), lines="old"):
+        fq_name = symbol["fq_name"]
+        if fq_name in new:
+            continue
+        if fq_name in after.symbols:
+            lines_changed = symbol["lines_changed"]
+            new[fq_name] = {**after.symbols[fq_name], "lines_changed": lines_changed}
+            new[fq_name]["change_type"] = "modified"
+        else:
+            new[fq_name] = {**symbol, "change_type": "deleted"}
+            # nothing is called that any more: its callers are the calls left unmatched
+            after.callers[fq_name] = after.unresolved.get(symbol["name"], [])
+    return list(new.values())

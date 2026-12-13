@@ -55,3 +55,39 @@ def call_receiver(call: Node, source: bytes) -> str | None:
         if owner is not None:
             return source[owner.start_byte : owner.end_byte].decode("utf-8", errors="replace")
     return None
+
+
+def _text(node: Node, source: bytes) -> str:
+    return source[node.start_byte : node.end_byte].decode("utf-8", errors="replace")
+
+
+def _alias_of(node: Node, source: bytes) -> tuple[str, str] | None:
+    """(local name, what it stands for) if `node` renames an import."""
+    if node.type == "aliased_import":  # Python
+        name, alias = node.child_by_field_name("name"), node.child_by_field_name("alias")
+    elif node.type == "import_spec":  # Go
+        alias, name = node.child_by_field_name("name"), node.child_by_field_name("path")
+    elif node.type == "import_statement":  # TypeScript: import * as u from "./utils"
+        name = node.child_by_field_name("source")
+        clauses = [c for c in node.children if c.type == "import_clause"]
+        parts = [c for clause in clauses for c in clause.children]
+        names = [c for part in parts if part.type == "namespace_import" for c in part.children]
+        alias = next((c for c in parts + names if c.type == "identifier"), None)
+    else:
+        return None
+    if name is None or alias is None:
+        return None
+    return _text(alias, source), _text(name, source).strip("\"'")
+
+
+def import_aliases(root: Node, source: bytes) -> dict[str, str]:
+    """The names a file gives to the things it imports."""
+    aliases: dict[str, str] = {}
+    pending = [root]
+    while pending:
+        node = pending.pop()
+        found = _alias_of(node, source)
+        if found:
+            aliases[found[0]] = found[1]
+        pending.extend(node.children)
+    return aliases

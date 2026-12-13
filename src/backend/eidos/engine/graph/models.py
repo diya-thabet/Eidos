@@ -84,6 +84,8 @@ class FileAnalysis:
     path: str
     namespace: str
     using_directives: list[str] = field(default_factory=list)
+    # other names this file gives to what it imports: {"np": "numpy"}
+    aliases: dict[str, str] = field(default_factory=dict)
     symbols: list[SymbolInfo] = field(default_factory=list)
     edges: list[EdgeInfo] = field(default_factory=list)
 

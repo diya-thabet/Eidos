@@ -56,9 +56,12 @@ It exits successfully whatever it finds, so it does not fail a build yet.
 
 ```bash
 eidos docs                          # pages written from the code, under eidos-docs/
-eidos review --base main            # what the branch puts at risk, and who may break
-eidos review --fail-on high         # the same for uncommitted work, failing on high risk
+eidos review                        # what your uncommitted work puts at risk, and who may break
+eidos review --base origin/main     # the same for a whole branch
 ```
+
+In CI, fetch the history first (`fetch-depth: 0` in GitHub Actions). `--fail-on <level>` makes the command fail,
+but the risk score is still crude: an ordinary refactor can score "critical".
 
 ### Check that the documentation is true
 

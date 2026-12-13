@@ -45,6 +45,10 @@ def write_docs(folder: Path, out: Path) -> list[Path]:
     in_the_way = [path for path in pages if path.exists() and not _is_ours(path)]
     if in_the_way:
         raise WouldOverwrite(f"{in_the_way[0]} was not written by eidos; choose another --out")
+    # a page of something that no longer exists would now be saying something false
+    for old in out.rglob("*.md"):
+        if old not in pages and _is_ours(old):
+            old.unlink()
     for path, markdown in pages.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(f"{_MARK}\n{markdown}", encoding="utf-8", newline="\n")

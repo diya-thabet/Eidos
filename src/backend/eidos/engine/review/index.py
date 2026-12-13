@@ -16,6 +16,8 @@ class CodeIndex:
 
     symbols: dict[str, dict[str, Any]] = field(default_factory=dict)
     callers: dict[str, list[str]] = field(default_factory=lambda: defaultdict(list))
+    # calls that match no symbol, by the bare name called: where the callers of a removed one are
+    unresolved: dict[str, list[str]] = field(default_factory=lambda: defaultdict(list))
 
     def symbols_in(self, file_path: str) -> list[dict[str, Any]]:
         return [s for s in self.symbols.values() if s["file_path"] == file_path]
@@ -37,6 +39,10 @@ def index_of(graph: CodeGraph) -> CodeIndex:
             "end_line": symbol.end_line,
         }
     for edge in graph.edges:
-        if edge.edge_type == EdgeType.CALLS:
-            index.callers[edge.target_fq_name].append(edge.source_fq_name)
+        if edge.edge_type != EdgeType.CALLS:
+            continue
+        index.callers[edge.target_fq_name].append(edge.source_fq_name)
+        if edge.target_fq_name not in graph.symbols:
+            name = edge.target_fq_name.replace("::", ".").rsplit(".", 1)[-1]
+            index.unresolved[name].append(edge.source_fq_name)
     return index

@@ -73,3 +73,17 @@ def test_what_it_writes_passes_its_own_check(project, capsys):
     capsys.readouterr()
 
     assert main(["check", str(project)]) == 0, capsys.readouterr().out
+
+
+def test_the_page_of_a_module_that_is_gone_is_removed(project):
+    main(["docs", str(project)])
+    gone = project / "eidos-docs" / "modules" / "shop.cart.md"
+    assert gone.is_file()
+    (project / "shop" / "cart.py").unlink()
+    mine = project / "eidos-docs" / "modules" / "notes.md"
+    mine.write_text("keep me\n", encoding="utf-8")
+
+    assert main(["docs", str(project)]) == 0
+
+    assert not gone.exists()
+    assert mine.read_text(encoding="utf-8") == "keep me\n"

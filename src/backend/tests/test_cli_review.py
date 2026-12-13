@@ -129,3 +129,49 @@ def test_a_new_file_not_yet_known_to_git_is_reviewed_too(repository, capsys):
 
     assert "extra.py" in report["files_changed"]
     assert "extra.added" in [s["fq_name"] for s in report["changed_symbols"]]
+
+
+def test_a_deleted_function_is_reported_with_those_who_still_call_it(repository, capsys):
+    source = BEFORE[BEFORE.index("def pay(") :]
+    (repository / "shop.py").write_text(source, encoding="utf-8")
+
+    _, report = _review(capsys, str(repository))
+
+    changed = {s["fq_name"]: s["change_type"] for s in report["changed_symbols"]}
+    assert changed == {"shop.check": "deleted"}
+    assert [s["fq_name"] for s in report["impacted_symbols"]] == ["shop.pay"]
+
+
+def test_a_rename_that_misses_a_caller_names_that_caller(repository, capsys):
+    source = BEFORE.replace("def check(", "def verify(")
+    (repository / "shop.py").write_text(source, encoding="utf-8")
+
+    _, report = _review(capsys, str(repository))
+
+    changed = {s["fq_name"]: s["change_type"] for s in report["changed_symbols"]}
+    assert changed["shop.check"] == "deleted" and changed["shop.verify"] == "added"
+    assert "shop.pay" in [s["fq_name"] for s in report["impacted_symbols"]]
+
+
+def test_a_deleted_file_is_followed_too(repository, capsys):
+    (repository / "use.py").write_text(
+        "from shop import check\n\n\ndef use():\n    check(1)\n", encoding="utf-8"
+    )
+    _git(repository, "add", "-A")
+    _git(repository, "commit", "-q", "-m", "use it")
+    (repository / "shop.py").unlink()
+
+    _, report = _review(capsys, str(repository))
+
+    assert "shop.check" in [s["fq_name"] for s in report["changed_symbols"]]
+    assert "use.use" in [s["fq_name"] for s in report["impacted_symbols"]]
+
+
+def test_the_pages_eidos_wrote_are_not_reviewed_as_a_change(repository, capsys):
+    _git(repository, "commit", "-q", "-am", "done")
+    main(["docs", str(repository)])
+    capsys.readouterr()
+
+    _, report = _review(capsys, str(repository))
+
+    assert report["files_changed"] == []

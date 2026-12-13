@@ -19,6 +19,9 @@ Phases are in the [redesign plan](../04-phases/redesign-plan.md). Next in line:
   this kind on `click`). Keep one. The cycles also rest on calls matched by name, so some may not exist.
 - **Calls on an object** are resolved only when the receiver names a module or type, or one method could be meant.
   Resolving from the object's type would find more.
+- **Built-in names outside Python.** `malloc()` in C or `setTimeout()` in TypeScript still resolves to the only
+  definition of that name in another file.
+- **`eidos review --diff`** does not follow removed or renamed symbols: a patch names no earlier version.
 - **Review is noisy.** Every line with `await` is flagged as concurrency risk, and the score reaches 100 on an
   ordinary refactor.
 - **Frontend changelog claims eight hooks that were never committed** (`use-search.ts` and others in <!-- eidos: ignore -->

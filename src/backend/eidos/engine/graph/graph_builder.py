@@ -9,6 +9,7 @@ import builtins
 import logging
 from collections import defaultdict
 from dataclasses import dataclass, field
+from pathlib import PurePosixPath
 from typing import Any
 
 from eidos.engine.graph.models import (
@@ -25,6 +26,8 @@ logger = logging.getLogger(__name__)
 # a call on one of these, or on nothing where the language allows it, may mean the own class
 _OWN_RECEIVERS = frozenset({None, "self", "this", "cls", "Self"})
 _BUILTINS = frozenset(dir(builtins))
+# names that mean a standard library or the platform, without an import that says so
+_OUTSIDE = frozenset({"console", "std", "window", "document", "process"})
 _TYPE_KINDS = frozenset(
     {SymbolKind.CLASS, SymbolKind.INTERFACE, SymbolKind.STRUCT, SymbolKind.ENUM, SymbolKind.RECORD}
 )
@@ -106,7 +109,7 @@ class CodeGraph:
                 resolved = self._own_member(edge.source_fq_name, name) or suffix_map.get(name)
             elif edge.edge_type == EdgeType.CALLS:
                 resolved = self._on_receiver(
-                    str(edge.receiver), free_functions.get(name, []), members.get(name, [])
+                    edge, free_functions.get(name, []), members.get(name, [])
                 )
             else:
                 resolved = suffix_map.get(name)
@@ -132,18 +135,22 @@ class CodeGraph:
                 by_name[symbol.name].append(symbol)
         return by_name
 
-    @staticmethod
     def _on_receiver(
-        receiver: str, free: list[SymbolInfo], members: list[SymbolInfo]
+        self, edge: EdgeInfo, free: list[SymbolInfo], members: list[SymbolInfo]
     ) -> str | None:
-        """What `receiver.name()` means: the receiver names a type or a module, or there is
-        only one method it could be. Otherwise it stays open."""
-        last = receiver.replace("::", ".").rsplit(".", 1)[-1]
+        """What `receiver.name()` means: the receiver names a type or a module of ours, or there is
+        only one method it could be. A library's name, or several candidates, stays open."""
+        analysis = self.files.get(edge.file_path)
+        receiver = str(edge.receiver).replace("::", ".")
+        meant = analysis.aliases.get(receiver, receiver) if analysis else receiver
+        last = _last_part(meant)
         of_type = [s for s in members if (s.parent_fq_name or "").rsplit(".", 1)[-1] == last]
         in_module = [s for s in free if last in _module_names(s)]
-        for candidates in (of_type, in_module, members):
+        for candidates in (of_type, in_module):
             if len(candidates) == 1:
                 return candidates[0].fq_name
+        if len(members) == 1 and not _is_outside(receiver, analysis):
+            return members[0].fq_name
         return None
 
     @staticmethod
@@ -257,6 +264,23 @@ def _module_names(symbol: SymbolInfo) -> set[str]:
     names = {path[-1].rsplit(".", 1)[0], symbol.namespace.rsplit(".", 1)[-1]}
     names.update(path[-2:-1])
     return names - {""}
+
+
+def _last_part(module: str) -> str:
+    """ "shop.cart", "x/cart" and "./cart.js" are all called "cart"."""
+    if "/" in module:
+        return PurePosixPath(module).stem
+    return module.rsplit(".", 1)[-1]
+
+
+def _is_outside(receiver: str, analysis: FileAnalysis | None) -> bool:
+    """Whether `receiver` is a library's name: a well-known one, a type nobody here declares
+    (they are capitalised), or something imported that is not one of our types or modules."""
+    first = receiver.split(".", 1)[0]
+    if first in _OUTSIDE or first[:1].isupper():
+        return True
+    imported = analysis.using_directives if analysis else []
+    return first in {_last_part(name) for name in imported}
 
 
 def build_graph(analyses: list[FileAnalysis]) -> CodeGraph:
