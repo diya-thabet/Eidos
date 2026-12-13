@@ -305,13 +305,11 @@ class TestRealPythonClones:
             {"path": "main.py", "language": "python", "hash": "a", "size_bytes": len(code)},
         ]
         graph = analyze_snapshot_files(tmp_path, records)
-        methods = {
-            s.name: s for s in graph.symbols.values() if hasattr(s, "_structural_fingerprint")
-        }
+        methods = {s.name: s for s in graph.symbols.values() if s.structural_fingerprint}
         if "clone_a" in methods and "clone_b" in methods:
             assert (
-                methods["clone_a"]._structural_fingerprint
-                == methods["clone_b"]._structural_fingerprint
+                methods["clone_a"].structural_fingerprint
+                == methods["clone_b"].structural_fingerprint
             )
 
 
@@ -381,7 +379,7 @@ class TestCloneHealthRules:
                 start_line=1,
                 end_line=15,
             )
-            s._structural_fingerprint = fp
+            s.structural_fingerprint = fp
             g.symbols[s.fq_name] = s
         return g
 

@@ -192,7 +192,7 @@ def _enrich_complexity(
                         sym.name,
                     )
                     # Structural fingerprint for clone detection
-                    sym._structural_fingerprint = structural_fingerprint(fnode)  # type: ignore[attr-defined]
+                    sym.structural_fingerprint = structural_fingerprint(fnode)
                     break
 
 

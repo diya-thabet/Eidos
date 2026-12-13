@@ -38,6 +38,8 @@ and questions about the code. FastAPI backend, Next.js frontend. Being brought u
 | 2026-12-13 | Linted `tools/` from the repository root and reported CI's lint clean; CI runs it from `src/backend` and failed | run CI's commands from the same directory CI uses |
 | 2026-12-13 | A call-resolution rule was proven on Python only and was wrong in five other languages | a change to the graph gets a test per language it touches |
 | 2026-12-13 | Called a checker's result good after measuring it only on the repository it was tuned on; on others 27 of 28 "false" reports were wrong | measure on data not used for tuning before claiming accuracy |
+| 2026-12-13 | The server rebuilt the graph from the database in several places, each dropping fields; tests passed for months while it reported 0 errors | one loader (`eidos/analysis/loading.py`), with a test that the server finds what the command line finds |
+| 2026-12-13 | Scores and gates filled unmeasured values with 0, so a limit on errors could never fail | never default a measurement; count it or leave it out and say so |
 | 2026-12-12 | A guard broke the intended read-only support role; only the full suite showed it | run the whole suite before opening a security pull request |
 
 ## 4. Traps and environment notes
@@ -100,6 +102,10 @@ The order is in [the backlog](../07-management/backlog.md).
 - Added `eidos check` (first version). Positioning has its limits and measurements.
 - Design rules now warn; only very high complexity and the security rules are errors. The owner can reverse this.
 - Phase 3 done: documentation and review are in the engine, with `eidos docs` and `eidos review`.
+- Ran the product locally and fixed what it showed: the server lost stored measurements, re-analysis copied
+  unchanged code without them (copying removed), the health score and quality gates counted no findings, C# types
+  under `namespace X;` were unqualified, clone fingerprints were never stored, review checked prose as code.
+  Open: the snapshot score is not scaled by project size (owner to decide).
 - Next: phase 4 (server modules, job queue) or the backlog's accuracy and noise items.
 
 ### 2026-12-12: hygiene, access control, docs

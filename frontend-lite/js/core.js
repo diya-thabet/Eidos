@@ -928,7 +928,7 @@ function _renderAuthBadge() {
     var user = Auth.getUser();
     if (!user || user.id === 'anonymous') {
         if (!Auth.isAuthEnabled()) {
-            container.innerHTML = '<div class="auth-badge-wrap"><div class="demo-badge"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> DEMO MODE</div></div>';
+            container.innerHTML = '<div class="auth-badge-wrap"><div class="demo-badge"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> SIGN-IN OFF</div></div>';
         } else {
             container.innerHTML = '<div class="auth-badge-wrap auth-badge-signin"><a href="#" onclick="navigate(\'login\');return false" class="auth-signin-link"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg> Sign in</a></div>';
         }

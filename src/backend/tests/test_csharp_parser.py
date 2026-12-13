@@ -8,6 +8,7 @@ method calls, and edge extraction.
 
 from eidos.engine.graph.models import EdgeType, SymbolKind
 from eidos.engine.languages.csharp_parser import parse_file
+from eidos.engine.languages.parser_registry import get_parser
 
 # ---------------------------------------------------------------------------
 # Fixtures: sample C# source files
@@ -425,3 +426,14 @@ class TestEdgeCases:
         assert result.path == "deep/path/to/UserService.cs"
         for sym in result.symbols:
             assert sym.file_path == "deep/path/to/UserService.cs"
+
+
+def test_a_file_scoped_namespace_qualifies_the_types_below_it():
+    source = b"namespace Shop;\n\npublic class Orders { public void Place() {} }\n"
+
+    analysis = get_parser("csharp").parse_file(source, "Orders.cs")
+
+    assert [(s.fq_name, s.namespace) for s in analysis.symbols] == [
+        ("Shop.Orders", "Shop"),
+        ("Shop.Orders.Place", "Shop"),
+    ]

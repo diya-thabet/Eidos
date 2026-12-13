@@ -11,6 +11,8 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 
+from eidos.engine.files import detect_language
+from eidos.engine.languages.parser_registry import supported_languages
 from eidos.engine.review.models import (
     FileDiff,
     FindingCategory,
@@ -22,12 +24,24 @@ from eidos.engine.review.models import (
 HeuristicFn = Callable[[FileDiff], list[ReviewFinding]]
 
 
+_PROSE = (".md", ".mdx", ".rst", ".txt", ".adoc")
+
+
 def run_all_heuristics(file_diff: FileDiff) -> list[ReviewFinding]:
-    """Run every registered heuristic against a file diff."""
+    """Run the heuristics that mean something for this kind of file."""
     findings: list[ReviewFinding] = []
-    for heuristic in _ALL_HEURISTICS:
+    for heuristic in _heuristics_for(file_diff.path):
         findings.extend(heuristic(file_diff))
     return findings
+
+
+def _heuristics_for(path: str) -> list[HeuristicFn]:
+    """All of them for code, none for prose, and only the search for secrets for the rest."""
+    if detect_language(path) in supported_languages():
+        return _ALL_HEURISTICS
+    if path.lower().endswith(_PROSE):
+        return []
+    return [detect_security_sensitive]
 
 
 # ---------------------------------------------------------------------------

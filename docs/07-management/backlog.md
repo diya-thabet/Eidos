@@ -19,6 +19,10 @@ Phases are in the [redesign plan](../04-phases/redesign-plan.md). Next in line:
   this kind on `click`). Keep one. The cycles also rest on calls matched by name, so some may not exist.
 - **Calls on an object** are resolved only when the receiver names a module or type, or one method could be meant.
   Resolving from the object's type would find more.
+- **The snapshot health score ignores project size.** Ten clone groups or dead functions empty a category,
+  however large the project.
+- **Scores computed before 2026-12-13 are cached** and counted no findings. `?recompute=true` or a new analysis
+  replaces them; snapshots analysed earlier also lack docstrings and clone fingerprints.
 - **Built-in names outside Python.** `malloc()` in C or `setTimeout()` in TypeScript still resolves to the only
   definition of that name in another file.
 - **`eidos review --diff`** does not follow removed or renamed symbols: a patch names no earlier version.

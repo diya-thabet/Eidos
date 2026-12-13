@@ -14,6 +14,7 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from eidos.analysis.loading import load_graph
 from eidos.api.dependencies import verify_snapshot
 from eidos.auth.scopes import require_scope
 from eidos.storage.database import get_db
@@ -246,47 +247,13 @@ async def run_health_analysis(
     _snap: RepoSnapshot = Depends(verify_snapshot),
 ) -> Any:
 
-    from eidos.engine.graph.graph_builder import CodeGraph
-    from eidos.engine.graph.models import EdgeInfo, EdgeType, SymbolInfo, SymbolKind
     from eidos.engine.rules.code_health import (
         HealthConfig,
         run_health_check,
         run_llm_health_analysis,
     )
 
-    # Rebuild graph from DB
-    graph = CodeGraph()
-
-    sym_result = await db.execute(select(Symbol).where(Symbol.snapshot_id == snapshot_id))
-    for s in sym_result.scalars().all():
-        si = SymbolInfo(
-            name=s.name,
-            kind=SymbolKind(s.kind),
-            fq_name=s.fq_name,
-            file_path=s.file_path,
-            start_line=s.start_line,
-            end_line=s.end_line,
-            namespace=s.namespace or "",
-            parent_fq_name=s.parent_fq_name,
-            signature=s.signature or "",
-            modifiers=s.modifiers.split(",") if s.modifiers else [],
-            return_type=s.return_type or "",
-        )
-        graph.symbols[si.fq_name] = si
-
-    edge_result = await db.execute(select(Edge).where(Edge.snapshot_id == snapshot_id))
-    for e in edge_result.scalars().all():
-        graph.edges.append(
-            EdgeInfo(
-                source_fq_name=e.source_fq_name,
-                target_fq_name=e.target_fq_name,
-                edge_type=EdgeType(e.edge_type),
-                file_path=e.file_path or "",
-                line=e.line or 0,
-            )
-        )
-
-    graph.finalize()
+    graph = await load_graph(db, snapshot_id)
 
     # Build config from request
     if body:

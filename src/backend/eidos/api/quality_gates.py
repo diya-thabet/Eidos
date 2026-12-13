@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from eidos.analysis.metrics import snapshot_metrics
 from eidos.auth.scopes import require_scope
 from eidos.engine.rules.gate_evaluator import (
     GATE_CONFIG_SCHEMA,
@@ -23,7 +24,6 @@ from eidos.storage.models import (
     QualityGateResult,
     Repo,
     RepoSnapshot,
-    Symbol,
 )
 
 router = APIRouter(dependencies=[Depends(require_scope("read:gates"))])
@@ -106,37 +106,15 @@ async def _get_snapshot_metrics(
     snapshot_id: str,
 ) -> dict[str, Any]:
     """Gather metrics from the snapshot for gate evaluation."""
-    # Get symbols
-    sym_result = await db.execute(select(Symbol).where(Symbol.snapshot_id == snapshot_id))
-    symbols = sym_result.scalars().all()
-
-    methods = [s for s in symbols if s.kind in ("method", "constructor")]
-    cc_values = [s.cyclomatic_complexity or 0 for s in methods]
-    avg_cc = sum(cc_values) / len(cc_values) if cc_values else 0.0
-    max_cc = max(cc_values) if cc_values else 0
-    long_funcs = sum(1 for s in methods if (s.end_line or 0) - (s.start_line or 0) > 30)
+    metrics = await snapshot_metrics(db, snapshot_id)
 
     # Coverage
     cov_result = await db.execute(
         select(CoverageReport).where(CoverageReport.snapshot_id == snapshot_id)
     )
     cov = cov_result.scalar_one_or_none()
-    coverage_percent = cov.overall_percent if cov else 0.0
-
-    return {
-        "error_count": 0,
-        "warning_count": 0,
-        "total_findings": 0,
-        "coverage_percent": coverage_percent,
-        "avg_cyclomatic_complexity": round(avg_cc, 2),
-        "max_cyclomatic_complexity": max_cc,
-        "long_function_count": long_funcs,
-        "clone_group_count": 0,
-        "dead_function_count": 0,
-        "module_cycle_count": 0,
-        "instability_violation_count": 0,
-        "findings_by_rule": {},
-    }
+    metrics["coverage_percent"] = cov.overall_percent if cov else 0.0
+    return metrics
 
 
 # ---------------------------------------------------------------------------

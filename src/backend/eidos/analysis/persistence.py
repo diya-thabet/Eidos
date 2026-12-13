@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 from pathlib import Path
 
@@ -68,6 +69,14 @@ async def persist_graph(
             source_code=source_snippet,
             cyclomatic_complexity=sym.cyclomatic_complexity,
             cognitive_complexity=sym.cognitive_complexity,
+            metadata_json=json.dumps(
+                {
+                    "parameters": sym.parameters,
+                    "base_types": sym.base_types,
+                    "doc_comment": sym.doc_comment,
+                    "structural_fingerprint": sym.structural_fingerprint,
+                }
+            ),
         )
         db.add(db_symbol)
         await db.flush()  # get the auto-generated ID
