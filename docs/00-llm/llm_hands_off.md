@@ -37,6 +37,7 @@ and questions about the code. FastAPI backend, Next.js frontend. Being brought u
 | 2026-12-12 | A new test passed here and failed twice in CI, which installed newer libraries | run new tests with CI's pinned versions before pushing |
 | 2026-12-13 | Linted `tools/` from the repository root and reported CI's lint clean; CI runs it from `src/backend` and failed | run CI's commands from the same directory CI uses |
 | 2026-12-13 | A call-resolution rule was proven on Python only and was wrong in five other languages | a change to the graph gets a test per language it touches |
+| 2026-12-13 | Called a checker's result good after measuring it only on the repository it was tuned on; on others 27 of 28 "false" reports were wrong | measure on data not used for tuning before claiming accuracy |
 | 2026-12-12 | A guard broke the intended read-only support role; only the full suite showed it | run the whole suite before opening a security pull request |
 
 ## 4. Traps and environment notes
@@ -96,7 +97,8 @@ The order is in [the backlog](../07-management/backlog.md).
 - Not checked: no container image has been built since the move.
 - Phase 3, first part: analysis moved to `eidos.engine`, `eidos analyze <folder>` added. Fixed: a plain call was
   attributed to a method of the same name.
-- Next: phase 3, the rest: documentation and review into the engine, then `eidos docs`, `review`, `check`.
+- Added `eidos check` (first version). Positioning has its limits and measurements.
+- Next: documentation and review into the engine, then `eidos docs` and `review`.
 
 ### 2026-12-12: hygiene, access control, docs
 

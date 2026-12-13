@@ -52,6 +52,20 @@ eidos analyze path/to/project --json   # everything, for a pipeline
 
 It exits successfully whatever it finds, so it does not fail a build yet.
 
+### Check that the documentation is true
+
+```bash
+eidos check                                  # every Markdown file under this folder
+eidos check . --exclude "docs/archive/*"     # leave some out
+```
+
+It reads what you put in backticks: files, symbols and calls (`` `Cart.add()` calls `Cart.total()` ``). It reports
+**false** when a file is not in the repository, or a name that should be your own appears nowhere in it, and the
+command then fails, naming the line. Anything it cannot settle is counted as not verifiable: other people's
+libraries, inherited methods, system headers, calls the graph does not show. Fenced examples, changelogs and
+upgrade guides are skipped, and `<!-- eidos: ignore -->` silences a line. It is new: expect some wrong reports, and
+see the [measurements](docs/01-product/positioning.md).
+
 ### Run the server
 
 The server keeps history and answers over HTTP. It needs PostgreSQL, which Docker Compose provides:
@@ -81,9 +95,8 @@ curl localhost:8000/repos/<repo>/snapshots/<snapshot>/export/sarif
 
 Planned, not built yet:
 
-- **More commands**: `eidos docs`, `eidos review` and `eidos check`, for any CI pipeline.
-- **A truth checker**: point it at a README, and every claim about the code is proven with file and line,
-  contradicted, or marked as unverifiable.
+- **More commands**: `eidos docs` and `eidos review`, for any CI pipeline.
+- **A stronger truth checker**: claims written in plain sentences, not only in backticks.
 - **Architecture rules** that fail the build on a forbidden dependency.
 - A CI action, a VS Code extension, an assistant (MCP) server and a new web interface.
 

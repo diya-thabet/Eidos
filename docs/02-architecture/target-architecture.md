@@ -57,7 +57,7 @@ Server modules: identity, repositories, analysis, knowledge, documentation, revi
 
 1. `engine` imports nothing from `server`, `cli` or `mcp`, and no database or web library.
 2. Inside a module, `domain` imports nothing outward; `api` calls `application`, never the database.
-3. A module reaches another only through its `contracts.py`.
+3. A module reaches another only through its `contracts.py`. <!-- eidos: ignore -->
 
 ## Choices
 
