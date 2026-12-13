@@ -1,6 +1,9 @@
+import logging
+import os
 from pathlib import Path
 from typing import Any
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings
 
 # Resolve the .env path relative to the src/backend/ directory so it works
@@ -9,10 +12,13 @@ _BACKEND_DIR = Path(__file__).resolve().parent.parent.parent  # src/backend/
 _ENV_FILE = _BACKEND_DIR / ".env"
 
 
+logger = logging.getLogger(__name__)
+
+_REMOVED_SETTINGS = ("EIDOS_IN_MEMORY_DB", "EIDOS_DEMO_MODE")
+
+
 class Settings(BaseSettings):
     database_url: str = "postgresql+asyncpg://eidos:eidos@localhost:5432/eidos"
-    in_memory_db: bool = False  # set True to use SQLite in-memory (demo/testing)
-    demo_mode: bool = False  # set True to run without DB/auth/external services
     redis_url: str = "redis://localhost:6379/0"
     qdrant_url: str = "http://localhost:6333"
     openai_api_key: str = ""
@@ -65,7 +71,8 @@ class Settings(BaseSettings):
     # Webhooks
     webhook_secret: str = ""
 
-    model_config = {"env_prefix": "EIDOS_", "env_file": str(_ENV_FILE)}
+    # Unknown names are ignored, so a setting removed in a new version does not stop the server.
+    model_config = {"env_prefix": "EIDOS_", "env_file": str(_ENV_FILE), "extra": "ignore"}
 
     @property
     def db_driver(self) -> str:
@@ -78,12 +85,18 @@ class Settings(BaseSettings):
         if self.auth_enabled and self.secret_key == default_key:
             raise RuntimeError("Set EIDOS_SECRET_KEY: the default key is public")
 
+    @field_validator("database_url")
+    @classmethod
+    def _postgresql_only(cls, url: str) -> str:
+        if not url.startswith("postgresql+asyncpg://"):
+            raise ValueError("Eidos runs on PostgreSQL: use a postgresql+asyncpg:// URL")
+        return url
+
     def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
-        if self.demo_mode:
-            self.in_memory_db = True
-            self.auth_enabled = False
-            self.rate_limit_enabled = False
+        for name in _REMOVED_SETTINGS:
+            if name in os.environ:
+                logger.warning("%s was removed and is ignored: Eidos runs on PostgreSQL", name)
 
 
 settings = Settings()

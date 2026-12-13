@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from alembic import context
 from eidos.core.config import settings
 from eidos.storage.models import Base
+from eidos.storage.types import SafeText
 
 config = context.config
 
@@ -32,8 +33,15 @@ def run_migrations_offline() -> None:
         context.run_migrations()
 
 
+def render_item(type_: str, obj: object, autogen_context: object) -> str | bool:
+    """Write our text type as plain text: a migration must not depend on the application's code."""
+    return "sa.Text()" if type_ == "type" and isinstance(obj, SafeText) else False
+
+
 def do_run_migrations(connection) -> None:  # type: ignore[no-untyped-def]
-    context.configure(connection=connection, target_metadata=target_metadata)
+    context.configure(
+        connection=connection, target_metadata=target_metadata, render_item=render_item
+    )
     with context.begin_transaction():
         context.run_migrations()
 

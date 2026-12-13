@@ -12,10 +12,11 @@ from sqlalchemy import (
     Index,
     Integer,
     String,
-    Text,
     UniqueConstraint,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+from eidos.storage.types import SafeText
 
 
 class Base(DeclarativeBase):
@@ -27,6 +28,10 @@ class SnapshotStatus(enum.StrEnum):
     running = "running"
     completed = "completed"
     failed = "failed"
+
+
+# A child model declares the relationship to its parent even where nothing reads it: that is what
+# makes the unit of work insert the parent first. PostgreSQL checks the foreign key on every insert.
 
 
 class UserRole(enum.StrEnum):
@@ -49,9 +54,9 @@ class User(Base):
     github_login: Mapped[str] = mapped_column(String(256), unique=True, nullable=False)
     name: Mapped[str] = mapped_column(String(512), default="")
     email: Mapped[str] = mapped_column(String(512), default="")
-    avatar_url: Mapped[str] = mapped_column(Text, default="")
-    github_token_enc: Mapped[str] = mapped_column(Text, default="")
-    password_hash: Mapped[str] = mapped_column(Text, default="")  # bcrypt hash for local auth
+    avatar_url: Mapped[str] = mapped_column(SafeText, default="")
+    github_token_enc: Mapped[str] = mapped_column(SafeText, default="")
+    password_hash: Mapped[str] = mapped_column(SafeText, default="")  # bcrypt hash for local auth
     role: Mapped[str] = mapped_column(String(32), default=UserRole.user)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
@@ -73,7 +78,7 @@ class ApiKey(Base):
     name: Mapped[str] = mapped_column(String(128), nullable=False)
     key_hash: Mapped[str] = mapped_column(String(128), nullable=False)
     prefix: Mapped[str] = mapped_column(String(12), nullable=False)
-    scopes: Mapped[str] = mapped_column(Text, default="*")  # Comma-separated
+    scopes: Mapped[str] = mapped_column(SafeText, default="*")  # Comma-separated
     is_active: Mapped[bool] = mapped_column(default=True)
     expires_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
@@ -93,6 +98,8 @@ class ApiKey(Base):
         Index("ix_api_keys_prefix", "prefix"),
     )
 
+    user: Mapped[User] = relationship(foreign_keys=[user_id])
+
 
 class Repo(Base):
     __tablename__ = "repos"
@@ -102,13 +109,13 @@ class Repo(Base):
         ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
     name: Mapped[str] = mapped_column(String(256), nullable=False)
-    url: Mapped[str] = mapped_column(Text, nullable=False)
+    url: Mapped[str] = mapped_column(SafeText, nullable=False)
     default_branch: Mapped[str] = mapped_column(String(128), default="main")
     git_provider: Mapped[str] = mapped_column(
         String(32), default="github"
     )  # github | gitlab | azure_devops | bitbucket | other
     git_token_enc: Mapped[str] = mapped_column(
-        Text, default=""
+        SafeText, default=""
     )  # Fernet-encrypted PAT / token for private repos
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
@@ -132,7 +139,7 @@ class RepoSnapshot(Base):
         Enum(SnapshotStatus, name="snapshot_status"), default=SnapshotStatus.pending
     )
     file_count: Mapped[int] = mapped_column(Integer, default=0)
-    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    error_message: Mapped[str | None] = mapped_column(SafeText, nullable=True)
     progress_percent: Mapped[int] = mapped_column(Integer, default=0)
     progress_message: Mapped[str] = mapped_column(String(256), default="")
     created_at: Mapped[datetime] = mapped_column(
@@ -152,7 +159,7 @@ class File(Base):
     snapshot_id: Mapped[str] = mapped_column(
         ForeignKey("repo_snapshots.id", ondelete="CASCADE"), nullable=False
     )
-    path: Mapped[str] = mapped_column(Text, nullable=False)
+    path: Mapped[str] = mapped_column(SafeText, nullable=False)
     language: Mapped[str | None] = mapped_column(String(32), nullable=True)
     hash: Mapped[str] = mapped_column(String(64), nullable=False)
     size_bytes: Mapped[int] = mapped_column(Integer, default=0)
@@ -172,8 +179,8 @@ class SymbolNote(Base):
         ForeignKey("repo_snapshots.id", ondelete="CASCADE"),
         nullable=False,
     )
-    symbol_fq_name: Mapped[str] = mapped_column(Text, nullable=False)
-    note: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    symbol_fq_name: Mapped[str] = mapped_column(SafeText, nullable=False)
+    note: Mapped[str] = mapped_column(SafeText, nullable=False, default="")
     author: Mapped[str] = mapped_column(String(256), default="")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -186,6 +193,8 @@ class SymbolNote(Base):
     )
 
     __table_args__ = (Index("ix_symbol_notes_snapshot_fq", "snapshot_id", "symbol_fq_name"),)
+
+    snapshot: Mapped[RepoSnapshot] = relationship(foreign_keys=[snapshot_id])
 
 
 class CoverageReport(Base):
@@ -207,13 +216,15 @@ class CoverageReport(Base):
     num_branches: Mapped[int] = mapped_column(default=0)
     covered_branches: Mapped[int] = mapped_column(default=0)
     file_count: Mapped[int] = mapped_column(default=0)
-    files_json: Mapped[str] = mapped_column(Text, default="[]")  # Per-file summary list
+    files_json: Mapped[str] = mapped_column(SafeText, default="[]")  # Per-file summary list
     uploaded_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=lambda: datetime.now(UTC),
     )
 
     __table_args__ = (Index("ix_coverage_snapshot", "snapshot_id"),)
+
+    snapshot: Mapped[RepoSnapshot] = relationship(foreign_keys=[snapshot_id])
 
 
 class QualityGate(Base):
@@ -227,7 +238,7 @@ class QualityGate(Base):
         nullable=False,
     )
     name: Mapped[str] = mapped_column(String(256), nullable=False)
-    config_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    config_json: Mapped[str] = mapped_column(SafeText, nullable=False, default="{}")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -240,6 +251,8 @@ class QualityGate(Base):
     )
 
     __table_args__ = (Index("ix_quality_gates_repo", "repo_id"),)
+
+    repo: Mapped[Repo] = relationship(foreign_keys=[repo_id])
 
 
 class QualityGateResult(Base):
@@ -257,14 +270,17 @@ class QualityGateResult(Base):
         nullable=False,
     )
     status: Mapped[str] = mapped_column(String(16), nullable=False)  # "passed" | "failed"
-    violations_json: Mapped[str] = mapped_column(Text, default="[]")
-    summary: Mapped[str] = mapped_column(Text, default="")
+    violations_json: Mapped[str] = mapped_column(SafeText, default="[]")
+    summary: Mapped[str] = mapped_column(SafeText, default="")
     evaluated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=lambda: datetime.now(UTC),
     )
 
     __table_args__ = (Index("ix_gate_results_snapshot", "snapshot_id", "gate_id"),)
+
+    gate: Mapped[QualityGate] = relationship(foreign_keys=[gate_id])
+    snapshot: Mapped[RepoSnapshot] = relationship(foreign_keys=[snapshot_id])
 
 
 class SnapshotTag(Base):
@@ -289,6 +305,8 @@ class SnapshotTag(Base):
         Index("ix_snapshot_tags_tag", "tag"),
     )
 
+    snapshot: Mapped[RepoSnapshot] = relationship(foreign_keys=[snapshot_id])
+
 
 class HealthScoreHistory(Base):
     """Persisted health score for a snapshot."""
@@ -303,7 +321,7 @@ class HealthScoreHistory(Base):
     )
     overall: Mapped[float] = mapped_column(default=0.0)
     grade: Mapped[str] = mapped_column(String(2), default="F")
-    category_scores_json: Mapped[str] = mapped_column(Text, default="{}")
+    category_scores_json: Mapped[str] = mapped_column(SafeText, default="{}")
     total_findings: Mapped[int] = mapped_column(Integer, default=0)
     error_count: Mapped[int] = mapped_column(Integer, default=0)
     warning_count: Mapped[int] = mapped_column(Integer, default=0)
@@ -313,6 +331,8 @@ class HealthScoreHistory(Base):
     )
 
     __table_args__ = (Index("ix_health_scores_snapshot", "snapshot_id"),)
+
+    snapshot: Mapped[RepoSnapshot] = relationship(foreign_keys=[snapshot_id])
 
 
 class HealthFindingPersisted(Base):
@@ -325,11 +345,11 @@ class HealthFindingPersisted(Base):
         ForeignKey("repo_snapshots.id", ondelete="CASCADE"),
         nullable=False,
     )
-    symbol_fq_name: Mapped[str] = mapped_column(Text, default="")
+    symbol_fq_name: Mapped[str] = mapped_column(SafeText, default="")
     rule_id: Mapped[str] = mapped_column(String(32), nullable=False)
     severity: Mapped[str] = mapped_column(String(16), nullable=False)
-    message: Mapped[str] = mapped_column(Text, default="")
-    file_path: Mapped[str] = mapped_column(Text, default="")
+    message: Mapped[str] = mapped_column(SafeText, default="")
+    file_path: Mapped[str] = mapped_column(SafeText, default="")
     line: Mapped[int] = mapped_column(Integer, default=0)
     fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
 
@@ -337,6 +357,8 @@ class HealthFindingPersisted(Base):
         Index("ix_health_findings_snapshot", "snapshot_id"),
         Index("ix_health_findings_fingerprint", "snapshot_id", "fingerprint"),
     )
+
+    snapshot: Mapped[RepoSnapshot] = relationship(foreign_keys=[snapshot_id])
 
 
 class RepoPermissionLevel(enum.StrEnum):
@@ -372,6 +394,9 @@ class RepoPermission(Base):
         Index("ix_repo_perm_repo", "repo_id"),
     )
 
+    repo: Mapped[Repo] = relationship(foreign_keys=[repo_id])
+    user: Mapped[User] = relationship(foreign_keys=[user_id])
+
 
 class TeamRole(enum.StrEnum):
     admin = "admin"
@@ -385,7 +410,7 @@ class Team(Base):
 
     id: Mapped[str] = mapped_column(String(48), primary_key=True)
     name: Mapped[str] = mapped_column(String(128), nullable=False)
-    description: Mapped[str] = mapped_column(Text, default="")
+    description: Mapped[str] = mapped_column(SafeText, default="")
     created_by: Mapped[str] = mapped_column(String(48), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -422,6 +447,8 @@ class TeamMember(Base):
         Index("ix_team_member_user", "user_id"),
     )
 
+    user: Mapped[User] = relationship(foreign_keys=[user_id])
+
 
 class TeamRepoAccess(Base):
     """Grants a team access to a repo at a specific level."""
@@ -449,6 +476,9 @@ class TeamRepoAccess(Base):
         Index("ix_team_repo_team", "team_id"),
     )
 
+    team: Mapped[Team] = relationship(foreign_keys=[team_id])
+    repo: Mapped[Repo] = relationship(foreign_keys=[repo_id])
+
 
 class AuditEvent(Base):
     """Immutable audit log entry for compliance tracking."""
@@ -466,11 +496,11 @@ class AuditEvent(Base):
     resource_type: Mapped[str] = mapped_column(String(64), nullable=False)
     resource_id: Mapped[str] = mapped_column(String(256), default="")
     method: Mapped[str] = mapped_column(String(10), default="")
-    path: Mapped[str] = mapped_column(Text, default="")
+    path: Mapped[str] = mapped_column(SafeText, default="")
     status_code: Mapped[int] = mapped_column(Integer, default=200)
     ip_address: Mapped[str] = mapped_column(String(64), default="")
-    user_agent: Mapped[str] = mapped_column(Text, default="")
-    metadata_json: Mapped[str] = mapped_column(Text, default="{}")
+    user_agent: Mapped[str] = mapped_column(SafeText, default="")
+    metadata_json: Mapped[str] = mapped_column(SafeText, default="{}")
     success: Mapped[bool] = mapped_column(Boolean, default=True)
 
     __table_args__ = (
@@ -492,8 +522,8 @@ class Plan(Base):
 
     id: Mapped[str] = mapped_column(String(24), primary_key=True)
     name: Mapped[str] = mapped_column(String(128), nullable=False, unique=True)
-    description: Mapped[str] = mapped_column(Text, default="")
-    limits: Mapped[str] = mapped_column(Text, nullable=False, default="{}")  # JSON string
+    description: Mapped[str] = mapped_column(SafeText, default="")
+    limits: Mapped[str] = mapped_column(SafeText, nullable=False, default="{}")  # JSON string
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
@@ -534,6 +564,8 @@ class UsageRecord(Base):
 
     __table_args__ = (Index("ix_usage_user_date", "user_id", "created_at"),)
 
+    user: Mapped[User] = relationship(foreign_keys=[user_id])
+
 
 class Symbol(Base):
     """A code symbol (class, method, interface, etc.) extracted from static analysis."""
@@ -548,34 +580,37 @@ class Symbol(Base):
         ForeignKey("files.id", ondelete="SET NULL"), nullable=True
     )
     kind: Mapped[str] = mapped_column(String(32), nullable=False)  # class, method, etc.
-    name: Mapped[str] = mapped_column(String(512), nullable=False)
-    fq_name: Mapped[str] = mapped_column(Text, nullable=False)  # fully qualified name
-    file_path: Mapped[str] = mapped_column(Text, nullable=False)
+    name: Mapped[str] = mapped_column(SafeText, nullable=False)
+    fq_name: Mapped[str] = mapped_column(SafeText, nullable=False)  # fully qualified name
+    file_path: Mapped[str] = mapped_column(SafeText, nullable=False)
     start_line: Mapped[int] = mapped_column(Integer, nullable=False)
     end_line: Mapped[int] = mapped_column(Integer, nullable=False)
-    namespace: Mapped[str] = mapped_column(Text, default="")
-    parent_fq_name: Mapped[str | None] = mapped_column(Text, nullable=True)
-    signature: Mapped[str] = mapped_column(Text, default="")
-    modifiers: Mapped[str] = mapped_column(Text, default="")  # comma-separated
-    return_type: Mapped[str] = mapped_column(String(256), default="")
-    source_code: Mapped[str] = mapped_column(Text, default="", server_default="")
-    metadata_json: Mapped[str | None] = mapped_column(Text, nullable=True)  # extra info as JSON
+    namespace: Mapped[str] = mapped_column(SafeText, default="")
+    parent_fq_name: Mapped[str | None] = mapped_column(SafeText, nullable=True)
+    signature: Mapped[str] = mapped_column(SafeText, default="")
+    modifiers: Mapped[str] = mapped_column(SafeText, default="")  # comma-separated
+    return_type: Mapped[str] = mapped_column(SafeText, default="")
+    source_code: Mapped[str] = mapped_column(SafeText, default="", server_default="")
+    metadata_json: Mapped[str | None] = mapped_column(SafeText, nullable=True)  # extra info as JSON
     cyclomatic_complexity: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     cognitive_complexity: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
-    last_author: Mapped[str] = mapped_column(String(256), default="", server_default="")
+    last_author: Mapped[str] = mapped_column(SafeText, default="", server_default="")
     last_modified_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
         nullable=True,
     )
     author_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     commit_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
-    authors_json: Mapped[str] = mapped_column(Text, default="", server_default="")
+    authors_json: Mapped[str] = mapped_column(SafeText, default="", server_default="")
 
     __table_args__ = (
         Index("ix_symbols_snapshot_fq", "snapshot_id", "fq_name"),
         Index("ix_symbols_snapshot_kind", "snapshot_id", "kind"),
         Index("ix_symbols_snapshot_file", "snapshot_id", "file_path"),
     )
+
+    snapshot: Mapped[RepoSnapshot] = relationship(foreign_keys=[snapshot_id])
+    file: Mapped[File | None] = relationship(foreign_keys=[file_id])
 
 
 class Edge(Base):
@@ -593,10 +628,10 @@ class Edge(Base):
     target_symbol_id: Mapped[int | None] = mapped_column(
         ForeignKey("symbols.id", ondelete="CASCADE"), nullable=True
     )
-    source_fq_name: Mapped[str] = mapped_column(Text, nullable=False)
-    target_fq_name: Mapped[str] = mapped_column(Text, nullable=False)
+    source_fq_name: Mapped[str] = mapped_column(SafeText, nullable=False)
+    target_fq_name: Mapped[str] = mapped_column(SafeText, nullable=False)
     edge_type: Mapped[str] = mapped_column(String(32), nullable=False)  # calls, inherits, etc.
-    file_path: Mapped[str] = mapped_column(Text, default="")
+    file_path: Mapped[str] = mapped_column(SafeText, default="")
     line: Mapped[int] = mapped_column(Integer, default=0)
 
     __table_args__ = (
@@ -604,6 +639,10 @@ class Edge(Base):
         Index("ix_edges_snapshot_source", "snapshot_id", "source_fq_name"),
         Index("ix_edges_snapshot_target", "snapshot_id", "target_fq_name"),
     )
+
+    snapshot: Mapped[RepoSnapshot] = relationship(foreign_keys=[snapshot_id])
+    source_symbol: Mapped[Symbol | None] = relationship(foreign_keys=[source_symbol_id])
+    target_symbol: Mapped[Symbol | None] = relationship(foreign_keys=[target_symbol_id])
 
 
 class Summary(Base):
@@ -616,8 +655,8 @@ class Summary(Base):
         ForeignKey("repo_snapshots.id", ondelete="CASCADE"), nullable=False
     )
     scope_type: Mapped[str] = mapped_column(String(32), nullable=False)  # symbol | module | file
-    scope_id: Mapped[str] = mapped_column(Text, nullable=False)  # fq_name, module name, or path
-    summary_json: Mapped[str] = mapped_column(Text, nullable=False)  # full JSON payload
+    scope_id: Mapped[str] = mapped_column(SafeText, nullable=False)  # fq_name, module name, or path
+    summary_json: Mapped[str] = mapped_column(SafeText, nullable=False)  # full JSON payload
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
@@ -626,6 +665,8 @@ class Summary(Base):
         Index("ix_summaries_snapshot_scope", "snapshot_id", "scope_type"),
         Index("ix_summaries_snapshot_id_scope_id", "snapshot_id", "scope_id"),
     )
+
+    snapshot: Mapped[RepoSnapshot] = relationship(foreign_keys=[snapshot_id])
 
 
 class Review(Base):
@@ -637,15 +678,17 @@ class Review(Base):
     snapshot_id: Mapped[str] = mapped_column(
         ForeignKey("repo_snapshots.id", ondelete="CASCADE"), nullable=False
     )
-    diff_summary: Mapped[str] = mapped_column(Text, nullable=False)
+    diff_summary: Mapped[str] = mapped_column(SafeText, nullable=False)
     risk_score: Mapped[int] = mapped_column(Integer, default=0)
     risk_level: Mapped[str] = mapped_column(String(16), default="low")
-    report_json: Mapped[str] = mapped_column(Text, nullable=False)  # full JSON payload
+    report_json: Mapped[str] = mapped_column(SafeText, nullable=False)  # full JSON payload
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
 
     __table_args__ = (Index("ix_reviews_snapshot", "snapshot_id"),)
+
+    snapshot: Mapped[RepoSnapshot] = relationship(foreign_keys=[snapshot_id])
 
 
 class GeneratedDoc(Base):
@@ -660,11 +703,11 @@ class GeneratedDoc(Base):
     doc_type: Mapped[str] = mapped_column(
         String(32), nullable=False
     )  # readme | architecture | module | flow | runbook
-    scope_id: Mapped[str] = mapped_column(Text, default="")  # module name, entry fq_name, etc.
-    title: Mapped[str] = mapped_column(Text, nullable=False)
-    markdown: Mapped[str] = mapped_column(Text, nullable=False)
-    llm_narrative: Mapped[str] = mapped_column(Text, default="")
-    metadata_json: Mapped[str] = mapped_column(Text, default="{}")
+    scope_id: Mapped[str] = mapped_column(SafeText, default="")  # module name, entry fq_name, etc.
+    title: Mapped[str] = mapped_column(SafeText, nullable=False)
+    markdown: Mapped[str] = mapped_column(SafeText, nullable=False)
+    llm_narrative: Mapped[str] = mapped_column(SafeText, default="")
+    metadata_json: Mapped[str] = mapped_column(SafeText, default="{}")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
@@ -677,6 +720,8 @@ class GeneratedDoc(Base):
             "doc_type",
         ),
     )
+
+    snapshot: Mapped[RepoSnapshot] = relationship(foreign_keys=[snapshot_id])
 
 
 class Evaluation(Base):
@@ -693,13 +738,15 @@ class Evaluation(Base):
     )  # snapshot | answer | doc | review
     overall_score: Mapped[float] = mapped_column(default=0.0)
     overall_severity: Mapped[str] = mapped_column(String(16), default="pass")
-    checks_json: Mapped[str] = mapped_column(Text, nullable=False)
-    summary: Mapped[str] = mapped_column(Text, default="")
+    checks_json: Mapped[str] = mapped_column(SafeText, nullable=False)
+    summary: Mapped[str] = mapped_column(SafeText, default="")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
 
     __table_args__ = (Index("ix_evaluations_snapshot", "snapshot_id"),)
+
+    snapshot: Mapped[RepoSnapshot] = relationship(foreign_keys=[snapshot_id])
 
 
 class Dependency(Base):
@@ -711,10 +758,10 @@ class Dependency(Base):
     snapshot_id: Mapped[str] = mapped_column(
         ForeignKey("repo_snapshots.id", ondelete="CASCADE"), nullable=False
     )
-    name: Mapped[str] = mapped_column(String(512), nullable=False)
-    version: Mapped[str] = mapped_column(String(256), default="*")
+    name: Mapped[str] = mapped_column(SafeText, nullable=False)
+    version: Mapped[str] = mapped_column(SafeText, default="*")
     ecosystem: Mapped[str] = mapped_column(String(32), nullable=False)
-    file_path: Mapped[str] = mapped_column(Text, nullable=False)
+    file_path: Mapped[str] = mapped_column(SafeText, nullable=False)
     is_dev: Mapped[bool] = mapped_column(default=False)
     is_pinned: Mapped[bool] = mapped_column(default=False)
 
@@ -722,6 +769,8 @@ class Dependency(Base):
         Index("ix_deps_snapshot", "snapshot_id"),
         Index("ix_deps_snapshot_eco", "snapshot_id", "ecosystem"),
     )
+
+    snapshot: Mapped[RepoSnapshot] = relationship(foreign_keys=[snapshot_id])
 
 
 class LLMProvider(Base):
@@ -732,7 +781,7 @@ class LLMProvider(Base):
     id: Mapped[str] = mapped_column(String(48), primary_key=True)
     name: Mapped[str] = mapped_column(String(128), nullable=False)
     base_url: Mapped[str] = mapped_column(String(512), nullable=False)
-    api_key_enc: Mapped[str] = mapped_column(Text, default="")
+    api_key_enc: Mapped[str] = mapped_column(SafeText, default="")
     default_model: Mapped[str] = mapped_column(String(128), default="")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     is_default: Mapped[bool] = mapped_column(Boolean, default=False)

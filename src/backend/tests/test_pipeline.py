@@ -8,24 +8,19 @@ and querying symbols/edges back.
 import pytest
 import pytest_asyncio
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from eidos.analysis.pipeline import analyze_snapshot_files, persist_graph
-from eidos.storage.models import Base, Edge, Symbol
-
-TEST_DB_URL = "sqlite+aiosqlite://"
-
-_engine = create_async_engine(TEST_DB_URL, echo=False)
-_sessionmaker = async_sessionmaker(_engine, class_=AsyncSession, expire_on_commit=False)
+from eidos.storage.models import Edge, Symbol
+from tests.conftest import add_snapshots, drop_tables
+from tests.conftest import test_sessionmaker as _sessionmaker
 
 
 @pytest_asyncio.fixture(autouse=True)
 async def setup_db():
-    async with _engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+    await drop_tables()
+    await add_snapshots("snap-001", "snap-002", "snap-003", "snap-004")
     yield
-    async with _engine.begin() as conn:
-        await conn.run_sync(Base.metadata.drop_all)
+    await drop_tables()
 
 
 @pytest.fixture

@@ -17,31 +17,38 @@ python -m venv .venv
 pip install -e ".[dev]"
 ```
 
-## Demo mode: no database, no sign-in
+## Database
 
-```powershell
-$env:EIDOS_DEMO_MODE = "true"
-uvicorn eidos.main:app --reload --host 127.0.0.1 --port 8000
+Eidos runs on PostgreSQL only. Docker Compose starts one and creates the tables:
+
+```bash
+docker compose -f ../../deploy/docker-compose.yml up -d postgres
+alembic upgrade head
 ```
 
-`EIDOS_DEMO_MODE` turns on SQLite and turns off sign-in and the rate limit. Keep it on your own machine.
+The server does not create or change tables itself. On a database that is behind, it stops at startup and says so.
+Run `alembic upgrade head` again after updating Eidos.
 
-## Real mode
+A database made by an earlier version has tables but no migration record. Compare it with
+[the data model](../02-architecture/data-model.md), then run `alembic stamp head` once.
+
+## Start
 
 In `src/backend/.env`:
 
 ```env
 EIDOS_AUTH_ENABLED=true
 EIDOS_SECRET_KEY=<a long random value>
-EIDOS_DATABASE_URL=postgresql+asyncpg://user:password@localhost:5432/eidos
+EIDOS_DATABASE_URL=postgresql+asyncpg://eidos:eidos@localhost:5432/eidos
 EIDOS_CORS_ORIGINS=["http://localhost:3000"]
 EIDOS_SUPERADMIN_EMAIL=<your address>
 ```
 
 ```bash
-docker compose -f ../../deploy/docker-compose.yml up -d postgres
 uvicorn eidos.main:app --port 8000
 ```
+
+To try it without sign-in, on your own machine only, leave `EIDOS_AUTH_ENABLED` unset.
 
 Create the superadmin account before the server is reachable by anyone else.
 

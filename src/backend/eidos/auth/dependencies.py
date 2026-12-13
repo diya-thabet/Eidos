@@ -219,10 +219,27 @@ def _extract_token(request: Request) -> str | None:
     return None
 
 
+ANONYMOUS_ID = "anonymous"
+
+
+async def store_if_anonymous(db: AsyncSession, user: User) -> None:
+    """Give the built-in user a row before something is saved in its name.
+
+    With sign-in off, requests act as a user that exists only in memory, and the database refuses a
+    record that points at no user. The stored row has no special rights.
+    """
+    if user.id != ANONYMOUS_ID or await db.get(User, ANONYMOUS_ID) is not None:
+        return
+    row = _anonymous_user()
+    row.role = UserRole.user
+    db.add(row)
+    await db.flush()
+
+
 def _anonymous_user() -> User:
     """Synthetic user for when auth is disabled."""
     u = User(
-        id="anonymous",
+        id=ANONYMOUS_ID,
         github_login="anonymous",
         name="Anonymous",
         email="",
@@ -258,6 +275,10 @@ async def _authenticate_api_key(raw_key: str, request: Request, db: AsyncSession
             exp = api_key.expires_at
         if now > exp:
             raise HTTPException(status_code=401, detail="API key expired")
+
+    # A key made while sign-in was off belongs to nobody, and must not work once it is on.
+    if api_key.user_id == ANONYMOUS_ID:
+        raise HTTPException(status_code=401, detail="Invalid API key")
 
     # Store scopes on request state for scope checking
     request.state.api_key_scopes = api_key.scopes or "*"

@@ -17,6 +17,20 @@ jobs:
   lint-and-test:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: eidos
+          POSTGRES_PASSWORD: eidos
+          POSTGRES_DB: eidos_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U eidos -d eidos_test"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      EIDOS_TEST_DATABASE_URL: postgresql+asyncpg://eidos:eidos@127.0.0.1:5432/eidos_test
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:

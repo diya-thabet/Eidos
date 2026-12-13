@@ -10,7 +10,6 @@ import json
 import pytest
 import pytest_asyncio
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from eidos.analysis.csharp_parser import parse_file
 from eidos.analysis.graph_builder import build_graph
@@ -18,12 +17,9 @@ from eidos.indexing.embedder import HashEmbedder
 from eidos.indexing.indexer import run_indexing
 from eidos.indexing.summarizer import StubSummariser
 from eidos.indexing.vector_store import InMemoryVectorStore
-from eidos.storage.models import Base, Summary
-
-TEST_DB_URL = "sqlite+aiosqlite://"
-_engine = create_async_engine(TEST_DB_URL, echo=False)
-_sessionmaker = async_sessionmaker(_engine, class_=AsyncSession, expire_on_commit=False)
-
+from eidos.storage.models import Summary
+from tests.conftest import add_snapshots, drop_tables
+from tests.conftest import test_sessionmaker as _sessionmaker
 
 SERVICE_CODE = b"""\
 using System;
@@ -61,11 +57,19 @@ def _build_graph():
 
 @pytest_asyncio.fixture(autouse=True)
 async def setup_db():
-    async with _engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+    await drop_tables()
+    await add_snapshots(
+        "snap-idx-01",
+        "snap-idx-02",
+        "snap-idx-03",
+        "snap-idx-04",
+        "snap-idx-05",
+        "snap-idx-06",
+        "snap-idx-07",
+        "snap-idx-08",
+    )
     yield
-    async with _engine.begin() as conn:
-        await conn.run_sync(Base.metadata.drop_all)
+    await drop_tables()
 
 
 class TestRunIndexing:

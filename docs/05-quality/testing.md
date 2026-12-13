@@ -31,8 +31,11 @@ pytest --cov=eidos --cov-report=json:coverage.json   # upload to the coverage en
 
 ## How the tests are built
 
-- One in-memory SQLite database shared through `tests/conftest.py`; no PostgreSQL, network or Docker.
-- API tests create tables before each test, override `get_db`, and mock `run_ingestion` so nothing is cloned.
+- Tests run on PostgreSQL. Start it with `docker compose -f deploy/docker-compose.test.yml up -d` from the
+  repository root. `EIDOS_TEST_DATABASE_URL` points elsewhere; its database name must contain `test`, because the
+  tests empty it.
+- Each parallel worker has its own database. The schema is created once; tables are emptied between tests.
+- API tests override `get_db` and mock `run_ingestion` so nothing is cloned.
 - To seed data for an API test, use `override_get_db()` so the API sees the same session factory.
 - Parser tests keep source samples as byte strings in the test file.
 

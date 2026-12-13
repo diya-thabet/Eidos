@@ -18,24 +18,23 @@ flowchart LR
     WEB --> API[Eidos API]
     GIT[Git host] -->|webhook| API
     API -->|clone| GIT
-    API --> DB[(PostgreSQL or SQLite)]
+    API --> DB[(PostgreSQL)]
     API -.optional.-> LLM[OpenAI compatible model]
     API --> OAUTH[GitHub and Google sign-in]
 ```
 
 ## Containers
 
-`deploy/docker-compose.yml` starts PostgreSQL 16, Redis 7, Qdrant 1.9.7 and the API. A second compose profile
-runs the `internal` image with reload. One API process does everything: requests and ingestion.
+`deploy/docker-compose.yml` starts PostgreSQL 17 with pgvector, Redis, Qdrant and the API. A `migrate` service
+creates and updates the tables first. A second compose profile runs the `internal` image with reload. One API
+process does everything: requests and ingestion.
 
 ## Startup
 
 1. Refuse to start if sign-in is on with the default secret key.
-2. SQLite: create tables, then add the columns `create_all` cannot.
-3. Other databases: run Alembic; if that fails, create the tables from the models and log a warning.
+2. Refuse to start if the database cannot be reached or is not at the newest migration.
 
-The Alembic migration does not currently run (see the [backlog](../07-management/backlog.md)), so step 3 takes
-the fallback.
+Migrations run as their own step (`alembic upgrade head`), never inside the server.
 
 ## A request
 

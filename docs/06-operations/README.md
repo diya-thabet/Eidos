@@ -11,7 +11,7 @@ last_updated: 2026-12-12
 
 | File | Purpose |
 |---|---|
-| [run-locally.md](run-locally.md) | Demo mode and real mode |
+| [run-locally.md](run-locally.md) | Database, settings and startup |
 | [docker.md](docker.md) | Images and Compose |
 | [kubernetes.md](kubernetes.md) | Local cluster |
 | [configuration.md](configuration.md) | The settings that matter |
