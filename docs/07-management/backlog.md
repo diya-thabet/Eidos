@@ -15,8 +15,8 @@ In order. One pull request each. The wider plan: [redesign plan](../04-phases/re
 
 Phases are in the [redesign plan](../04-phases/redesign-plan.md). Next in line:
 
-- **Noisy findings.** `eidos analyze` on Eidos reports 33 errors, many "Zone of Pain" on plain data models, which
-  have no line to point at. Severity and rule need review before findings can fail a build.
+- **Repeated findings.** `DS001`, `AR001` and `MC005` report the same dependency cycle three ways (83 findings of
+  this kind on `click`). Keep one. The cycles also rest on calls matched by name, so some may not exist.
 - **Calls on another object** (`store.save()`) are matched by name alone, so with two `save` methods one is picked
   without evidence. Better: resolve from the object's type, or leave unresolved.
 - **Frontend changelog claims eight hooks that were never committed** (`use-search.ts` and others in <!-- eidos: ignore -->

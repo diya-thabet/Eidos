@@ -106,7 +106,7 @@ class CloneClusterRule(HealthRule):
     rule_id = "DUP003"
     rule_name = "clone_cluster"
     category = RuleCategory.DESIGN
-    severity = Severity.ERROR
+    severity = Severity.WARNING
     description = "More than 3 functions share the same structure"
 
     def check(self, graph: CodeGraph, config: HealthConfig) -> list[HealthFinding]:

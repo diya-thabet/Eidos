@@ -44,7 +44,7 @@ class CircularDependencyRule(HealthRule):
     rule_id = "DS001"
     rule_name = "circular_dependency"
     category = RuleCategory.DESIGN
-    severity = Severity.ERROR
+    severity = Severity.WARNING
     description = "Modules/classes have circular dependencies"
 
     def check(self, graph: CodeGraph, config: HealthConfig) -> list[HealthFinding]:
@@ -247,7 +247,7 @@ class ShotgunSurgeryRule(HealthRule):
     rule_id = "SM004"
     rule_name = "shotgun_surgery"
     category = RuleCategory.DESIGN
-    severity = Severity.ERROR
+    severity = Severity.WARNING
     description = "Symbol is called from many different classes (changes ripple widely)"
 
     def check(self, graph: CodeGraph, config: HealthConfig) -> list[HealthFinding]:
@@ -412,7 +412,7 @@ class ModuleTangleRule(HealthRule):
     rule_id = "AR001"
     rule_name = "module_tangle"
     category = RuleCategory.DESIGN
-    severity = Severity.ERROR
+    severity = Severity.WARNING
     description = "Namespace has circular dependencies with other namespaces"
 
     def check(self, graph: CodeGraph, config: HealthConfig) -> list[HealthFinding]:
