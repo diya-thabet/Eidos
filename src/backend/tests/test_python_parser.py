@@ -6,8 +6,8 @@ nested classes, decorators, async, docstrings, parameters, return types,
 call extraction, module namespace, edge cases, registry, pipeline.
 """
 
-from eidos.analysis.models import EdgeType, SymbolKind
-from eidos.analysis.python_parser import PythonParser, parse_file
+from eidos.engine.graph.models import EdgeType, SymbolKind
+from eidos.engine.languages.python_parser import PythonParser, parse_file
 
 
 def _parse(code: str, path: str = "test.py"):
@@ -455,19 +455,19 @@ class TestPythonParserInterface:
 
 class TestRegistryIntegration:
     def test_python_registered(self):
-        from eidos.analysis.parser_registry import supported_languages
+        from eidos.engine.languages.parser_registry import supported_languages
 
         assert "python" in supported_languages()
 
     def test_get_parser(self):
-        from eidos.analysis.parser_registry import get_parser
+        from eidos.engine.languages.parser_registry import get_parser
 
         p = get_parser("python")
         assert p is not None
         assert p.language_id == "python"
 
     def test_all_three_registered(self):
-        from eidos.analysis.parser_registry import supported_languages
+        from eidos.engine.languages.parser_registry import supported_languages
 
         langs = supported_languages()
         assert "csharp" in langs
@@ -482,7 +482,7 @@ class TestRegistryIntegration:
 
 class TestPipelineIntegration:
     def test_analyze_python_files(self, tmp_path):
-        from eidos.analysis.pipeline import analyze_snapshot_files
+        from eidos.engine.analyze import analyze_snapshot_files
 
         f = tmp_path / "svc.py"
         f.write_text("class Svc:\n    def run(self):\n        helper()\n")
@@ -492,7 +492,7 @@ class TestPipelineIntegration:
         assert "svc.Svc.run" in graph.symbols
 
     def test_mixed_three_languages(self, tmp_path):
-        from eidos.analysis.pipeline import analyze_snapshot_files
+        from eidos.engine.analyze import analyze_snapshot_files
 
         (tmp_path / "A.java").write_text("class JavaA { void go() {} }")
         (tmp_path / "B.cs").write_text("class CSharpB { void Run() {} }")

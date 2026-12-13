@@ -98,7 +98,7 @@ class SystemInfo(BaseModel):
 async def system_info(db: AsyncSession = Depends(get_db)) -> Any:
     import sys
 
-    from eidos.analysis.parser_registry import supported_languages
+    from eidos.engine.languages.parser_registry import supported_languages
     from eidos.storage.models import Repo
 
     user_count = (await db.execute(select(func.count()).select_from(User))).scalar() or 0

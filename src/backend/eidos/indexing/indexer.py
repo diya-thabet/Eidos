@@ -18,7 +18,7 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from eidos.analysis.graph_builder import CodeGraph
+from eidos.engine.graph.graph_builder import CodeGraph
 from eidos.indexing.embedder import Embedder, create_embedder
 from eidos.indexing.facts_extractor import (
     extract_file_facts,

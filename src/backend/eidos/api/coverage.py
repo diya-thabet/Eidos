@@ -10,13 +10,13 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from eidos.analysis.coverage_parser import (
+from eidos.api.dependencies import verify_snapshot
+from eidos.auth.scopes import require_scope
+from eidos.engine.rules.coverage_parser import (
     CoverageData,
     coverage_grade,
     parse_coverage_json,
 )
-from eidos.api.dependencies import verify_snapshot
-from eidos.auth.scopes import require_scope
 from eidos.storage.database import get_db
 from eidos.storage.models import CoverageReport, RepoSnapshot
 

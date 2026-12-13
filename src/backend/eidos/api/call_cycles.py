@@ -9,9 +9,9 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from eidos.analysis.call_cycles import detect_call_cycles
 from eidos.api.dependencies import verify_snapshot
 from eidos.auth.scopes import require_scope
+from eidos.engine.graph.call_cycles import detect_call_cycles
 from eidos.storage.database import get_db
 from eidos.storage.models import Edge, RepoSnapshot, Symbol
 

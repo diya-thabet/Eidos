@@ -19,7 +19,7 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from eidos.analysis.gate_evaluator import evaluate_gate, parse_gate_config
+from eidos.engine.rules.gate_evaluator import evaluate_gate, parse_gate_config
 from eidos.main import app
 from eidos.storage.database import get_db
 from eidos.storage.models import (

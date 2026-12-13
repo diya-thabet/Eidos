@@ -32,6 +32,8 @@ class NeedsDownloadTestsTests(unittest.TestCase):
     def test_analysis_code_its_dependencies_and_the_pipeline_run_them(self) -> None:
         for path in (
             "src/backend/eidos/analysis/python_parser.py",
+            "src/backend/eidos/engine/languages/python_parser.py",
+            "src/backend/eidos/engine/analyze.py",
             "src/backend/eidos/core/ingestion.py",
             "src/backend/constraints.txt",
             "src/backend/pyproject.toml",

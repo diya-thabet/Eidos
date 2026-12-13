@@ -11,8 +11,8 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from eidos.analysis.graph_builder import CodeGraph
-from eidos.analysis.models import SymbolKind
+from eidos.engine.graph.graph_builder import CodeGraph
+from eidos.engine.graph.models import SymbolKind
 from eidos.indexing.summary_schema import (
     Citation,
     Confidence,

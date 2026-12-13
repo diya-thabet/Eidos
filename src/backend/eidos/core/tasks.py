@@ -9,12 +9,14 @@ from typing import Any
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from eidos.analysis.pipeline import analyze_snapshot_files, persist_graph
+from eidos.analysis.persistence import persist_graph
 from eidos.api.metrics import record_ingestion
 from eidos.auth.crypto import decrypt
 from eidos.core.incremental import compute_changed_files, copy_unchanged_symbols
-from eidos.core.ingestion import clone_repo, count_repo_commits, repo_clone_path, scan_files
+from eidos.core.ingestion import clone_repo, count_repo_commits, repo_clone_path
 from eidos.core.retention import cleanup_clone
+from eidos.engine.analyze import analyze_snapshot_files
+from eidos.engine.files import scan_files
 from eidos.indexing.indexer import run_indexing
 from eidos.storage.database import async_session
 from eidos.storage.models import File, Repo, RepoSnapshot, SnapshotStatus, Symbol
@@ -209,7 +211,7 @@ async def _blame_phase(
     try:
         import json
 
-        from eidos.analysis.blame import extract_blame_for_snapshot
+        from eidos.engine.blame import extract_blame_for_snapshot
 
         sym_dicts = [
             {

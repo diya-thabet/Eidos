@@ -1,0 +1,75 @@
+"""`eidos analyze` works on a folder, with no server and no database.
+
+Run as a real process: parsing large folders starts worker processes, which behave differently from
+a call inside the test.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+BACKEND = Path(__file__).resolve().parents[1]
+
+LONG_FUNCTION = "def long_one():\n" + "".join(f"    x{i} = {i}\n" for i in range(60))
+
+
+def _eidos(*arguments: str) -> subprocess.CompletedProcess[str]:
+    environment = {
+        **os.environ,
+        # the server would refuse this: the command line must not even read it
+        "EIDOS_DATABASE_URL": "not-a-database",
+        "PYTHONPATH": str(BACKEND),
+    }
+    return subprocess.run(
+        [sys.executable, "-m", "eidos", *arguments],
+        env=environment,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=120,
+    )
+
+
+@pytest.fixture(scope="module")
+def project(tmp_path_factory) -> Path:
+    root = tmp_path_factory.mktemp("project")
+    (root / "long.py").write_text(LONG_FUNCTION, encoding="utf-8")
+    # enough files to use worker processes
+    for number in range(25):
+        (root / f"m{number}.py").write_text(f"def f{number}():\n    return {number}\n", "utf-8")
+    (root / "requirements.txt").write_text("requests==2.0.0\n", encoding="utf-8")
+    return root
+
+
+def test_json_output_describes_the_folder(project):
+    result = _eidos("analyze", str(project), "--json")
+
+    assert result.returncode == 0, result.stderr
+    report = json.loads(result.stdout)
+    assert report["files"] == 26
+    assert report["symbols"]["method"] + report["symbols"].get("function", 0) == 26
+    assert report["dependencies"] == 1
+    long_method = [f for f in report["findings"] if f["file"] == "long.py" and f["line"] == 1]
+    assert long_method and long_method[0]["rule"] and long_method[0]["severity"]
+
+
+def test_the_plain_output_is_readable(project):
+    result = _eidos("analyze", str(project))
+
+    assert result.returncode == 0, result.stderr
+    assert "26 files" in result.stdout
+    assert "long.py:1" in result.stdout
+
+
+def test_a_folder_that_does_not_exist_is_refused(tmp_path):
+    result = _eidos("analyze", str(tmp_path / "nowhere"))
+
+    assert result.returncode == 2
+    assert "not a folder" in result.stderr
+    assert result.stdout == ""

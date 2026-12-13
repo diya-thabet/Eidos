@@ -7,16 +7,16 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from eidos.analysis.dead_code import analyze_dead_code
-from eidos.analysis.graph_builder import CodeGraph
-from eidos.analysis.models import (
+from eidos.api.dependencies import verify_snapshot
+from eidos.auth.scopes import require_scope
+from eidos.engine.graph.dead_code import analyze_dead_code
+from eidos.engine.graph.graph_builder import CodeGraph
+from eidos.engine.graph.models import (
     EdgeInfo,
     EdgeType,
     SymbolInfo,
     SymbolKind,
 )
-from eidos.api.dependencies import verify_snapshot
-from eidos.auth.scopes import require_scope
 from eidos.storage.database import get_db
 from eidos.storage.models import Edge, RepoSnapshot, Symbol
 

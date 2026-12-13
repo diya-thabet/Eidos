@@ -9,7 +9,8 @@ import pytest
 import pytest_asyncio
 from sqlalchemy import select
 
-from eidos.analysis.pipeline import analyze_snapshot_files, persist_graph
+from eidos.analysis.persistence import persist_graph
+from eidos.engine.analyze import analyze_snapshot_files
 from eidos.storage.models import Edge, Symbol
 from tests.conftest import add_snapshots, drop_tables
 from tests.conftest import test_sessionmaker as _sessionmaker

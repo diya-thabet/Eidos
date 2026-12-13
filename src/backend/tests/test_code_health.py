@@ -6,7 +6,9 @@ report format, category filtering, rule disabling, edge cases,
 and boundary conditions.
 """
 
-from eidos.analysis.code_health import (
+from eidos.engine.graph.graph_builder import CodeGraph
+from eidos.engine.graph.models import EdgeInfo, EdgeType, FileAnalysis, SymbolInfo, SymbolKind
+from eidos.engine.rules.code_health import (
     ALL_RULES,
     HealthConfig,
     HealthReport,
@@ -14,8 +16,6 @@ from eidos.analysis.code_health import (
     Severity,
     run_health_check,
 )
-from eidos.analysis.graph_builder import CodeGraph
-from eidos.analysis.models import EdgeInfo, EdgeType, FileAnalysis, SymbolInfo, SymbolKind
 
 
 def _graph(*symbols, edges=None, files=None):

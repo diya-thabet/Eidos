@@ -11,8 +11,8 @@ import pytest
 import pytest_asyncio
 from sqlalchemy import select
 
-from eidos.analysis.csharp_parser import parse_file
-from eidos.analysis.graph_builder import build_graph
+from eidos.engine.graph.graph_builder import build_graph
+from eidos.engine.languages.csharp_parser import parse_file
 from eidos.indexing.embedder import HashEmbedder
 from eidos.indexing.indexer import run_indexing
 from eidos.indexing.summarizer import StubSummariser

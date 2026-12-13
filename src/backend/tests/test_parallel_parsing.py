@@ -17,14 +17,14 @@ from pathlib import Path
 
 import pytest
 
-from eidos.analysis.models import FileAnalysis
-from eidos.analysis.pipeline import (
+from eidos.engine.analyze import (
     _MAX_WORKERS,
     _parse_parallel,
     _parse_sequential,
     _parse_single_file,
     analyze_snapshot_files,
 )
+from eidos.engine.graph.models import FileAnalysis
 
 
 @pytest.fixture

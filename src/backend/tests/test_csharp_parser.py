@@ -6,8 +6,8 @@ properties, fields, inheritance, using directives, nested types,
 method calls, and edge extraction.
 """
 
-from eidos.analysis.csharp_parser import parse_file
-from eidos.analysis.models import EdgeType, SymbolKind
+from eidos.engine.graph.models import EdgeType, SymbolKind
+from eidos.engine.languages.csharp_parser import parse_file
 
 # ---------------------------------------------------------------------------
 # Fixtures: sample C# source files

@@ -5,8 +5,8 @@ Covers: symbol facts, module facts, file facts, purpose generation,
 side effect inference, risk detection, and confidence assessment.
 """
 
-from eidos.analysis.csharp_parser import parse_file
-from eidos.analysis.graph_builder import build_graph
+from eidos.engine.graph.graph_builder import build_graph
+from eidos.engine.languages.csharp_parser import parse_file
 from eidos.indexing.facts_extractor import (
     extract_file_facts,
     extract_module_facts,

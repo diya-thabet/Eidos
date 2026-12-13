@@ -6,8 +6,8 @@ fields, receivers, call extraction, doc comments, type aliases,
 edge cases, registry, pipeline integration.
 """
 
-from eidos.analysis.go_parser import GoParser, parse_file
-from eidos.analysis.models import EdgeType, SymbolKind
+from eidos.engine.graph.models import EdgeType, SymbolKind
+from eidos.engine.languages.go_parser import GoParser, parse_file
 
 
 def _parse(code: str, path: str = "test.go"):
@@ -417,19 +417,19 @@ class TestGoParserInterface:
 
 class TestRegistryIntegration:
     def test_go_registered(self):
-        from eidos.analysis.parser_registry import supported_languages
+        from eidos.engine.languages.parser_registry import supported_languages
 
         assert "go" in supported_languages()
 
     def test_get_parser(self):
-        from eidos.analysis.parser_registry import get_parser
+        from eidos.engine.languages.parser_registry import get_parser
 
         p = get_parser("go")
         assert p is not None
         assert p.language_id == "go"
 
     def test_all_six_registered(self):
-        from eidos.analysis.parser_registry import supported_languages
+        from eidos.engine.languages.parser_registry import supported_languages
 
         langs = supported_languages()
         assert {"csharp", "java", "python", "typescript", "tsx", "go"} <= langs
@@ -442,7 +442,7 @@ class TestRegistryIntegration:
 
 class TestPipelineIntegration:
     def test_analyze_go_files(self, tmp_path):
-        from eidos.analysis.pipeline import analyze_snapshot_files
+        from eidos.engine.analyze import analyze_snapshot_files
 
         f = tmp_path / "main.go"
         f.write_text("package main\ntype Svc struct{}\nfunc (s *Svc) Run() { helper() }\n")
@@ -452,7 +452,7 @@ class TestPipelineIntegration:
         assert "main.Svc.Run" in graph.symbols
 
     def test_mixed_five_languages(self, tmp_path):
-        from eidos.analysis.pipeline import analyze_snapshot_files
+        from eidos.engine.analyze import analyze_snapshot_files
 
         (tmp_path / "A.cs").write_text("class CsA { void Run() {} }")
         (tmp_path / "B.java").write_text("class JavaB { void go() {} }")

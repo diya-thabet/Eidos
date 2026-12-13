@@ -11,8 +11,8 @@ import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select
 
-from eidos.analysis.graph_builder import CodeGraph
-from eidos.analysis.models import EdgeInfo, EdgeType, FileAnalysis, SymbolInfo, SymbolKind
+from eidos.engine.graph.graph_builder import CodeGraph
+from eidos.engine.graph.models import EdgeInfo, EdgeType, FileAnalysis, SymbolInfo, SymbolKind
 from eidos.guardrails.hallucination_detector import check_hallucinated_symbols
 from eidos.guardrails.models import EvalCategory, EvalCheck, EvalReport, EvalSeverity
 from eidos.guardrails.sanitizer import (

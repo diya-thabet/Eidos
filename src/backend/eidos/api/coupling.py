@@ -6,10 +6,10 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from eidos.analysis.coupling import analyze_coupling
 from eidos.api.dead_code import _build_graph_from_db
 from eidos.api.dependencies import verify_snapshot
 from eidos.auth.scopes import require_scope
+from eidos.engine.graph.coupling import analyze_coupling
 from eidos.storage.database import get_db
 from eidos.storage.models import RepoSnapshot
 

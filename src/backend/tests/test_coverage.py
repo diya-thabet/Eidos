@@ -17,7 +17,7 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from eidos.analysis.coverage_parser import (
+from eidos.engine.rules.coverage_parser import (
     coverage_grade,
     parse_coverage_json,
     parse_coverage_text,

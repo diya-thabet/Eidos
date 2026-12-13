@@ -31,6 +31,9 @@ dependencies = [
     "python-json-logger>=3.0",
 ]
 
+[project.scripts]
+eidos = "eidos.cli.main:main"
+
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0",

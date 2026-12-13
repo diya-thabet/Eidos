@@ -5,9 +5,9 @@ Covers: lines of code, fan-in, fan-out, child count,
 modifier detection, hotspot identification.
 """
 
-from eidos.analysis.csharp_parser import parse_file
-from eidos.analysis.graph_builder import build_graph
-from eidos.analysis.metrics import compute_metrics, find_hotspots
+from eidos.engine.graph.graph_builder import build_graph
+from eidos.engine.graph.metrics import compute_metrics, find_hotspots
+from eidos.engine.languages.csharp_parser import parse_file
 
 LARGE_SERVICE = b"""\
 namespace MyApp.Services
