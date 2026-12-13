@@ -128,3 +128,124 @@ def test_a_plain_call_means_the_function_where_methods_need_a_receiver(tmp_path,
 
     assert any(target.endswith("save") for target in targets), targets
     assert not [target for target in targets if target.endswith("A.save")], targets
+
+
+def _resolved(tmp_path: Path, files: dict[str, str]) -> list[str]:
+    """What the calls made inside `run` resolved to, among the symbols of the folder."""
+    for name, source in files.items():
+        (tmp_path / name).write_text(source, encoding="utf-8")
+    graph = analyze_snapshot_files(tmp_path, scan_files(tmp_path))
+    return sorted(
+        edge.target_fq_name
+        for edge in graph.edges
+        if edge.edge_type == EdgeType.CALLS
+        and edge.source_fq_name.endswith("run")
+        and edge.target_fq_name in graph.symbols
+    )
+
+
+def test_a_call_on_an_object_is_not_a_function_that_happens_to_share_the_name(tmp_path):
+    files = {
+        "lib.py": "def run(stream):\n    stream.write('x')\n",
+        "example.py": "def write():\n    pass\n",
+    }
+
+    assert _resolved(tmp_path, files) == []
+
+
+def test_a_call_on_an_object_is_left_open_when_several_methods_could_be_meant(tmp_path):
+    files = {
+        "m.py": "class A:\n    def save(self):\n        pass\n\n\n"
+        "class B:\n    def save(self):\n        pass\n\n\n"
+        "def run(store):\n    store.save()\n"
+    }
+
+    assert _resolved(tmp_path, files) == []
+
+
+def test_a_call_on_an_object_with_one_possible_method_is_that_method(tmp_path):
+    files = {
+        "m.py": (
+            "class A:\n    def save(self):\n        pass\n\n\ndef run(store):\n    store.save()\n"
+        )
+    }
+
+    assert _resolved(tmp_path, files) == ["m.A.save"]
+
+
+def test_the_name_of_a_module_or_class_picks_among_them(tmp_path):
+    files = {
+        "text.py": "def clean():\n    pass\n",
+        "data.py": "def clean():\n    pass\n\n\nclass Row:\n    def clean(self):\n        pass\n",
+        "m.py": (
+            "import text\nfrom data import Row\n\n\n"
+            "def run():\n    text.clean()\n    Row.clean(None)\n"
+        ),
+    }
+
+    assert _resolved(tmp_path, files) == ["data.Row.clean", "text.clean"]
+
+
+def test_a_builtin_is_not_a_function_of_the_same_name_in_another_file(tmp_path):
+    files = {
+        "lib.py": "def run(path):\n    open(path)\n",
+        "example.py": "def open():\n    pass\n",
+    }
+
+    assert _resolved(tmp_path, files) == []
+
+
+def test_a_builtin_name_defined_in_the_same_file_is_that_definition(tmp_path):
+    files = {"lib.py": "def open(path):\n    pass\n\n\ndef run(path):\n    open(path)\n"}
+
+    assert _resolved(tmp_path, files) == ["lib.open"]
+
+
+# our own module under a name of the caller's choosing
+THROUGH_AN_ALIAS = {
+    "python": {
+        "shop/cart.py": "def empty_cart():\n    pass\n",
+        "m.py": "import shop.cart as c\n\n\ndef run():\n    c.empty_cart()\n",
+    },
+    "python-from": {
+        "shop/cart.py": "def empty_cart():\n    pass\n",
+        "m.py": "from shop import cart as c\n\n\ndef run():\n    c.empty_cart()\n",
+    },
+    "typescript": {
+        "utils.ts": "export function empty_cart() {}\n",
+        "m.ts": "import * as u from './utils'\nfunction run() { u.empty_cart() }\n",
+    },
+    "go": {
+        "cart/c.go": "package cart\nfunc empty_cart() {}\n",
+        "m.go": 'package main\nimport h "x/cart"\nfunc run() { h.empty_cart() }\n',
+    },
+}
+
+# a library's function, while the folder has exactly one method of that name
+INTO_A_LIBRARY = {
+    "a.rs": "struct A; impl A { fn new() -> A { A } }\nfn run() { let v = Vec::new(); }\n",
+    "a.cpp": "class A { void sort(){} };\nvoid run(){ std::sort(a, b); }\n",
+    "a.ts": "class A { log() {} }\nfunction run() { console.log(1) }\n",
+    "a.go": 'package m\nimport "fmt"\ntype A struct{}\nfunc (a A) Println() {}\n'
+    "func run() { fmt.Println(1) }\n",
+    "A.cs": "class A { void WriteLine(){} } class B { void run(){ Console.WriteLine(1); } }",
+    "a.py": "import json\n\n\nclass A:\n    def loads(self):\n        pass\n\n\n"
+    "def run():\n    json.loads('1')\n",
+}
+
+
+@pytest.mark.parametrize("language", THROUGH_AN_ALIAS)
+def test_a_call_through_an_import_alias_is_followed(tmp_path, language):
+    for name, source in THROUGH_AN_ALIAS[language].items():
+        (tmp_path / name).parent.mkdir(exist_ok=True)
+        (tmp_path / name).write_text(source, encoding="utf-8")
+    graph = analyze_snapshot_files(tmp_path, scan_files(tmp_path))
+
+    targets = [e.target_fq_name for e in graph.edges if e.source_fq_name.endswith("run")]
+
+    assert any(t in graph.symbols and t.endswith("empty_cart") for t in targets), targets
+
+
+@pytest.mark.parametrize("file", INTO_A_LIBRARY)
+def test_a_call_into_a_library_is_not_one_of_our_methods(tmp_path, file):
+    assert _resolved(tmp_path, {file: INTO_A_LIBRARY[file]}) == []

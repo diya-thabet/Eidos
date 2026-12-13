@@ -7,7 +7,7 @@ with citation footnotes and symbol links.
 
 from __future__ import annotations
 
-from eidos.docgen.models import Citation, DocSection, GeneratedDocument
+from eidos.engine.docs.models import Citation, DocSection, GeneratedDocument
 
 
 def render_markdown(doc: GeneratedDocument) -> str:

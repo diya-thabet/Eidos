@@ -13,8 +13,8 @@ import logging
 from collections import Counter, defaultdict
 from typing import Any
 
-from eidos.docgen.models import Citation, DocSection, DocType, GeneratedDocument
-from eidos.docgen.templates import (
+from eidos.engine.docs.models import Citation, DocSection, DocType, GeneratedDocument
+from eidos.engine.docs.templates import (
     SEC_CALLERS,
     SEC_CLASSES,
     SEC_CONFIGURATION,

@@ -12,8 +12,8 @@ import pytest
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from eidos.engine.review.models import FindingCategory
 from eidos.reasoning.llm_client import StubLLMClient
-from eidos.reviews.models import FindingCategory
 from eidos.reviews.reviewer import review_diff
 from eidos.storage.models import Edge, Repo, RepoSnapshot, SnapshotStatus, Symbol
 from tests.conftest import drop_tables

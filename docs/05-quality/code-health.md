@@ -23,7 +23,7 @@ Worst hotspots:
 | File | Health | Plan |
 |---|---|---|
 | `frontend-lite/js/pages.js` | 2.77 | deleted with `frontend-lite` |
-| `src/backend/eidos/docgen/generator.py` | 3.36 | split when the documentation module moves |
+| `src/backend/eidos/engine/docs/generator.py` | 3.36 | split when the documentation module moves |
 | `frontend-lite/js/core.js` | 4.6 | deleted with `frontend-lite` |
 | `frontend-lite/js/graph.js` | 5.3 | deleted with `frontend-lite` |
 | `src/backend/eidos/reasoning/answer_builder.py` | 6.0 | split when the knowledge module moves |

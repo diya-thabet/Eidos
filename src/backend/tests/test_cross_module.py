@@ -9,6 +9,8 @@ import pytest
 
 from eidos.engine.graph.graph_builder import CodeGraph
 from eidos.engine.graph.models import EdgeInfo, EdgeType, FileAnalysis, SymbolInfo, SymbolKind
+from eidos.engine.review.diff_parser import parse_unified_diff
+from eidos.engine.review.heuristics import run_all_heuristics
 from eidos.guardrails.answer_evaluator import (
     check_citation_coverage,
     check_factual_grounding,
@@ -34,8 +36,6 @@ from eidos.reasoning.question_router import (
     classify_question,
     extract_target_symbol,
 )
-from eidos.reviews.diff_parser import parse_unified_diff
-from eidos.reviews.heuristics import run_all_heuristics
 
 # -------------------------------------------------------------------
 # Helper: build a realistic code graph via FileAnalysis

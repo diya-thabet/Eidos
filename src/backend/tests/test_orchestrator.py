@@ -14,8 +14,8 @@ from sqlalchemy.ext.asyncio import (
     AsyncSession,
 )
 
-from eidos.docgen.models import DocType
 from eidos.docgen.orchestrator import generate_all_docs, generate_single_doc
+from eidos.engine.docs.models import DocType
 from eidos.reasoning.llm_client import StubLLMClient
 from eidos.storage.models import (
     Edge,

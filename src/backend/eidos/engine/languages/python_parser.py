@@ -20,7 +20,7 @@ from eidos.engine.graph.models import (
     SymbolInfo,
     SymbolKind,
 )
-from eidos.engine.languages.base_parser import LanguageParser
+from eidos.engine.languages.base_parser import LanguageParser, import_aliases
 
 logger = logging.getLogger(__name__)
 
@@ -50,6 +50,7 @@ def parse_file(source: bytes, file_path: str) -> FileAnalysis:
 
     analysis = FileAnalysis(path=file_path, namespace="")
     analysis.using_directives = _extract_imports(root, source)
+    analysis.aliases = import_aliases(root, source)
 
     # Derive module name from file path (e.g. "app/core/config.py" -> "app.core.config")
     module = file_path.replace("/", ".").replace("\\", ".")

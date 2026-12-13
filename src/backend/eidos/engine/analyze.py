@@ -14,6 +14,7 @@ from typing import Any
 
 from tree_sitter import Language
 
+from eidos.engine.files import detect_language
 from eidos.engine.graph.graph_builder import CodeGraph, build_graph
 from eidos.engine.graph.models import FileAnalysis, SymbolKind
 from eidos.engine.languages.parser_registry import get_parser, supported_languages
@@ -239,6 +240,20 @@ def analyze_snapshot_files(repo_dir: Path, file_records: list[dict[str, Any]]) -
         _MAX_WORKERS if len(parseable) > 20 else 1,
     )
     return graph
+
+
+def analyze_sources(sources: dict[str, bytes]) -> CodeGraph:
+    """The graph of file contents held in memory, such as an earlier version of some files."""
+    analyses: list[FileAnalysis] = []
+    for path, source in sources.items():
+        parser = get_parser(detect_language(path) or "")
+        if parser is None:
+            continue
+        try:
+            analyses.append(parser.parse_file(source, path))
+        except Exception:
+            logger.exception("Failed to parse %s", path)
+    return build_graph(analyses)
 
 
 def _parse_sequential(repo_dir: Path, file_records: list[dict[str, Any]]) -> list[FileAnalysis]:

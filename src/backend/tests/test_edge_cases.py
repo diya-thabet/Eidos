@@ -13,6 +13,7 @@ from sqlalchemy import select
 
 from eidos.engine.graph.graph_builder import CodeGraph
 from eidos.engine.graph.models import EdgeInfo, EdgeType, FileAnalysis, SymbolInfo, SymbolKind
+from eidos.engine.review.diff_parser import parse_unified_diff
 from eidos.guardrails.hallucination_detector import check_hallucinated_symbols
 from eidos.guardrails.models import EvalCategory, EvalCheck, EvalReport, EvalSeverity
 from eidos.guardrails.sanitizer import (
@@ -21,7 +22,6 @@ from eidos.guardrails.sanitizer import (
     sanitize_output,
 )
 from eidos.main import app
-from eidos.reviews.diff_parser import parse_unified_diff
 from eidos.storage.database import get_db
 from eidos.storage.models import (
     Repo,

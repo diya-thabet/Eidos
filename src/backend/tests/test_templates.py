@@ -4,8 +4,8 @@ Tests for the document templates.
 Covers: all document types have templates, section keys are valid.
 """
 
-from eidos.docgen.models import DocType
-from eidos.docgen.templates import TEMPLATE_SECTIONS, get_template_sections
+from eidos.engine.docs.models import DocType
+from eidos.engine.docs.templates import TEMPLATE_SECTIONS, get_template_sections
 
 
 class TestTemplates:
