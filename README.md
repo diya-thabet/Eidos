@@ -33,36 +33,37 @@ symbol. Check a finding before acting on it.
 
 ## Quick start
 
-You need Python 3.11 or newer, Git and Docker.
+You need Python 3.11 or newer and Git.
 
 ```bash
 git clone https://github.com/diya-thabet/Eidos.git
-cd Eidos
-docker compose -f deploy/docker-compose.yml up -d postgres
-
-cd src/backend
+cd Eidos/src/backend
 python -m venv .venv
 .venv\Scripts\activate          # Linux and macOS: source .venv/bin/activate
 pip install -e ".[dev]"
-alembic upgrade head
-uvicorn eidos.main:app
 ```
 
-Sign-in is off by default. Keep the server on your own machine until you have
-[turned it on](docs/06-operations/run-locally.md).
-
-### Without a server
-
-To check a folder, no database is needed:
+### Check a folder, no server needed
 
 ```bash
 eidos analyze path/to/project          # summary and the worst findings
 eidos analyze path/to/project --json   # everything, for a pipeline
 ```
 
-### With the server
+It exits successfully whatever it finds, so it does not fail a build yet.
 
-The interactive API is at <http://localhost:8000/docs>. From a shell:
+### Run the server
+
+The server keeps history and answers over HTTP. It needs PostgreSQL, which Docker Compose provides:
+
+```bash
+docker compose -f ../../deploy/docker-compose.yml up -d postgres
+alembic upgrade head
+uvicorn eidos.main:app
+```
+
+Sign-in is off by default. Keep the server on your own machine until you have
+[turned it on](docs/06-operations/run-locally.md). The interactive API is at <http://localhost:8000/docs>:
 
 ```bash
 curl -X POST localhost:8000/repos -H "Content-Type: application/json" \

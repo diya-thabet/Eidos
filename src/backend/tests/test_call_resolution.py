@@ -4,8 +4,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from eidos.engine.analyze import analyze_snapshot_files
 from eidos.engine.files import scan_files
+from eidos.engine.graph.models import EdgeType
 
 PYTHON = """
 def escape(s):
@@ -67,3 +70,61 @@ def test_a_java_call_without_a_receiver_means_the_method_of_its_own_class(tmp_pa
     }
 
     assert _callers(tmp_path, files, "A.save") == ["A.run"]
+
+
+def _targets(tmp_path: Path, file: str, source: str) -> set[str]:
+    """What the calls made inside `run` were resolved to."""
+    (tmp_path / file).write_text(source, encoding="utf-8")
+    graph = analyze_snapshot_files(tmp_path, scan_files(tmp_path))
+    return {
+        edge.target_fq_name
+        for edge in graph.edges
+        if edge.edge_type == EdgeType.CALLS and edge.source_fq_name.endswith("run")
+    }
+
+
+# `save` is called on another object: it must not be taken for the caller's own method
+ON_ANOTHER_OBJECT = {
+    "B.java": "class A { void save(){} void run(B b){ b.save(); } } class B { void save(){} }",
+    "B.cs": "class A { void save(){} void run(B b){ b.save(); } } class B { void save(){} }",
+    "b.ts": "class A { save() {} run(b: B) { b.save(); } }\nclass B { save() {} }",
+    "b.cpp": "class A { void save(){} void run(B* b){ b->save(); } };\nclass B { void save(){} };",
+}
+
+ON_ITSELF = {
+    "a.ts": "class A { save() {} run() { this.save(); } }\nclass B { save() {} }",
+    "A.cs": "class A { void save(){} void run(){ this.save(); } } class B { void save(){} }",
+    "a.cpp": "class A { void save(){} void run(){ this->save(); } };\nclass B { void save(){} };",
+    "a.rs": "struct A; impl A { fn save(&self){} fn run(&self){ self.save(); } }\n"
+    "struct B; impl B { fn save(&self){} }",
+}
+
+# in these languages a call by name alone cannot mean a method
+PLAIN = {
+    "a.ts": "function save() {}\nclass A { save() {} run() { save(); } }",
+    "a.go": "package m\nfunc save() {}\ntype A struct{}\nfunc (a A) save2() {}\n"
+    "func (a A) run() { save() }\n",
+    "a.rs": "fn save() {}\nstruct A; impl A { fn save(&self){} fn run(&self){ save(); } }",
+}
+
+
+@pytest.mark.parametrize("file", ON_ANOTHER_OBJECT)
+def test_a_call_on_another_object_is_not_the_callers_own_method(tmp_path, file):
+    targets = _targets(tmp_path, file, ON_ANOTHER_OBJECT[file])
+
+    assert not [target for target in targets if target.endswith("A.save")], targets
+
+
+@pytest.mark.parametrize("file", ON_ITSELF)
+def test_a_call_on_itself_is_the_method_of_its_own_class(tmp_path, file):
+    targets = _targets(tmp_path, file, ON_ITSELF[file])
+
+    assert any(target.endswith("A.save") for target in targets), targets
+
+
+@pytest.mark.parametrize("file", PLAIN)
+def test_a_plain_call_means_the_function_where_methods_need_a_receiver(tmp_path, file):
+    targets = _targets(tmp_path, file, PLAIN[file])
+
+    assert any(target.endswith("save") for target in targets), targets
+    assert not [target for target in targets if target.endswith("A.save")], targets

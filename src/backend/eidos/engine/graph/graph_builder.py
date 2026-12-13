@@ -21,6 +21,8 @@ from eidos.engine.graph.models import (
 
 logger = logging.getLogger(__name__)
 
+# a call on one of these, or on nothing where the language allows it, may mean the own class
+_OWN_RECEIVERS = frozenset({None, "self", "this", "cls", "Self"})
 _TYPE_KINDS = frozenset(
     {SymbolKind.CLASS, SymbolKind.INTERFACE, SymbolKind.STRUCT, SymbolKind.ENUM, SymbolKind.RECORD}
 )
@@ -93,7 +95,7 @@ class CodeGraph:
             if edge.edge_type == EdgeType.CALLS and edge.receiver == "":
                 # a plain call cannot mean a method: unresolved is better than wrong
                 resolved = self._pick_free(free_functions.get(name, []), edge.file_path)
-            elif edge.edge_type == EdgeType.CALLS and edge.receiver in (None, "self", "cls"):
+            elif edge.edge_type == EdgeType.CALLS and edge.receiver in _OWN_RECEIVERS:
                 resolved = self._own_member(edge.source_fq_name, name) or suffix_map.get(name)
             else:
                 resolved = suffix_map.get(name)

@@ -8,8 +8,10 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
+import sysconfig
 from pathlib import Path
 
 import pytest
@@ -94,3 +96,21 @@ def test_a_finding_about_a_whole_module_names_it_and_comes_after_located_ones():
 
     assert "a.py:3" in lines[-2]
     assert "api.deps" in lines[-1] and ":0" not in lines[-1]
+
+
+def test_the_installed_command_runs(project):
+    """CI installs the package; a checkout that was not installed has no command to run."""
+    script = shutil.which("eidos", path=sysconfig.get_path("scripts"))
+    if script is None:
+        pytest.skip("the eidos command is not installed here")
+
+    result = subprocess.run(
+        [script, "analyze", str(project)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=120,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "26 files" in result.stdout

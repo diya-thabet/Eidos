@@ -17,6 +17,8 @@ Phases are in the [redesign plan](../04-phases/redesign-plan.md). Next in line:
 
 - **Noisy findings.** `eidos analyze` on Eidos reports 33 errors, many "Zone of Pain" on plain data models, which
   have no line to point at. Severity and rule need review before findings can fail a build.
+- **Calls on another object** (`store.save()`) are matched by name alone, so with two `save` methods one is picked
+  without evidence. Better: resolve from the object's type, or leave unresolved.
 - **A real cycle.** `engine.rules.code_health` and the rule modules import each other.
 - **Weak answers.** "Who calls escape?" is classified as a general question and answered with a generic summary.
 

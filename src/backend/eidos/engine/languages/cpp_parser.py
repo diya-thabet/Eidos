@@ -20,7 +20,7 @@ from eidos.engine.graph.models import (
     SymbolInfo,
     SymbolKind,
 )
-from eidos.engine.languages.base_parser import LanguageParser
+from eidos.engine.languages.base_parser import LanguageParser, call_receiver
 
 logger = logging.getLogger(__name__)
 
@@ -497,6 +497,7 @@ def _extract_calls(
                     EdgeInfo(
                         source_fq_name=caller_fq,
                         target_fq_name=target,
+                        receiver=call_receiver(child, source),
                         edge_type=EdgeType.CALLS,
                         file_path=file_path,
                         line=child.start_point[0] + 1,

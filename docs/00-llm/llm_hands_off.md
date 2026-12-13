@@ -35,6 +35,8 @@ and questions about the code. FastAPI backend, Next.js frontend. Being brought u
 |---|---|---|
 | 2026-12-12 | Untracking files with `git rm --cached` deleted the local copies on the next branch update | copy local data aside before merging such a change |
 | 2026-12-12 | A new test passed here and failed twice in CI, which installed newer libraries | run new tests with CI's pinned versions before pushing |
+| 2026-12-13 | Linted `tools/` from the repository root and reported CI's lint clean; CI runs it from `src/backend` and failed | run CI's commands from the same directory CI uses |
+| 2026-12-13 | A call-resolution rule was proven on Python only and was wrong in five other languages | a change to the graph gets a test per language it touches |
 | 2026-12-12 | A guard broke the intended read-only support role; only the full suite showed it | run the whole suite before opening a security pull request |
 
 ## 4. Traps and environment notes

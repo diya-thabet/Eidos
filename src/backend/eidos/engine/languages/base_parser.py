@@ -15,6 +15,8 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
+from tree_sitter import Node
+
 from eidos.engine.graph.models import FileAnalysis
 
 
@@ -40,3 +42,16 @@ class LanguageParser(ABC):
             A :class:`FileAnalysis` with symbols, edges, and metadata.
         """
         ...
+
+
+def call_receiver(call: Node, source: bytes) -> str | None:
+    """What a call was made on, as written ("this", "store"); None for a call by name alone."""
+    function = call.child_by_field_name("function")
+    if function is None:
+        return None
+    # the field that holds the owner differs between grammars
+    for field in ("object", "expression", "argument", "operand", "value", "scope", "path"):
+        owner = function.child_by_field_name(field)
+        if owner is not None:
+            return source[owner.start_byte : owner.end_byte].decode("utf-8", errors="replace")
+    return None
