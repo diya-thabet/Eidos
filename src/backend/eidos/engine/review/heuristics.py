@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 
-from eidos.reviews.models import (
+from eidos.engine.review.models import (
     FileDiff,
     FindingCategory,
     ReviewFinding,
@@ -44,6 +44,11 @@ def detect_removed_validation(diff: FileDiff) -> list[ReviewFinding]:
         re.compile(r"\b(throw\s+new\s+Argument(?:Null)?Exception)", re.I),
         re.compile(r"\b(ArgumentNullException|ArgumentException|InvalidOperationException)", re.I),
         re.compile(r"\bGuard\.", re.I),
+        # Python, Java, TypeScript and Rust
+        re.compile(r"\braise\s+\w*(?:Error|Exception)\b"),
+        re.compile(r"\bthrow\s+new\s+\w*(?:Argument|Type|Range|State|Validation)\w*"),
+        re.compile(r"\b(?:debug_)?(?:assert|ensure)(?:_eq|_ne)?!\s*\("),
+        re.compile(r"^\s*assert\b"),
     ]
     findings: list[ReviewFinding] = []
     for line in diff.removed_lines:
@@ -74,6 +79,8 @@ def detect_removed_null_check(diff: FileDiff) -> list[ReviewFinding]:
         re.compile(r"\bis\s+not\s+null\b"),
         re.compile(r"\?\?"),
         re.compile(r"\?\."),
+        re.compile(r"\bis\s+(?:not\s+)?None\b"),
+        re.compile(r"[!=]==?\s*(?:undefined|nil|nullptr|NULL)\b"),
     ]
     findings: list[ReviewFinding] = []
     for line in diff.removed_lines:

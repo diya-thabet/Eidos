@@ -12,7 +12,7 @@ import logging
 import re
 from typing import Any
 
-from eidos.reviews.models import DiffHunk, DiffLine, FileDiff
+from eidos.engine.review.models import DiffHunk, DiffLine, FileDiff
 
 logger = logging.getLogger(__name__)
 
@@ -173,6 +173,7 @@ def _parse_content_line(
                 old_number=old_line,
                 content=raw_line[1:],
                 is_removed=True,
+                after=max(new_line - 1, 1),
             )
         )
         old_line += 1
@@ -192,6 +193,8 @@ def _parse_content_line(
 def map_lines_to_symbols(
     file_diff: FileDiff,
     symbols: list[dict[str, Any]],
+    *,
+    new_code: bool = False,
 ) -> list[dict[str, Any]]:
     """
     Map changed lines in a file diff to symbols that overlap those lines.
@@ -199,13 +202,19 @@ def map_lines_to_symbols(
     Args:
         file_diff: The parsed diff for one file.
         symbols: List of symbol dicts with start_line, end_line, fq_name, kind.
+        new_code: The symbols were read from the changed files, so their line numbers are
+            those of the new version and the old numbers of removed lines do not apply.
 
     Returns:
         List of symbol dicts that overlap with changed lines, augmented
         with ``lines_changed`` count and ``change_type``.
     """
     changed_lines = file_diff.changed_line_numbers
-    removed_line_numbers = {ln.old_number for ln in file_diff.removed_lines if ln.old_number > 0}
+    removed_line_numbers = {
+        ln.after if new_code else ln.old_number
+        for ln in file_diff.removed_lines
+        if ln.old_number > 0
+    }
 
     matched: list[dict[str, Any]] = []
     seen: set[str] = set()

@@ -9,8 +9,9 @@ import pytest
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from eidos.reviews.impact_analyzer import compute_risk_score, find_impacted_symbols
-from eidos.reviews.models import ChangedSymbol, ImpactedSymbol
+from eidos.engine.review.impact import compute_risk_score, find_impacted
+from eidos.engine.review.models import ChangedSymbol, ImpactedSymbol
+from eidos.reviews.index import load_index
 from eidos.storage.models import Edge, Repo, RepoSnapshot, SnapshotStatus, Symbol
 from tests.conftest import drop_tables
 from tests.conftest import test_sessionmaker as _sm
@@ -116,7 +117,7 @@ class TestFindImpactedSymbols:
             )
         ]
         async with _sm() as db:
-            impacted = await find_impacted_symbols(db, "s-imp", changed, max_hops=1)
+            impacted = find_impacted(await load_index(db, "s-imp"), changed, max_hops=1)
         fq = {i.fq_name for i in impacted}
         assert "MyApp.C" in fq
 
@@ -129,7 +130,7 @@ class TestFindImpactedSymbols:
             )
         ]
         async with _sm() as db:
-            impacted = await find_impacted_symbols(db, "s-imp", changed, max_hops=2)
+            impacted = find_impacted(await load_index(db, "s-imp"), changed, max_hops=2)
         fq = {i.fq_name for i in impacted}
         assert "MyApp.C" in fq
         assert "MyApp.B" in fq or "MyApp.E" in fq
@@ -143,7 +144,7 @@ class TestFindImpactedSymbols:
             )
         ]
         async with _sm() as db:
-            impacted = await find_impacted_symbols(db, "s-imp", changed, max_hops=3)
+            impacted = find_impacted(await load_index(db, "s-imp"), changed, max_hops=3)
         fq = {i.fq_name for i in impacted}
         assert "MyApp.A" in fq
 
@@ -155,7 +156,7 @@ class TestFindImpactedSymbols:
             )
         ]
         async with _sm() as db:
-            impacted = await find_impacted_symbols(db, "s-imp", changed, max_hops=3)
+            impacted = find_impacted(await load_index(db, "s-imp"), changed, max_hops=3)
         c_imp = next(i for i in impacted if i.fq_name == "MyApp.C")
         assert c_imp.distance == 1
 
@@ -168,7 +169,7 @@ class TestFindImpactedSymbols:
             )
         ]
         async with _sm() as db:
-            impacted = await find_impacted_symbols(db, "s-imp", changed, max_hops=3)
+            impacted = find_impacted(await load_index(db, "s-imp"), changed, max_hops=3)
         assert impacted == []
 
     @pytest.mark.asyncio
@@ -179,7 +180,7 @@ class TestFindImpactedSymbols:
             )
         ]
         async with _sm() as db:
-            impacted = await find_impacted_symbols(db, "s-imp", changed, max_hops=3)
+            impacted = find_impacted(await load_index(db, "s-imp"), changed, max_hops=3)
         distances = [i.distance for i in impacted]
         assert distances == sorted(distances)
 

@@ -47,6 +47,8 @@ class DiffLine:
     content: str
     is_added: bool = False
     is_removed: bool = False
+    # for a removed line: the line of the new file it was removed after
+    after: int = 0
 
 
 @dataclass
