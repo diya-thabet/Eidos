@@ -60,9 +60,13 @@ class CodeGraph:
             self.symbols[sym.fq_name] = sym
         self.edges.extend(analysis.edges)
 
-    def finalize(self) -> None:
-        """Build adjacency lists and module graph after all files are added."""
-        self._resolve_call_targets()
+    def finalize(self, resolve_calls: bool = True) -> None:
+        """Build adjacency lists and module graph after all files are added.
+
+        `resolve_calls` is off for a graph read back from storage: its calls are resolved.
+        """
+        if resolve_calls:
+            self._resolve_call_targets()
         self._callers = defaultdict(list)
         self._callees = defaultdict(list)
         self._children = defaultdict(list)

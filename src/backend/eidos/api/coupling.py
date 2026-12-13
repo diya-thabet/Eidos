@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from eidos.api.dead_code import _build_graph_from_db
+from eidos.analysis.loading import load_graph
 from eidos.api.dependencies import verify_snapshot
 from eidos.auth.scopes import require_scope
 from eidos.engine.graph.coupling import analyze_coupling
@@ -57,7 +57,7 @@ async def get_coupling(
     _snapshot: RepoSnapshot = Depends(verify_snapshot),
 ) -> CouplingResponse:
     """Compute Robert C. Martin package metrics per module."""
-    graph = await _build_graph_from_db(db, snapshot_id)
+    graph = await load_graph(db, snapshot_id)
     report = analyze_coupling(graph)
 
     return CouplingResponse(

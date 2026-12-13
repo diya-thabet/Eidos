@@ -4,7 +4,7 @@ area: domain
 tags: [domain]
 source: "archive, checked against the code on 2026-12-12"
 status: live
-last_updated: 2026-12-12
+last_updated: 2026-12-13
 ---
 
 # Scoring and gates
@@ -44,6 +44,10 @@ A weighted sum of nine categories, each from 0 to 100.
 | documentation | 5 | percentage of public symbols documented |
 | naming | 5 | 100 - 3 per violation |
 | testing | 5 | 50 if tests exist, plus coverage / 2 |
+
+Findings, dead functions, clone groups and the other counts come from running the rules on the stored snapshot
+with the default thresholds. The same numbers feed quality gates. The counts are not scaled by the size of the
+project, so a large project loses a category with a handful of findings.
 
 Grades: A from 90, B from 80, C from 70, D from 60, otherwise F. The same letters grade uploaded coverage.
 

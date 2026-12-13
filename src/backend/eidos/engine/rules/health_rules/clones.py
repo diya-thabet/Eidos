@@ -28,7 +28,7 @@ __all__ = [
 ]
 
 
-def _build_clone_data(graph: CodeGraph) -> list[CloneInfo]:
+def clone_candidates(graph: CodeGraph) -> list[CloneInfo]:
     """Extract clone info from the graph (no AST re-parsing needed for health rules)."""
     functions: list[CloneInfo] = []
     for sym in graph.symbols.values():
@@ -37,7 +37,7 @@ def _build_clone_data(graph: CodeGraph) -> list[CloneInfo]:
         lines = sym.end_line - sym.start_line + 1
         if lines < MIN_FUNC_LINES:
             continue
-        fp = getattr(sym, "_structural_fingerprint", "")
+        fp = sym.structural_fingerprint
         if not fp:
             continue
         functions.append(
@@ -62,7 +62,7 @@ class ExactCloneRule(HealthRule):
     description = "Function is an exact structural clone of another"
 
     def check(self, graph: CodeGraph, config: HealthConfig) -> list[HealthFinding]:
-        functions = _build_clone_data(graph)
+        functions = clone_candidates(graph)
         report = detect_clones(functions)
         findings: list[HealthFinding] = []
         for grp in report.exact_clone_groups:
@@ -110,7 +110,7 @@ class CloneClusterRule(HealthRule):
     description = "More than 3 functions share the same structure"
 
     def check(self, graph: CodeGraph, config: HealthConfig) -> list[HealthFinding]:
-        functions = _build_clone_data(graph)
+        functions = clone_candidates(graph)
         report = detect_clones(functions)
         findings: list[HealthFinding] = []
         for grp in report.exact_clone_groups:

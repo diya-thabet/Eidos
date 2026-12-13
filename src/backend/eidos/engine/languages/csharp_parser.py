@@ -129,6 +129,9 @@ def _extract_namespace_and_types(
             full_ns = f"{parent_namespace}.{ns_name}" if parent_namespace else ns_name
             if not analysis.namespace:
                 analysis.namespace = full_ns
+            # `namespace X;` covers the rest of the file: its types follow it, not inside it
+            if child.type == "file_scoped_namespace_declaration":
+                parent_namespace = full_ns
             _extract_namespace_and_types(
                 child, source, file_path, analysis, full_ns, parent_fq_name
             )

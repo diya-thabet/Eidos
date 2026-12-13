@@ -4,7 +4,7 @@ area: architecture
 tags: [architecture]
 source: "archive, checked against the code on 2026-12-12"
 status: live
-last_updated: 2026-12-12
+last_updated: 2026-12-13
 ---
 
 # Analysis pipeline
@@ -23,9 +23,10 @@ last_updated: 2026-12-12
 
 Repository code is read, never executed. A snapshot is `pending`, `running`, `completed` or `failed`.
 
-## Incremental runs
+## Running again
 
-Files whose hash matches the previous snapshot are not parsed again; their symbols are copied.
+Every run analyses the whole repository. Runs that re-parsed only changed files and copied the rest were removed
+on 2026-12-13: the copies lost the measurements, kept deleted files and missed calls between old and new code.
 
 ## Parsers
 

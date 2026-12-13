@@ -15,7 +15,7 @@ last_updated: 2026-12-12
 | [overview.md](overview.md) | The parts, and the known weaknesses |
 | [system-architecture.md](system-architecture.md) | Diagram, startup, request path, background work |
 | [technology-stack.md](technology-stack.md) | What is used, and what is configured but unused |
-| [analysis-pipeline.md](analysis-pipeline.md) | Ingestion, parsers, graph, incremental runs |
+| [analysis-pipeline.md](analysis-pipeline.md) | Ingestion, parsers, graph |
 | [intelligence.md](intelligence.md) | Summaries, questions, review, documentation, guardrails |
 | [llm-providers.md](llm-providers.md) | Language model configuration |
 | [security.md](security.md) | Sign-in, secrets, limits, webhooks |

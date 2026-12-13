@@ -158,8 +158,8 @@ function pgLogin() {
 
     h += '<div class="login-divider"><span>or</span></div>';
     h += '<div class="login-demo">';
-    h += '<button class="btn btn-s btn-g" onclick="Auth.setAuthEnabled(false);Auth.setUser({id:\'anonymous\',name:\'Anonymous\',role:\'superadmin\',github_login:\'anonymous\',avatar_url:\'\'});_restoreAppChrome();navigate(\'repos\')">Continue in Demo Mode</button>';
-    h += '<p class="login-demo-note">Demo mode has full access without authentication</p>';
+    h += '<button class="btn btn-s btn-g" onclick="Auth.setAuthEnabled(false);Auth.setUser({id:\'anonymous\',name:\'Anonymous\',role:\'superadmin\',github_login:\'anonymous\',avatar_url:\'\'});_restoreAppChrome();navigate(\'repos\')">Continue without signing in</button>';
+    h += '<p class="login-demo-note">With sign-in off, everything is open without an account</p>';
     h += '</div>';
     h += '</div>';
     h += '</div>';
@@ -4199,7 +4199,7 @@ function pgSettings() {
         }
         authSection += '</div>';
     } else {
-        authSection = '<div class="card"><div class="card-hd">Authentication</div><p style="font-size:13px;color:var(--text-2)">Auth is disabled. Running in <span class="demo-badge">DEMO MODE</span></p><p style="font-size:11px;color:var(--text-3);margin-top:6px">Set EIDOS_AUTH_ENABLED=true on the backend to enable login and RBAC.</p></div>';
+        authSection = '<div class="card"><div class="card-hd">Authentication</div><p style="font-size:13px;color:var(--text-2)">Auth is disabled. <span class="demo-badge">SIGN-IN OFF</span></p><p style="font-size:11px;color:var(--text-3);margin-top:6px">Set EIDOS_AUTH_ENABLED=true on the backend to enable login and RBAC.</p></div>';
     }
 
     html('main', '<div class="page-head"><h1>Settings</h1><p>Configure connection, AI, auth, and system</p></div>' +

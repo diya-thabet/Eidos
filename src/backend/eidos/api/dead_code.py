@@ -4,21 +4,14 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from eidos.analysis.loading import load_graph
 from eidos.api.dependencies import verify_snapshot
 from eidos.auth.scopes import require_scope
 from eidos.engine.graph.dead_code import analyze_dead_code
-from eidos.engine.graph.graph_builder import CodeGraph
-from eidos.engine.graph.models import (
-    EdgeInfo,
-    EdgeType,
-    SymbolInfo,
-    SymbolKind,
-)
 from eidos.storage.database import get_db
-from eidos.storage.models import Edge, RepoSnapshot, Symbol
+from eidos.storage.models import RepoSnapshot
 
 router = APIRouter(dependencies=[Depends(require_scope("read:analysis"))])
 
@@ -70,7 +63,7 @@ async def get_dead_code(
 ) -> DeadCodeResponse:
     """BFS from entry points to find unreachable symbols."""
     # Rebuild a lightweight CodeGraph from DB
-    graph = await _build_graph_from_db(db, snapshot_id)
+    graph = await load_graph(db, snapshot_id)
     report = analyze_dead_code(graph)
 
     return DeadCodeResponse(
@@ -119,51 +112,3 @@ async def get_dead_code(
             for i in report.dead_imports
         ],
     )
-
-
-async def _build_graph_from_db(
-    db: AsyncSession,
-    snapshot_id: str,
-) -> CodeGraph:
-    """Reconstruct a CodeGraph from persisted symbols and edges."""
-    sym_result = await db.execute(select(Symbol).where(Symbol.snapshot_id == snapshot_id))
-    edge_result = await db.execute(select(Edge).where(Edge.snapshot_id == snapshot_id))
-
-    graph = CodeGraph()
-    for s in sym_result.scalars():
-        mods = s.modifiers.split(",") if s.modifiers else []
-        kind_val = (
-            SymbolKind(s.kind) if s.kind in SymbolKind.__members__.values() else SymbolKind.METHOD
-        )
-        si = SymbolInfo(
-            name=s.name,
-            kind=kind_val,
-            fq_name=s.fq_name,
-            file_path=s.file_path,
-            start_line=s.start_line,
-            end_line=s.end_line,
-            namespace=s.namespace or "",
-            parent_fq_name=s.parent_fq_name,
-            signature=s.signature or "",
-            modifiers=mods,
-            return_type=s.return_type or "",
-        )
-        graph.symbols[s.fq_name] = si
-
-    for e in edge_result.scalars():
-        try:
-            et = EdgeType(e.edge_type)
-        except ValueError:
-            et = EdgeType.USES
-        graph.edges.append(
-            EdgeInfo(
-                source_fq_name=e.source_fq_name,
-                target_fq_name=e.target_fq_name,
-                edge_type=et,
-                file_path=e.file_path or "",
-                line=e.line or 0,
-            )
-        )
-
-    graph.finalize()
-    return graph

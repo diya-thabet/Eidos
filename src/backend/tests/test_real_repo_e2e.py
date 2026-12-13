@@ -27,7 +27,7 @@ This test file simulates a COMPLETE user journey through Eidos:
   18. Import the .eidos file back
   19. View health trends
   20. Check Prometheus metrics
-  21. Verify incremental ingestion logic
+  21. Verify a second ingestion
 
 Every test has comments explaining what it does and why.
 No LLM is used - all analysis is deterministic.

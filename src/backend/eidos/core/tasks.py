@@ -12,7 +12,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from eidos.analysis.persistence import persist_graph
 from eidos.api.metrics import record_ingestion
 from eidos.auth.crypto import decrypt
-from eidos.core.incremental import compute_changed_files, copy_unchanged_symbols
 from eidos.core.ingestion import clone_repo, count_repo_commits, repo_clone_path
 from eidos.core.retention import cleanup_clone
 from eidos.engine.analyze import analyze_snapshot_files
@@ -70,7 +69,6 @@ async def run_ingestion(snapshot_id: str) -> None:
                 _progress,
                 db,
                 snapshot_id,
-                repo,
                 dest,
                 file_entries,
             )
@@ -172,31 +170,17 @@ async def _analyze_phase(
     progress: Any,
     db: AsyncSession,
     snapshot_id: str,
-    repo: Repo,
     dest: Path,
     file_entries: list[dict[str, Any]],
 ) -> Any:
     """Run AST analysis and persist the code graph."""
-    changed_files, prev_snapshot_id = await compute_changed_files(
-        db,
-        repo.id,
-        file_entries,
-    )
-    graph = await asyncio.to_thread(analyze_snapshot_files, dest, changed_files)
+    # always the whole repository: a graph pieced together from two runs is not the code
+    graph = await asyncio.to_thread(analyze_snapshot_files, dest, file_entries)
     await progress(
         50,
         f"Parsed {len(graph.symbols)} symbols, {len(graph.edges)} edges. Persisting graph...",
     )
     await persist_graph(db, snapshot_id, graph, dest)
-
-    if prev_snapshot_id:
-        changed_paths = {f["path"] for f in changed_files}
-        await copy_unchanged_symbols(
-            db,
-            prev_snapshot_id,
-            snapshot_id,
-            changed_paths,
-        )
     await progress(65, "Graph persisted. Extracting blame data...")
     return graph
 

@@ -10,7 +10,8 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from eidos.api.dependencies import verify_snapshot
+from eidos.analysis.metrics import snapshot_metrics
+from eidos.api.dependencies import require_analysed, verify_snapshot
 from eidos.auth.scopes import require_scope
 from eidos.engine.rules.health_score import compute_health_score
 from eidos.storage.database import get_db
@@ -18,7 +19,6 @@ from eidos.storage.models import (
     CoverageReport,
     HealthScoreHistory,
     RepoSnapshot,
-    Symbol,
 )
 
 router = APIRouter(dependencies=[Depends(require_scope("read:analysis"))])
@@ -62,40 +62,13 @@ class HealthHistoryItem(BaseModel):
 
 
 async def _gather_metrics(db: AsyncSession, snapshot_id: str) -> dict[str, Any]:
-    """Gather metrics from DB for health score computation."""
-    sym_result = await db.execute(select(Symbol).where(Symbol.snapshot_id == snapshot_id))
-    symbols = sym_result.scalars().all()
-
-    methods = [s for s in symbols if s.kind in ("method", "constructor", "function")]
-    cc_values = [s.cyclomatic_complexity or 0 for s in methods]
-    avg_cc = sum(cc_values) / len(cc_values) if cc_values else 0.0
-    max_cc = max(cc_values) if cc_values else 0
-    long_funcs = sum(1 for s in methods if (s.end_line or 0) - (s.start_line or 0) > 30)
-
-    # Coverage
-    cov_result = await db.execute(
+    result = await db.execute(
         select(CoverageReport).where(CoverageReport.snapshot_id == snapshot_id)
     )
-    cov = cov_result.scalar_one_or_none()
-
-    return {
-        "avg_cyclomatic_complexity": round(avg_cc, 2),
-        "max_cyclomatic_complexity": max_cc,
-        "long_function_count": long_funcs,
-        "total_methods": len(methods),
-        "error_count": 0,
-        "warning_count": 0,
-        "total_findings": 0,
-        "clone_group_count": 0,
-        "dead_function_count": 0,
-        "undocumented_public_count": 0,
-        "total_public_count": max(len([s for s in symbols if s.kind != "field"]), 1),
-        "naming_violations": 0,
-        "security_findings": 0,
-        "dependency_issues": 0,
-        "has_tests": False,
-        "coverage_percent": cov.overall_percent if cov else 0.0,
-    }
+    coverage = result.scalar_one_or_none()
+    metrics = await snapshot_metrics(db, snapshot_id)
+    metrics["coverage_percent"] = coverage.overall_percent if coverage else 0.0
+    return metrics
 
 
 # ---------------------------------------------------------------------------
@@ -116,6 +89,7 @@ async def get_health_score(
     _snapshot: RepoSnapshot = Depends(verify_snapshot),
 ) -> HealthScoreOut:
     """Get the health score. Computes and persists if not already stored."""
+    require_analysed(_snapshot)
     # Check existing
     if not recompute:
         result = await db.execute(
