@@ -46,9 +46,10 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from httpx import ASGITransport, AsyncClient
 
-from eidos.analysis.graph_builder import CodeGraph
-from eidos.analysis.pipeline import analyze_snapshot_files
-from eidos.core.ingestion import clone_repo, scan_files
+from eidos.core.ingestion import clone_repo
+from eidos.engine.analyze import analyze_snapshot_files
+from eidos.engine.files import scan_files
+from eidos.engine.graph.graph_builder import CodeGraph
 from eidos.main import app
 from eidos.storage.database import get_db
 from eidos.storage.models import (

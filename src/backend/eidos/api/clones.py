@@ -7,13 +7,13 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from eidos.analysis.clone_detection import (
+from eidos.api.dependencies import verify_snapshot
+from eidos.auth.scopes import require_scope
+from eidos.engine.graph.clone_detection import (
     MIN_FUNC_LINES,
     CloneInfo,
     detect_clones,
 )
-from eidos.api.dependencies import verify_snapshot
-from eidos.auth.scopes import require_scope
 from eidos.storage.database import get_db
 from eidos.storage.models import RepoSnapshot, Symbol
 

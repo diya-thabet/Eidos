@@ -13,15 +13,15 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from eidos.analysis.code_health import HealthConfig
-from eidos.analysis.coupling import analyze_coupling
-from eidos.analysis.graph_builder import CodeGraph
-from eidos.analysis.models import (
+from eidos.engine.graph.coupling import analyze_coupling
+from eidos.engine.graph.graph_builder import CodeGraph
+from eidos.engine.graph.models import (
     EdgeInfo,
     EdgeType,
     SymbolInfo,
     SymbolKind,
 )
+from eidos.engine.rules.code_health import HealthConfig
 from eidos.main import app
 from eidos.storage.database import get_db
 from eidos.storage.models import (
@@ -264,7 +264,7 @@ class TestAverages:
 
 class TestCouplingHealthRules:
     def test_mc001_high_instability(self):
-        from eidos.analysis.health_rules.coupling import HighInstabilityRule
+        from eidos.engine.rules.health_rules.coupling import HighInstabilityRule
 
         g = _graph(
             [
@@ -286,7 +286,7 @@ class TestCouplingHealthRules:
         assert len(mc001) >= 1
 
     def test_mc002_low_cohesion(self):
-        from eidos.analysis.health_rules.coupling import LowCohesionModuleRule
+        from eidos.engine.rules.health_rules.coupling import LowCohesionModuleRule
 
         syms = [_sym(f"f{i}", ns="scattered") for i in range(6)]
         ext_syms = [_sym(f"e{i}", ns=f"ext{i}") for i in range(6)]
@@ -297,7 +297,7 @@ class TestCouplingHealthRules:
         assert len(mc002) >= 1
 
     def test_mc003_zone_of_pain(self):
-        from eidos.analysis.health_rules.coupling import ZoneOfPainRule
+        from eidos.engine.rules.health_rules.coupling import ZoneOfPainRule
 
         # Stable + concrete = zone of pain
         syms = [
@@ -316,7 +316,7 @@ class TestCouplingHealthRules:
         assert len(mc003) >= 1
 
     def test_mc005_cycle(self):
-        from eidos.analysis.health_rules.coupling import ModuleCycleRule
+        from eidos.engine.rules.health_rules.coupling import ModuleCycleRule
 
         g = _graph(
             [_sym("a", ns="m1"), _sym("b", ns="m2")],

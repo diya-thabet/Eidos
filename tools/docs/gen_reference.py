@@ -19,9 +19,9 @@ from fastapi.routing import APIRoute  # noqa: E402
 from sqlalchemy import Float  # noqa: E402
 from sqlalchemy.types import TypeDecorator  # noqa: E402
 
-from eidos.analysis.code_health import ALL_RULES  # noqa: E402
 from eidos.auth.access import required_level  # noqa: E402
 from eidos.core.config import Settings  # noqa: E402
+from eidos.engine.rules.code_health import ALL_RULES  # noqa: E402
 from eidos.main import app  # noqa: E402
 from eidos.storage.models import Base  # noqa: E402
 
@@ -146,7 +146,7 @@ def health_rules() -> str:
         for m in rules
     ]
     body = _table(["ID", "Rule", "Category", "Severity", "What it finds"], rows)
-    intro = f"{len(rows)} rules, from `eidos/analysis/health_rules/`."
+    intro = f"{len(rows)} rules, from `eidos/engine/rules/health_rules/`."
     return _page("Health rule catalogue", "domain", intro, body)
 
 

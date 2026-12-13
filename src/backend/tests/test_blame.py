@@ -17,7 +17,7 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from eidos.analysis.blame import (
+from eidos.engine.blame import (
     FileBlame,
     LineBlameLine,
     blame_for_range,
@@ -285,7 +285,7 @@ class TestBlameHealthRules:
         author_count=1,
         namespace="app",
     ):
-        from eidos.analysis.models import SymbolInfo, SymbolKind
+        from eidos.engine.graph.models import SymbolInfo, SymbolKind
 
         s = SymbolInfo(
             name=name,
@@ -304,7 +304,7 @@ class TestBlameHealthRules:
         return s
 
     def _graph(self, symbols):
-        from eidos.analysis.graph_builder import CodeGraph
+        from eidos.engine.graph.graph_builder import CodeGraph
 
         g = CodeGraph()
         for s in symbols:
@@ -313,8 +313,8 @@ class TestBlameHealthRules:
         return g
 
     def test_gb001_hotspot_fires(self):
-        from eidos.analysis.code_health import HealthConfig
-        from eidos.analysis.health_rules.blame import HotspotRule
+        from eidos.engine.rules.code_health import HealthConfig
+        from eidos.engine.rules.health_rules.blame import HotspotRule
 
         g = self._graph([self._sym("func", cc=15, churn=8)])
         findings = HotspotRule().check(g, HealthConfig())
@@ -322,24 +322,24 @@ class TestBlameHealthRules:
         assert findings[0].rule_id == "GB001"
 
     def test_gb001_no_fire_low_churn(self):
-        from eidos.analysis.code_health import HealthConfig
-        from eidos.analysis.health_rules.blame import HotspotRule
+        from eidos.engine.rules.code_health import HealthConfig
+        from eidos.engine.rules.health_rules.blame import HotspotRule
 
         g = self._graph([self._sym("func", cc=15, churn=2)])
         findings = HotspotRule().check(g, HealthConfig())
         assert len(findings) == 0
 
     def test_gb001_no_fire_low_cc(self):
-        from eidos.analysis.code_health import HealthConfig
-        from eidos.analysis.health_rules.blame import HotspotRule
+        from eidos.engine.rules.code_health import HealthConfig
+        from eidos.engine.rules.health_rules.blame import HotspotRule
 
         g = self._graph([self._sym("func", cc=3, churn=20)])
         findings = HotspotRule().check(g, HealthConfig())
         assert len(findings) == 0
 
     def test_gb002_stale_code_fires(self):
-        from eidos.analysis.code_health import HealthConfig
-        from eidos.analysis.health_rules.blame import StaleCodeRule
+        from eidos.engine.rules.code_health import HealthConfig
+        from eidos.engine.rules.health_rules.blame import StaleCodeRule
 
         g = self._graph([self._sym("old", modified="2020-01-01")])
         findings = StaleCodeRule().check(g, HealthConfig())
@@ -349,8 +349,8 @@ class TestBlameHealthRules:
     def test_gb002_no_fire_recent(self):
         from datetime import UTC, datetime, timedelta
 
-        from eidos.analysis.code_health import HealthConfig
-        from eidos.analysis.health_rules.blame import StaleCodeRule
+        from eidos.engine.rules.code_health import HealthConfig
+        from eidos.engine.rules.health_rules.blame import StaleCodeRule
 
         recent = (datetime.now(UTC) - timedelta(days=30)).strftime("%Y-%m-%d")
         g = self._graph([self._sym("new", modified=recent)])
@@ -358,8 +358,8 @@ class TestBlameHealthRules:
         assert len(findings) == 0
 
     def test_gb003_bus_factor_fires(self):
-        from eidos.analysis.code_health import HealthConfig
-        from eidos.analysis.health_rules.blame import BusFactorRule
+        from eidos.engine.rules.code_health import HealthConfig
+        from eidos.engine.rules.health_rules.blame import BusFactorRule
 
         syms = [self._sym(f"f{i}", author="OnlyBob", namespace="core") for i in range(6)]
         # Give them distinct files
@@ -371,8 +371,8 @@ class TestBlameHealthRules:
         assert findings[0].rule_id == "GB003"
 
     def test_gb003_no_fire_multiple_authors(self):
-        from eidos.analysis.code_health import HealthConfig
-        from eidos.analysis.health_rules.blame import BusFactorRule
+        from eidos.engine.rules.code_health import HealthConfig
+        from eidos.engine.rules.health_rules.blame import BusFactorRule
 
         syms = []
         for i in range(6):
@@ -388,8 +388,8 @@ class TestBlameHealthRules:
         assert len(findings) == 0
 
     def test_gb004_recent_churn_fires(self):
-        from eidos.analysis.code_health import HealthConfig
-        from eidos.analysis.health_rules.blame import RecentChurnRule
+        from eidos.engine.rules.code_health import HealthConfig
+        from eidos.engine.rules.health_rules.blame import RecentChurnRule
 
         g = self._graph([self._sym("churny", churn=15)])
         findings = RecentChurnRule().check(g, HealthConfig())
@@ -397,8 +397,8 @@ class TestBlameHealthRules:
         assert findings[0].rule_id == "GB004"
 
     def test_gb004_no_fire_low_churn(self):
-        from eidos.analysis.code_health import HealthConfig
-        from eidos.analysis.health_rules.blame import RecentChurnRule
+        from eidos.engine.rules.code_health import HealthConfig
+        from eidos.engine.rules.health_rules.blame import RecentChurnRule
 
         g = self._graph([self._sym("stable", churn=3)])
         findings = RecentChurnRule().check(g, HealthConfig())

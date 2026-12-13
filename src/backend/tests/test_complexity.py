@@ -24,9 +24,9 @@ import tree_sitter_typescript as tsts
 from httpx import ASGITransport, AsyncClient
 from tree_sitter import Language, Parser
 
-from eidos.analysis.complexity import cognitive_complexity, cyclomatic_complexity
-from eidos.analysis.models import SymbolInfo, SymbolKind
-from eidos.analysis.pipeline import analyze_snapshot_files
+from eidos.engine.analyze import analyze_snapshot_files
+from eidos.engine.graph.models import SymbolInfo, SymbolKind
+from eidos.engine.rules.complexity import cognitive_complexity, cyclomatic_complexity
 from eidos.main import app
 from eidos.storage.database import get_db
 from eidos.storage.models import Repo, RepoSnapshot, SnapshotStatus, Symbol
@@ -651,7 +651,7 @@ class TestComplexityHealthRules:
 
     def _build_graph_with_cc(self, cc: int, cog: int):
         """Build a minimal CodeGraph with one symbol having given complexity."""
-        from eidos.analysis.graph_builder import CodeGraph
+        from eidos.engine.graph.graph_builder import CodeGraph
 
         sym = SymbolInfo(
             name="complex_func",
@@ -668,8 +668,8 @@ class TestComplexityHealthRules:
         return graph
 
     def test_cx004_fires_at_16(self):
-        from eidos.analysis.code_health import HealthConfig
-        from eidos.analysis.health_rules.complexity import HighCyclomaticRule
+        from eidos.engine.rules.code_health import HealthConfig
+        from eidos.engine.rules.health_rules.complexity import HighCyclomaticRule
 
         graph = self._build_graph_with_cc(16, 0)
         findings = HighCyclomaticRule().check(graph, HealthConfig())
@@ -677,16 +677,16 @@ class TestComplexityHealthRules:
         assert findings[0].rule_id == "CX004"
 
     def test_cx004_does_not_fire_at_15(self):
-        from eidos.analysis.code_health import HealthConfig
-        from eidos.analysis.health_rules.complexity import HighCyclomaticRule
+        from eidos.engine.rules.code_health import HealthConfig
+        from eidos.engine.rules.health_rules.complexity import HighCyclomaticRule
 
         graph = self._build_graph_with_cc(15, 0)
         findings = HighCyclomaticRule().check(graph, HealthConfig())
         assert len(findings) == 0
 
     def test_cx005_fires_at_31(self):
-        from eidos.analysis.code_health import HealthConfig
-        from eidos.analysis.health_rules.complexity import VeryHighCyclomaticRule
+        from eidos.engine.rules.code_health import HealthConfig
+        from eidos.engine.rules.health_rules.complexity import VeryHighCyclomaticRule
 
         graph = self._build_graph_with_cc(31, 0)
         findings = VeryHighCyclomaticRule().check(graph, HealthConfig())
@@ -695,16 +695,16 @@ class TestComplexityHealthRules:
         assert findings[0].severity.value == "error"
 
     def test_cx005_does_not_fire_at_30(self):
-        from eidos.analysis.code_health import HealthConfig
-        from eidos.analysis.health_rules.complexity import VeryHighCyclomaticRule
+        from eidos.engine.rules.code_health import HealthConfig
+        from eidos.engine.rules.health_rules.complexity import VeryHighCyclomaticRule
 
         graph = self._build_graph_with_cc(30, 0)
         findings = VeryHighCyclomaticRule().check(graph, HealthConfig())
         assert len(findings) == 0
 
     def test_cx006_fires_at_21(self):
-        from eidos.analysis.code_health import HealthConfig
-        from eidos.analysis.health_rules.complexity import HighCognitiveRule
+        from eidos.engine.rules.code_health import HealthConfig
+        from eidos.engine.rules.health_rules.complexity import HighCognitiveRule
 
         graph = self._build_graph_with_cc(0, 21)
         findings = HighCognitiveRule().check(graph, HealthConfig())
@@ -712,16 +712,16 @@ class TestComplexityHealthRules:
         assert findings[0].rule_id == "CX006"
 
     def test_cx006_does_not_fire_at_20(self):
-        from eidos.analysis.code_health import HealthConfig
-        from eidos.analysis.health_rules.complexity import HighCognitiveRule
+        from eidos.engine.rules.code_health import HealthConfig
+        from eidos.engine.rules.health_rules.complexity import HighCognitiveRule
 
         graph = self._build_graph_with_cc(0, 20)
         findings = HighCognitiveRule().check(graph, HealthConfig())
         assert len(findings) == 0
 
     def test_cx007_fires_at_41(self):
-        from eidos.analysis.code_health import HealthConfig
-        from eidos.analysis.health_rules.complexity import VeryHighCognitiveRule
+        from eidos.engine.rules.code_health import HealthConfig
+        from eidos.engine.rules.health_rules.complexity import VeryHighCognitiveRule
 
         graph = self._build_graph_with_cc(0, 41)
         findings = VeryHighCognitiveRule().check(graph, HealthConfig())
@@ -730,8 +730,8 @@ class TestComplexityHealthRules:
         assert findings[0].severity.value == "error"
 
     def test_cx008_fires_on_dense_code(self):
-        from eidos.analysis.code_health import HealthConfig
-        from eidos.analysis.health_rules.complexity import ComplexityPerLineRule
+        from eidos.engine.rules.code_health import HealthConfig
+        from eidos.engine.rules.health_rules.complexity import ComplexityPerLineRule
 
         sym = SymbolInfo(
             name="dense",
@@ -743,7 +743,7 @@ class TestComplexityHealthRules:
             cyclomatic_complexity=4,  # 4/5 = 0.8 > 0.5
             cognitive_complexity=0,
         )
-        from eidos.analysis.graph_builder import CodeGraph
+        from eidos.engine.graph.graph_builder import CodeGraph
 
         graph = CodeGraph()
         graph.symbols[sym.fq_name] = sym
@@ -752,8 +752,8 @@ class TestComplexityHealthRules:
         assert findings[0].rule_id == "CX008"
 
     def test_cx008_does_not_fire_on_normal_code(self):
-        from eidos.analysis.code_health import HealthConfig
-        from eidos.analysis.health_rules.complexity import ComplexityPerLineRule
+        from eidos.engine.rules.code_health import HealthConfig
+        from eidos.engine.rules.health_rules.complexity import ComplexityPerLineRule
 
         sym = SymbolInfo(
             name="normal",
@@ -765,7 +765,7 @@ class TestComplexityHealthRules:
             cyclomatic_complexity=3,  # 3/20 = 0.15 < 0.5
             cognitive_complexity=0,
         )
-        from eidos.analysis.graph_builder import CodeGraph
+        from eidos.engine.graph.graph_builder import CodeGraph
 
         graph = CodeGraph()
         graph.symbols[sym.fq_name] = sym

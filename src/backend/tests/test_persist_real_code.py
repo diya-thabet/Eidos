@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from sqlalchemy import select
 
-from eidos.analysis.pipeline import analyze_snapshot_files, persist_graph
+from eidos.analysis.persistence import persist_graph
+from eidos.engine.analyze import analyze_snapshot_files
 from eidos.storage.models import Symbol
 from tests.conftest import add_snapshots, drop_tables, test_sessionmaker
 

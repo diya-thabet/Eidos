@@ -12,7 +12,7 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from eidos.analysis.health_score import compute_health_score
+from eidos.engine.rules.health_score import compute_health_score
 from eidos.main import app
 from eidos.storage.database import get_db
 from eidos.storage.models import (

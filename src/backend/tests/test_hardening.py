@@ -10,7 +10,7 @@ production-ready and resilient against malicious or malformed input.
 import pytest
 from pydantic import ValidationError
 
-from eidos.analysis.models import EdgeType, SymbolKind
+from eidos.engine.graph.models import EdgeType, SymbolKind
 
 # ==================================================================
 # 1. Input validation on RepoCreate
@@ -123,7 +123,7 @@ class TestRepoCreateValidation:
 
 class TestPathTraversalProtection:
     def test_normal_scan(self, tmp_path):
-        from eidos.core.ingestion import scan_files
+        from eidos.engine.files import scan_files
 
         (tmp_path / "Main.java").write_text("class Main {}")
         results = scan_files(tmp_path)
@@ -131,7 +131,7 @@ class TestPathTraversalProtection:
         assert results[0]["path"] == "Main.java"
 
     def test_nested_scan(self, tmp_path):
-        from eidos.core.ingestion import scan_files
+        from eidos.engine.files import scan_files
 
         (tmp_path / "src").mkdir()
         (tmp_path / "src" / "App.ts").write_text("class App {}")
@@ -139,7 +139,7 @@ class TestPathTraversalProtection:
         assert any(r["path"] == "src/App.ts" for r in results)
 
     def test_symlink_outside_repo_skipped(self, tmp_path):
-        from eidos.core.ingestion import scan_files
+        from eidos.engine.files import scan_files
 
         repo = tmp_path / "repo"
         repo.mkdir()
@@ -163,7 +163,7 @@ class TestPathTraversalProtection:
         # which resolves inside the repo on some OS)
 
     def test_skip_dirs_honored(self, tmp_path):
-        from eidos.core.ingestion import scan_files
+        from eidos.engine.files import scan_files
 
         (tmp_path / "node_modules").mkdir()
         (tmp_path / "node_modules" / "Bad.ts").write_text("class Bad {}")
@@ -285,7 +285,7 @@ class TestSanitizerHardening:
 
 class TestPythonParserEnhancements:
     def test_property_decorator(self):
-        from eidos.analysis.python_parser import parse_file
+        from eidos.engine.languages.python_parser import parse_file
 
         r = parse_file(
             b"class A:\n    @property\n    def name(self):\n        return self._name\n",
@@ -295,7 +295,7 @@ class TestPythonParserEnhancements:
         assert s.kind == SymbolKind.PROPERTY
 
     def test_staticmethod_decorator(self):
-        from eidos.analysis.python_parser import parse_file
+        from eidos.engine.languages.python_parser import parse_file
 
         r = parse_file(
             b"class A:\n    @staticmethod\n    def create():\n        pass\n",
@@ -305,7 +305,7 @@ class TestPythonParserEnhancements:
         assert "staticmethod" in s.modifiers
 
     def test_classmethod_decorator(self):
-        from eidos.analysis.python_parser import parse_file
+        from eidos.engine.languages.python_parser import parse_file
 
         r = parse_file(
             b"class A:\n    @classmethod\n    def from_dict(cls, d):\n        pass\n",
@@ -315,7 +315,7 @@ class TestPythonParserEnhancements:
         assert "classmethod" in s.modifiers
 
     def test_decorated_class_at_top_level(self):
-        from eidos.analysis.python_parser import parse_file
+        from eidos.engine.languages.python_parser import parse_file
 
         r = parse_file(b"@dataclass\nclass Config:\n    x: int = 0\n", "c.py")
         s = next(s for s in r.symbols if s.name == "Config")
@@ -323,7 +323,7 @@ class TestPythonParserEnhancements:
         assert s.kind == SymbolKind.CLASS
 
     def test_multiple_decorators(self):
-        from eidos.analysis.python_parser import parse_file
+        from eidos.engine.languages.python_parser import parse_file
 
         r = parse_file(
             b"class A:\n    @staticmethod\n    @lru_cache\n    def cached():\n        pass\n",
@@ -333,7 +333,7 @@ class TestPythonParserEnhancements:
         assert s is not None
 
     def test_dunder_methods(self):
-        from eidos.analysis.python_parser import parse_file
+        from eidos.engine.languages.python_parser import parse_file
 
         r = parse_file(
             b"class A:\n"
@@ -347,7 +347,7 @@ class TestPythonParserEnhancements:
         assert {"__init__", "__str__", "__repr__", "__eq__"} <= names
 
     def test_async_method_in_class(self):
-        from eidos.analysis.python_parser import parse_file
+        from eidos.engine.languages.python_parser import parse_file
 
         r = parse_file(
             b"class Svc:\n    async def fetch(self, url: str) -> bytes:\n        pass\n",
@@ -357,7 +357,7 @@ class TestPythonParserEnhancements:
         assert m.return_type == "bytes"
 
     def test_complex_type_annotations(self):
-        from eidos.analysis.python_parser import parse_file
+        from eidos.engine.languages.python_parser import parse_file
 
         r = parse_file(
             b"def run(items: list[dict[str, int]], cb: Callable[..., None]) -> Optional[str]:\n"
@@ -375,7 +375,7 @@ class TestPythonParserEnhancements:
 
 class TestTypeScriptParserEnhancements:
     def test_arrow_function_export(self):
-        from eidos.analysis.typescript_parser import parse_file
+        from eidos.engine.languages.typescript_parser import parse_file
 
         r = parse_file(
             b"export const greet = (name: string): string => { return name; };\n",
@@ -386,7 +386,7 @@ class TestTypeScriptParserEnhancements:
         assert s.kind == SymbolKind.METHOD
 
     def test_arrow_function_calls(self):
-        from eidos.analysis.typescript_parser import parse_file
+        from eidos.engine.languages.typescript_parser import parse_file
 
         r = parse_file(
             b"export const run = (): void => { helper(); };\n",
@@ -396,14 +396,14 @@ class TestTypeScriptParserEnhancements:
         assert any(e.target_fq_name == "helper" for e in calls)
 
     def test_type_alias(self):
-        from eidos.analysis.typescript_parser import parse_file
+        from eidos.engine.languages.typescript_parser import parse_file
 
         r = parse_file(b"export type UserId = string;\n", "types.ts")
         s = next((s for s in r.symbols if s.name == "UserId"), None)
         assert s is not None
 
     def test_abstract_method_in_class(self):
-        from eidos.analysis.typescript_parser import parse_file
+        from eidos.engine.languages.typescript_parser import parse_file
 
         r = parse_file(
             b"export abstract class Base {\n"
@@ -417,7 +417,7 @@ class TestTypeScriptParserEnhancements:
         assert len(methods) >= 1
 
     def test_readonly_field(self):
-        from eidos.analysis.typescript_parser import parse_file
+        from eidos.engine.languages.typescript_parser import parse_file
 
         r = parse_file(
             b"class A { readonly name: string = 'x'; }\n",
@@ -427,7 +427,7 @@ class TestTypeScriptParserEnhancements:
         assert f.kind == SymbolKind.FIELD
 
     def test_optional_parameter(self):
-        from eidos.analysis.typescript_parser import parse_file
+        from eidos.engine.languages.typescript_parser import parse_file
 
         r = parse_file(
             b"class A { go(x?: number) {} }\n",
@@ -437,7 +437,7 @@ class TestTypeScriptParserEnhancements:
         assert len(m.parameters) >= 1
 
     def test_rest_parameter(self):
-        from eidos.analysis.typescript_parser import parse_file
+        from eidos.engine.languages.typescript_parser import parse_file
 
         r = parse_file(
             b"function sum(...nums: number[]): number { return 0; }\n",
@@ -447,7 +447,7 @@ class TestTypeScriptParserEnhancements:
         assert len(s.parameters) >= 1
 
     def test_complex_generic_class(self):
-        from eidos.analysis.typescript_parser import parse_file
+        from eidos.engine.languages.typescript_parser import parse_file
 
         r = parse_file(
             b"export class Repository<T extends Entity> implements IRepo<T> {\n"
@@ -460,7 +460,7 @@ class TestTypeScriptParserEnhancements:
         assert len(s.base_types) >= 1  # IRepo<T>
 
     def test_multiple_arrow_functions(self):
-        from eidos.analysis.typescript_parser import parse_file
+        from eidos.engine.languages.typescript_parser import parse_file
 
         r = parse_file(
             b"export const a = () => {};\nexport const b = (x: number) => x * 2;\n",
@@ -478,7 +478,7 @@ class TestTypeScriptParserEnhancements:
 
 class TestJavaParserEnhancements:
     def test_static_inner_class(self):
-        from eidos.analysis.java_parser import parse_file
+        from eidos.engine.languages.java_parser import parse_file
 
         r = parse_file(
             b"class Outer { static class Inner { void go() {} } }",
@@ -488,7 +488,7 @@ class TestJavaParserEnhancements:
         assert "static" in s.modifiers
 
     def test_enum_with_methods_and_fields(self):
-        from eidos.analysis.java_parser import parse_file
+        from eidos.engine.languages.java_parser import parse_file
 
         r = parse_file(
             b"enum Color {\n"
@@ -502,14 +502,14 @@ class TestJavaParserEnhancements:
         assert next(s for s in r.symbols if s.name == "getVal")
 
     def test_annotation_type(self):
-        from eidos.analysis.java_parser import parse_file
+        from eidos.engine.languages.java_parser import parse_file
 
         r = parse_file(b"public @interface MyAnno {}", "A.java")
         s = next(s for s in r.symbols if s.name == "MyAnno")
         assert s.kind == SymbolKind.INTERFACE
 
     def test_generic_interface(self):
-        from eidos.analysis.java_parser import parse_file
+        from eidos.engine.languages.java_parser import parse_file
 
         r = parse_file(
             b"interface Repo<T> { T find(String id); void save(T item); }",
@@ -519,7 +519,7 @@ class TestJavaParserEnhancements:
         assert len(methods) == 2
 
     def test_abstract_method(self):
-        from eidos.analysis.java_parser import parse_file
+        from eidos.engine.languages.java_parser import parse_file
 
         r = parse_file(
             b"abstract class Base { abstract void run(); void concrete() {} }",
@@ -536,7 +536,7 @@ class TestJavaParserEnhancements:
 
 class TestCrossLanguagePipeline:
     def test_all_four_languages(self, tmp_path):
-        from eidos.analysis.pipeline import analyze_snapshot_files
+        from eidos.engine.analyze import analyze_snapshot_files
 
         (tmp_path / "A.cs").write_text("class CsA { void Run() {} }")
         (tmp_path / "B.java").write_text("class JavaB { void go() {} }")
@@ -558,7 +558,7 @@ class TestCrossLanguagePipeline:
         assert len(graph.symbols) >= 4
 
     def test_empty_files_dont_crash(self, tmp_path):
-        from eidos.analysis.pipeline import analyze_snapshot_files
+        from eidos.engine.analyze import analyze_snapshot_files
 
         for name in ("empty.cs", "empty.java", "empty.py", "empty.ts"):
             (tmp_path / name).write_text("")
@@ -573,7 +573,7 @@ class TestCrossLanguagePipeline:
         assert len(graph.symbols) == 0
 
     def test_syntax_errors_dont_crash(self, tmp_path):
-        from eidos.analysis.pipeline import analyze_snapshot_files
+        from eidos.engine.analyze import analyze_snapshot_files
 
         (tmp_path / "bad.cs").write_text("class { broken }")
         (tmp_path / "bad.java").write_text("class { broken }")
@@ -591,7 +591,7 @@ class TestCrossLanguagePipeline:
         assert isinstance(graph.symbols, dict)
 
     def test_large_file_parsed(self, tmp_path):
-        from eidos.analysis.pipeline import analyze_snapshot_files
+        from eidos.engine.analyze import analyze_snapshot_files
 
         # Generate a Java file with 50 methods
         methods = "\n".join(f"    public void method{i}() {{}}" for i in range(50))
@@ -654,20 +654,20 @@ class TestTokenInjection:
 
 class TestRegistryRobustness:
     def test_all_five_parsers(self):
-        from eidos.analysis.parser_registry import supported_languages
+        from eidos.engine.languages.parser_registry import supported_languages
 
         langs = supported_languages()
         assert {"csharp", "java", "python", "typescript", "tsx"} <= langs
 
     def test_unknown_language_returns_none(self):
-        from eidos.analysis.parser_registry import get_parser
+        from eidos.engine.languages.parser_registry import get_parser
 
         assert get_parser("ruby") is None
         assert get_parser("") is None
         assert get_parser("JAVA") is None  # case-sensitive
 
     def test_each_parser_has_correct_id(self):
-        from eidos.analysis.parser_registry import get_parser
+        from eidos.engine.languages.parser_registry import get_parser
 
         for lang in ("csharp", "java", "python", "typescript", "tsx"):
             p = get_parser(lang)
@@ -675,7 +675,7 @@ class TestRegistryRobustness:
             assert p.language_id == lang
 
     def test_parsers_handle_empty_bytes(self):
-        from eidos.analysis.parser_registry import get_parser
+        from eidos.engine.languages.parser_registry import get_parser
 
         for lang in ("csharp", "java", "python", "typescript", "tsx"):
             p = get_parser(lang)
@@ -684,7 +684,7 @@ class TestRegistryRobustness:
             assert result.symbols == []
 
     def test_parsers_handle_binary_garbage(self):
-        from eidos.analysis.parser_registry import get_parser
+        from eidos.engine.languages.parser_registry import get_parser
 
         garbage = bytes(range(256))
         for lang in ("csharp", "java", "python", "typescript", "tsx"):
@@ -702,30 +702,30 @@ class TestRegistryRobustness:
 
 class TestLanguageDetection:
     def test_csharp_extensions(self):
-        from eidos.core.ingestion import detect_language
+        from eidos.engine.files import detect_language
 
         assert detect_language("Program.cs") == "csharp"
         assert detect_language("script.csx") == "csharp"
 
     def test_java_extension(self):
-        from eidos.core.ingestion import detect_language
+        from eidos.engine.files import detect_language
 
         assert detect_language("Main.java") == "java"
 
     def test_python_extensions(self):
-        from eidos.core.ingestion import detect_language
+        from eidos.engine.files import detect_language
 
         assert detect_language("app.py") == "python"
         assert detect_language("types.pyi") == "python"
 
     def test_typescript_extensions(self):
-        from eidos.core.ingestion import detect_language
+        from eidos.engine.files import detect_language
 
         assert detect_language("service.ts") == "typescript"
         assert detect_language("App.tsx") == "tsx"
 
     def test_config_extensions(self):
-        from eidos.core.ingestion import detect_language
+        from eidos.engine.files import detect_language
 
         assert detect_language("config.json") == "json"
         assert detect_language("schema.xml") == "xml"
@@ -735,14 +735,14 @@ class TestLanguageDetection:
         assert detect_language("query.sql") == "sql"
 
     def test_unknown_extension(self):
-        from eidos.core.ingestion import detect_language
+        from eidos.engine.files import detect_language
 
         assert detect_language("image.png") is None
         assert detect_language("binary.exe") is None
         assert detect_language("Makefile") is None
 
     def test_case_insensitive(self):
-        from eidos.core.ingestion import detect_language
+        from eidos.engine.files import detect_language
 
         assert detect_language("App.CS") == "csharp"
         assert detect_language("Main.JAVA") == "java"

@@ -5,9 +5,9 @@ Covers: ASP.NET controllers, Main methods, Startup classes,
 background workers, and controller action methods.
 """
 
-from eidos.analysis.csharp_parser import parse_file
-from eidos.analysis.entry_points import detect_entry_points
-from eidos.analysis.graph_builder import build_graph
+from eidos.engine.graph.entry_points import detect_entry_points
+from eidos.engine.graph.graph_builder import build_graph
+from eidos.engine.languages.csharp_parser import parse_file
 
 CONTROLLER = b"""\
 using Microsoft.AspNetCore.Mvc;

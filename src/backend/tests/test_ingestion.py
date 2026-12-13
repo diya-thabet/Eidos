@@ -2,7 +2,7 @@ import os
 import tempfile
 from pathlib import Path
 
-from eidos.core.ingestion import detect_language, hash_file, scan_files
+from eidos.engine.files import detect_language, hash_file, scan_files
 
 
 def test_detect_language():

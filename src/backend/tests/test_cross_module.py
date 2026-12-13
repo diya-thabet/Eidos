@@ -7,8 +7,8 @@ reviews, reasoning, and evaluation modules.
 
 import pytest
 
-from eidos.analysis.graph_builder import CodeGraph
-from eidos.analysis.models import EdgeInfo, EdgeType, FileAnalysis, SymbolInfo, SymbolKind
+from eidos.engine.graph.graph_builder import CodeGraph
+from eidos.engine.graph.models import EdgeInfo, EdgeType, FileAnalysis, SymbolInfo, SymbolKind
 from eidos.guardrails.answer_evaluator import (
     check_citation_coverage,
     check_factual_grounding,

@@ -5,9 +5,9 @@ Covers: graph construction, callers/callees lookup, neighborhood expansion,
 module building, fan-in/fan-out, and symbol filtering.
 """
 
-from eidos.analysis.csharp_parser import parse_file
-from eidos.analysis.graph_builder import CodeGraph, build_graph
-from eidos.analysis.models import SymbolKind
+from eidos.engine.graph.graph_builder import CodeGraph, build_graph
+from eidos.engine.graph.models import SymbolKind
+from eidos.engine.languages.csharp_parser import parse_file
 
 # ---------------------------------------------------------------------------
 # Fixtures

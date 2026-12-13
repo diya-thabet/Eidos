@@ -12,7 +12,7 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from eidos.analysis.call_cycles import (
+from eidos.engine.graph.call_cycles import (
     detect_call_cycles,
 )
 from eidos.main import app

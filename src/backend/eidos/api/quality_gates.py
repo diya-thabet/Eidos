@@ -10,12 +10,12 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from eidos.analysis.gate_evaluator import (
+from eidos.auth.scopes import require_scope
+from eidos.engine.rules.gate_evaluator import (
     GATE_CONFIG_SCHEMA,
     evaluate_gate,
     parse_gate_config,
 )
-from eidos.auth.scopes import require_scope
 from eidos.storage.database import get_db
 from eidos.storage.models import (
     CoverageReport,

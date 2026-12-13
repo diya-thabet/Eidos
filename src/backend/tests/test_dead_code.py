@@ -13,17 +13,17 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from eidos.analysis.code_health import HealthConfig  # noqa: F401 - resolve circular
-from eidos.analysis.dead_code import (
+from eidos.engine.graph.dead_code import (
     analyze_dead_code,
 )
-from eidos.analysis.graph_builder import CodeGraph
-from eidos.analysis.models import (
+from eidos.engine.graph.graph_builder import CodeGraph
+from eidos.engine.graph.models import (
     EdgeInfo,
     EdgeType,
     SymbolInfo,
     SymbolKind,
 )
+from eidos.engine.rules.code_health import HealthConfig  # noqa: F401 - resolve circular
 from eidos.main import app
 from eidos.storage.database import get_db
 from eidos.storage.models import (
@@ -262,7 +262,7 @@ class TestDeadCodeHealthRules:
         return rule_cls().check(g, HealthConfig())
 
     def test_dc001_unreachable_function(self):
-        from eidos.analysis.health_rules.dead_code import (
+        from eidos.engine.rules.health_rules.dead_code import (
             UnreachableFunctionRule,
         )
 
@@ -273,7 +273,7 @@ class TestDeadCodeHealthRules:
         assert any(f.rule_id == "DC001" for f in findings)
 
     def test_dc001_no_fire_reachable(self):
-        from eidos.analysis.health_rules.dead_code import (
+        from eidos.engine.rules.health_rules.dead_code import (
             UnreachableFunctionRule,
         )
 
@@ -286,7 +286,7 @@ class TestDeadCodeHealthRules:
         assert len(dc001) == 0
 
     def test_dc002_unreachable_class(self):
-        from eidos.analysis.health_rules.dead_code import (
+        from eidos.engine.rules.health_rules.dead_code import (
             UnreachableClassRule,
         )
 
@@ -300,7 +300,7 @@ class TestDeadCodeHealthRules:
         assert any(f.rule_id == "DC002" for f in findings)
 
     def test_dc003_dead_module(self):
-        from eidos.analysis.health_rules.dead_code import DeadModuleRule
+        from eidos.engine.rules.health_rules.dead_code import DeadModuleRule
 
         findings = self._run_rule(
             DeadModuleRule,
@@ -313,7 +313,7 @@ class TestDeadCodeHealthRules:
         assert any(f.rule_id == "DC003" for f in findings)
 
     def test_dc004_dead_import(self):
-        from eidos.analysis.health_rules.dead_code import DeadImportRule
+        from eidos.engine.rules.health_rules.dead_code import DeadImportRule
 
         findings = self._run_rule(
             DeadImportRule,

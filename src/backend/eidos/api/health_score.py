@@ -10,9 +10,9 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from eidos.analysis.health_score import compute_health_score
 from eidos.api.dependencies import verify_snapshot
 from eidos.auth.scopes import require_scope
+from eidos.engine.rules.health_score import compute_health_score
 from eidos.storage.database import get_db
 from eidos.storage.models import (
     CoverageReport,

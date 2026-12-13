@@ -229,7 +229,7 @@ class HealthCheckRequest(BaseModel):
     summary="List all available code health rules",
 )
 async def list_health_rules() -> Any:
-    from eidos.analysis.code_health import HealthConfig
+    from eidos.engine.rules.code_health import HealthConfig
 
     return HealthConfig.all_rules()
 
@@ -246,9 +246,13 @@ async def run_health_analysis(
     _snap: RepoSnapshot = Depends(verify_snapshot),
 ) -> Any:
 
-    from eidos.analysis.code_health import HealthConfig, run_health_check, run_llm_health_analysis
-    from eidos.analysis.graph_builder import CodeGraph
-    from eidos.analysis.models import EdgeInfo, EdgeType, SymbolInfo, SymbolKind
+    from eidos.engine.graph.graph_builder import CodeGraph
+    from eidos.engine.graph.models import EdgeInfo, EdgeType, SymbolInfo, SymbolKind
+    from eidos.engine.rules.code_health import (
+        HealthConfig,
+        run_health_check,
+        run_llm_health_analysis,
+    )
 
     # Rebuild graph from DB
     graph = CodeGraph()
