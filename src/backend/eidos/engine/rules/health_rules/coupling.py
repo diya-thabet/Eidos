@@ -108,7 +108,7 @@ class ZoneOfPainRule(HealthRule):
     rule_id = "MC003"
     rule_name = "zone_of_pain"
     category = RuleCategory.DESIGN
-    severity = Severity.ERROR
+    severity = Severity.WARNING
     description = "Module in Zone of Pain: highly stable and concrete (hard to change)"
 
     def check(self, graph: CodeGraph, config: HealthConfig) -> list[HealthFinding]:
@@ -178,7 +178,7 @@ class ModuleCycleRule(HealthRule):
     rule_id = "MC005"
     rule_name = "module_dependency_cycle"
     category = RuleCategory.DESIGN
-    severity = Severity.ERROR
+    severity = Severity.WARNING
     description = "Modules form a dependency cycle"
 
     def check(self, graph: CodeGraph, config: HealthConfig) -> list[HealthFinding]:

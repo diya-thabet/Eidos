@@ -98,6 +98,7 @@ The order is in [the backlog](../07-management/backlog.md).
 - Phase 3, first part: analysis moved to `eidos.engine`, `eidos analyze <folder>` added. Fixed: a plain call was
   attributed to a method of the same name.
 - Added `eidos check` (first version). Positioning has its limits and measurements.
+- Design rules now warn; only very high complexity and the security rules are errors. The owner can reverse this.
 - Next: documentation and review into the engine, then `eidos docs` and `review`.
 
 ### 2026-12-12: hygiene, access control, docs

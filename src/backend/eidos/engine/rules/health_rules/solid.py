@@ -29,7 +29,7 @@ class GodClassRule(HealthRule):
     rule_id = "SOLID001"
     rule_name = "god_class"
     category = RuleCategory.SOLID
-    severity = Severity.ERROR
+    severity = Severity.WARNING
     description = "Class has too many methods (violates SRP)"
 
     def check(self, graph: CodeGraph, config: HealthConfig) -> list[HealthFinding]:
