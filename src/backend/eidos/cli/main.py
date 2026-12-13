@@ -7,6 +7,7 @@ import json
 import logging
 import sys
 from collections import Counter
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
@@ -21,16 +22,12 @@ _SHOWN = 20
 def build_report(folder: Path) -> dict[str, Any]:
     """Analyse `folder` and return the result as plain data."""
     graph = analyze_snapshot_files(folder, scan_files(folder))
-    findings = sorted(
-        run_health_check(graph).findings,
-        key=lambda f: (_SEVERITY_ORDER.get(f.severity, 9), f.file_path, f.line, f.rule_id),
-    )
     return {
         "files": len(graph.files),
         "symbols": dict(Counter(symbol.kind.value for symbol in graph.symbols.values())),
         "relationships": len(graph.edges),
         "dependencies": len(graph.dependencies),
-        "findings": [
+        "findings": sort_findings(
             {
                 "rule": finding.rule_id,
                 "name": finding.rule_name,
@@ -40,12 +37,30 @@ def build_report(folder: Path) -> dict[str, Any]:
                 "symbol": finding.symbol_fq_name,
                 "message": finding.message,
             }
-            for finding in findings
-        ],
+            for finding in run_health_check(graph).findings
+        ),
     }
 
 
-def _as_text(report: dict[str, Any]) -> str:
+def sort_findings(findings: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Worst first, and those that point at a line before those about a whole module."""
+    return sorted(
+        findings,
+        key=lambda f: (
+            _SEVERITY_ORDER.get(f["severity"], 9),
+            not f["file"],
+            f["file"],
+            f["line"],
+            f["rule"],
+        ),
+    )
+
+
+def _location(finding: dict[str, Any]) -> str:
+    return f"{finding['file']}:{finding['line']}" if finding["file"] else finding["symbol"]
+
+
+def as_text(report: dict[str, Any]) -> str:
     findings = report["findings"]
     counts = Counter(finding["severity"] for finding in findings)
     summary = ", ".join(
@@ -57,7 +72,7 @@ def _as_text(report: dict[str, Any]) -> str:
         f"{len(findings)} findings" + (f": {summary}" if summary else ""),
     ]
     lines += [
-        f"  {f['severity']:<8} {f['rule']:<6} {f['file']}:{f['line']}  {f['message']}"
+        f"  {f['severity']:<8} {f['rule']:<6} {_location(f)}  {f['message']}"
         for f in findings[:_SHOWN]
     ]
     if len(findings) > _SHOWN:
@@ -88,5 +103,5 @@ def main(argv: list[str] | None = None) -> int:
     except ParsingFailed as error:
         print(f"eidos: {error}", file=sys.stderr)
         return 1
-    print(json.dumps(report, indent=2) if arguments.json else _as_text(report))
+    print(json.dumps(report, indent=2) if arguments.json else as_text(report))
     return 0

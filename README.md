@@ -51,7 +51,16 @@ uvicorn eidos.main:app
 Sign-in is off by default. Keep the server on your own machine until you have
 [turned it on](docs/06-operations/run-locally.md).
 
-### Analyse a repository
+### Without a server
+
+To check a folder, no database is needed:
+
+```bash
+eidos analyze path/to/project          # summary and the worst findings
+eidos analyze path/to/project --json   # everything, for a pipeline
+```
+
+### With the server
 
 The interactive API is at <http://localhost:8000/docs>. From a shell:
 
@@ -71,7 +80,7 @@ curl localhost:8000/repos/<repo>/snapshots/<snapshot>/export/sarif
 
 Planned, not built yet:
 
-- **A command line** that analyses a folder with no server and no database, for any CI pipeline.
+- **More commands**: `eidos docs`, `eidos review` and `eidos check`, for any CI pipeline.
 - **A truth checker**: point it at a README, and every claim about the code is proven with file and line,
   contradicted, or marked as unverifiable.
 - **Architecture rules** that fail the build on a forbidden dependency.

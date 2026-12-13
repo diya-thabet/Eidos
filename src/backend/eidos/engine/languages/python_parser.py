@@ -253,7 +253,7 @@ def _extract_calls(
 ) -> None:
     for child in _walk(node):
         if child.type == "call":
-            target = _extract_call_target(child, source)
+            target, receiver = _extract_call_target(child, source)
             if target:
                 analysis.edges.append(
                     EdgeInfo(
@@ -262,6 +262,7 @@ def _extract_calls(
                         edge_type=EdgeType.CALLS,
                         file_path=file_path,
                         line=child.start_point[0] + 1,
+                        receiver=receiver,
                     )
                 )
 
@@ -365,17 +366,19 @@ def _extract_docstring(node: Node, source: bytes) -> str:
     return ""
 
 
-def _extract_call_target(node: Node, source: bytes) -> str:
+def _extract_call_target(node: Node, source: bytes) -> tuple[str, str]:
+    """The name called, and what it was called on ("" for a plain call)."""
     func = node.child_by_field_name("function")
     if func is None:
-        return ""
+        return "", ""
     if func.type == "identifier":
-        return _node_text(func, source)
+        return _node_text(func, source), ""
     if func.type == "attribute":
         attr = func.child_by_field_name("attribute")
-        if attr:
-            return _node_text(attr, source)
-    return ""
+        owner = func.child_by_field_name("object")
+        if attr and owner:
+            return _node_text(attr, source), _node_text(owner, source)
+    return "", ""
 
 
 # ------------------------------------------------------------------

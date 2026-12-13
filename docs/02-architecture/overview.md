@@ -15,7 +15,9 @@ last_updated: 2026-12-12
 |---|---|---|
 | API | `src/backend/eidos/api` | HTTP routes; many also query the database themselves |
 | Sign-in and access | `src/backend/eidos/auth` | OAuth, passwords, tokens, API keys, repository access |
-| Analysis | `src/backend/eidos/analysis` | parsers, symbol graph, health rules, metrics |
+| Engine | `src/backend/eidos/engine` | parsers, symbol graph, health rules, metrics; no database or web imports |
+| Command line | `src/backend/eidos/cli` | `eidos analyze <folder>` |
+| Analysis | `src/backend/eidos/analysis` | storing results, following findings between snapshots |
 | Indexing and reasoning | `src/backend/eidos/indexing`, `src/backend/eidos/reasoning` | summaries, embeddings, questions |
 | Documentation and review | `src/backend/eidos/docgen`, `src/backend/eidos/reviews` | generated docs, pull request review |
 | Guardrails | `src/backend/eidos/guardrails` | checks on generated output |
@@ -26,8 +28,8 @@ last_updated: 2026-12-12
 
 ## Known weaknesses
 
-- `eidos.core` imports `eidos.api`, `eidos.auth`, `eidos.analysis` and `eidos.indexing`: the base layer depends on the top.
-- `eidos.analysis` reads database models, so analysis cannot be tested or reused without storage.
+- `eidos.core` imports `eidos.api`, `eidos.auth`, `eidos.engine` and `eidos.indexing`: the base layer depends on the top.
+- Documentation and review still read database models, so only analysis runs without a server.
 - Routes hold queries and business rules; there is no application layer.
 - One `models.py` holds every table.
 - Background work shares the API process: a restart loses running ingestions.

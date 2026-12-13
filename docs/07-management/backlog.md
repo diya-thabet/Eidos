@@ -15,11 +15,12 @@ In order. One pull request each. The wider plan: [redesign plan](../04-phases/re
 
 Phases are in the [redesign plan](../04-phases/redesign-plan.md). Next in line:
 
-- **Wrong call target.** A plain call such as `escape(s)` is attributed to a method with the same name
-  (`Markup.escape` in markupsafe), so the module function shows no callers. Seen on 2026-12-13.
+- **Noisy findings.** `eidos analyze` on Eidos reports 33 errors, many "Zone of Pain" on plain data models, which
+  have no line to point at. Severity and rule need review before findings can fail a build.
+- **A real cycle.** `engine.rules.code_health` and the rule modules import each other.
 - **Weak answers.** "Who calls escape?" is classified as a general question and answered with a generic summary.
 
-1. Engine package and command line, with an import test guarding the boundary.
+1. Documentation and review into the engine, with `eidos docs`, `review` and `check`.
 2. Speed on large repositories: health scoring and snapshot import.
 3. CodeScene pull request gate, then the remaining hotspots.
 

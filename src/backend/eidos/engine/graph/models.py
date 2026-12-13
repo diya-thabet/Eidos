@@ -73,6 +73,8 @@ class EdgeInfo:
     edge_type: EdgeType
     file_path: str = ""
     line: int = 0
+    # what a call was made on: "self", "store", "" for a plain call, None if the parser does not say
+    receiver: str | None = None
 
 
 @dataclass

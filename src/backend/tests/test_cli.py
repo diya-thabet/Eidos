@@ -14,6 +14,8 @@ from pathlib import Path
 
 import pytest
 
+from eidos.cli.main import as_text, sort_findings
+
 BACKEND = Path(__file__).resolve().parents[1]
 
 LONG_FUNCTION = "def long_one():\n" + "".join(f"    x{i} = {i}\n" for i in range(60))
@@ -73,3 +75,22 @@ def test_a_folder_that_does_not_exist_is_refused(tmp_path):
     assert result.returncode == 2
     assert "not a folder" in result.stderr
     assert result.stdout == ""
+
+
+def test_a_finding_about_a_whole_module_names_it_and_comes_after_located_ones():
+    findings = [
+        {"severity": "error", "rule": "MC003", "file": "", "line": 0, "symbol": "api.deps"},
+        {"severity": "error", "rule": "SEC001", "file": "a.py", "line": 3, "symbol": "a.f"},
+    ]
+    report = {
+        "files": 1,
+        "symbols": {"method": 1},
+        "relationships": 0,
+        "dependencies": 0,
+        "findings": sort_findings([{**finding, "message": "m"} for finding in findings]),
+    }
+
+    lines = as_text(report).splitlines()
+
+    assert "a.py:3" in lines[-2]
+    assert "api.deps" in lines[-1] and ":0" not in lines[-1]

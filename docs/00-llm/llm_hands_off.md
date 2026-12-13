@@ -92,7 +92,9 @@ The order is in [the backlog](../07-management/backlog.md).
 - Then: phase 2, PostgreSQL only: new migration baseline, tests on PostgreSQL, SQLite and demo modes removed.
   Found and fixed: children could be saved before parents; API keys and teams failed with sign-in off.
 - Not checked: no container image has been built since the move.
-- Next: phase 3, the engine package and command line.
+- Phase 3, first part: analysis moved to `eidos.engine`, `eidos analyze <folder>` added. Fixed: a plain call was
+  attributed to a method of the same name.
+- Next: phase 3, the rest: documentation and review into the engine, then `eidos docs`, `review`, `check`.
 
 ### 2026-12-12: hygiene, access control, docs
 

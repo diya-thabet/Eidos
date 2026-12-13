@@ -21,6 +21,10 @@ from eidos.engine.graph.models import (
 
 logger = logging.getLogger(__name__)
 
+_TYPE_KINDS = frozenset(
+    {SymbolKind.CLASS, SymbolKind.INTERFACE, SymbolKind.STRUCT, SymbolKind.ENUM, SymbolKind.RECORD}
+)
+
 
 @dataclass
 class CodeGraph:
@@ -69,7 +73,8 @@ class CodeGraph:
         """Resolve short call targets to full fq_names when possible.
 
         E.g., 'GameEngine.start' -> 'com.galactic.core.GameEngine.start'
-        by matching against the known symbol table suffix.
+        by matching against the known symbol table suffix. A name without a
+        receiver is resolved by where the call is made from.
         """
         # Build suffix lookup: 'ClassName.method' -> 'full.fq.ClassName.method'
         suffix_map: dict[str, str] = {}
@@ -80,12 +85,47 @@ class CodeGraph:
                 suffix_map[short] = fq
             suffix_map[parts[-1]] = fq  # just method name (last resort)
 
+        free_functions = self._free_symbols_by_name()
         for edge in self.edges:
-            if edge.target_fq_name not in self.symbols:
-                # Try matching as ClassName.method
-                resolved = suffix_map.get(edge.target_fq_name)
-                if resolved:
-                    edge.target_fq_name = resolved
+            if edge.target_fq_name in self.symbols:
+                continue
+            name = edge.target_fq_name
+            if edge.edge_type == EdgeType.CALLS and edge.receiver == "":
+                # a plain call cannot mean a method: unresolved is better than wrong
+                resolved = self._pick_free(free_functions.get(name, []), edge.file_path)
+            elif edge.edge_type == EdgeType.CALLS and edge.receiver in (None, "self", "cls"):
+                resolved = self._own_member(edge.source_fq_name, name) or suffix_map.get(name)
+            else:
+                resolved = suffix_map.get(name)
+            if resolved:
+                edge.target_fq_name = resolved
+
+    def _is_member(self, symbol: SymbolInfo) -> bool:
+        parent = self.symbols.get(symbol.parent_fq_name or "")
+        return parent is not None and parent.kind in _TYPE_KINDS
+
+    def _free_symbols_by_name(self) -> dict[str, list[SymbolInfo]]:
+        """Functions and types that can be called by their name alone."""
+        by_name: dict[str, list[SymbolInfo]] = defaultdict(list)
+        for symbol in self.symbols.values():
+            if not self._is_member(symbol):
+                by_name[symbol.name].append(symbol)
+        return by_name
+
+    @staticmethod
+    def _pick_free(candidates: list[SymbolInfo], file_path: str) -> str | None:
+        """The one in the calling file, else the only one there is."""
+        local = [symbol for symbol in candidates if symbol.file_path == file_path]
+        chosen = local or candidates
+        return chosen[0].fq_name if len(chosen) == 1 else None
+
+    def _own_member(self, caller_fq: str, name: str) -> str | None:
+        """The member called `name` of the type the caller belongs to."""
+        caller = self.symbols.get(caller_fq)
+        if caller is None or not caller.parent_fq_name:
+            return None
+        candidate = f"{caller.parent_fq_name}.{name}"
+        return candidate if candidate in self.symbols else None
 
     def _resolve_key(self, name: str, lookup: dict[str, list[str]]) -> str:
         """Resolve a name to its full key in a dict, supporting suffix match."""

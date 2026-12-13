@@ -59,12 +59,12 @@ folders when there is none.
 ## Adding a language
 
 1. Add the grammar to `src/backend/pyproject.toml`.
-2. Write `eidos/analysis/<language>_parser.py`.
+2. Write `eidos/engine/languages/<language>_parser.py`.
 3. Register it in `parser_registry.py`.
-4. Map the extensions in `eidos/core/ingestion.py`.
+4. Map the extensions in `eidos/engine/files.py`.
 5. Add `tests/test_<language>_parser.py`.
 
 ## Adding a health rule
 
-Write a `HealthRule` subclass in `eidos/analysis/health_rules/`, add it to the rule list in `code_health.py`,
+Write a `HealthRule` subclass in `eidos/engine/rules/health_rules/`, add it to the rule list in `code_health.py`,
 test it, then run `python tools/docs/gen_reference.py`.
