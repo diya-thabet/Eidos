@@ -7,14 +7,14 @@ Tests 4 new doc types: API Reference, Onboarding, Changelog, Dependency Map.
 
 from __future__ import annotations
 
-from eidos.docgen.generator import (
+from eidos.engine.docs.generator import (
     generate_api_reference,
     generate_changelog,
     generate_dependency_map,
     generate_onboarding,
 )
-from eidos.docgen.models import DocType
-from eidos.docgen.renderer import render_markdown
+from eidos.engine.docs.models import DocType
+from eidos.engine.docs.renderer import render_markdown
 
 # ---------------------------------------------------------------------------
 # Test data fixtures

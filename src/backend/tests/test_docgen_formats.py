@@ -8,18 +8,18 @@ GitHub Wiki exporter, and the export API endpoint.
 
 from __future__ import annotations
 
-from eidos.docgen.formats.confluence import render_confluence
-from eidos.docgen.formats.docusaurus import (
+from eidos.engine.docs.formats.confluence import render_confluence
+from eidos.engine.docs.formats.docusaurus import (
     build_docusaurus_structure,
     generate_sidebars,
     render_docusaurus,
 )
-from eidos.docgen.formats.github_wiki import (
+from eidos.engine.docs.formats.github_wiki import (
     build_wiki_structure,
     render_github_wiki,
 )
-from eidos.docgen.formats.html_renderer import render_html
-from eidos.docgen.models import DocSection, DocType, GeneratedDocument
+from eidos.engine.docs.formats.html_renderer import render_html
+from eidos.engine.docs.models import DocSection, DocType, GeneratedDocument
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -236,15 +236,15 @@ class TestGitHubWiki:
 
 class TestFormatSelection:
     def test_all_formats_importable(self):
-        from eidos.docgen.formats.confluence import render_confluence
-        from eidos.docgen.formats.docusaurus import render_docusaurus
-        from eidos.docgen.formats.github_wiki import render_github_wiki
-        from eidos.docgen.formats.html_renderer import render_html
+        from eidos.engine.docs.formats.confluence import render_confluence
+        from eidos.engine.docs.formats.docusaurus import render_docusaurus
+        from eidos.engine.docs.formats.github_wiki import render_github_wiki
+        from eidos.engine.docs.formats.html_renderer import render_html
 
         assert all([render_html, render_docusaurus, render_confluence, render_github_wiki])
 
     def test_markdown_still_works(self):
-        from eidos.docgen.renderer import render_markdown
+        from eidos.engine.docs.renderer import render_markdown
 
         doc = _make_doc()
         md = render_markdown(doc)

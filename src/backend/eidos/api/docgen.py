@@ -17,8 +17,8 @@ from eidos.api.dependencies import verify_snapshot
 from eidos.api.llm_providers import get_llm_config_from_provider
 from eidos.auth.scopes import require_scope
 from eidos.core.config import settings
-from eidos.docgen.models import DocType
 from eidos.docgen.orchestrator import generate_all_docs, generate_single_doc
+from eidos.engine.docs.models import DocType
 from eidos.reasoning.llm_client import LLMConfig, create_llm_client
 from eidos.storage.database import get_db
 from eidos.storage.models import GeneratedDoc, RepoSnapshot
@@ -160,7 +160,7 @@ async def export_docs(
         return {"format": format, "files": {}, "total": 0}
 
     # Convert DB docs to GeneratedDocument objects for rendering
-    from eidos.docgen.models import DocSection, DocType, GeneratedDocument
+    from eidos.engine.docs.models import DocSection, DocType, GeneratedDocument
 
     documents: list[GeneratedDocument] = []
     for d in db_docs:
@@ -187,26 +187,26 @@ async def export_docs(
             files[fname] = d.markdown or ""
 
     elif format == "html":
-        from eidos.docgen.formats.html_renderer import render_html
+        from eidos.engine.docs.formats.html_renderer import render_html
 
         for doc in documents:
             fname = _export_filename(doc.doc_type, doc.scope_id, ".html")
             files[fname] = render_html(doc)
 
     elif format == "docusaurus":
-        from eidos.docgen.formats.docusaurus import build_docusaurus_structure
+        from eidos.engine.docs.formats.docusaurus import build_docusaurus_structure
 
         files = build_docusaurus_structure(documents)
 
     elif format == "confluence":
-        from eidos.docgen.formats.confluence import render_confluence
+        from eidos.engine.docs.formats.confluence import render_confluence
 
         for doc in documents:
             fname = _export_filename(doc.doc_type, doc.scope_id, ".xhtml")
             files[fname] = render_confluence(doc)
 
     elif format == "github_wiki":
-        from eidos.docgen.formats.github_wiki import build_wiki_structure
+        from eidos.engine.docs.formats.github_wiki import build_wiki_structure
 
         files = build_wiki_structure(documents)
 
@@ -271,8 +271,8 @@ async def generate_changelog_endpoint(
     """Generate a changelog comparing current snapshot with a previous one."""
     import json
 
-    from eidos.docgen.generator import generate_changelog
-    from eidos.docgen.renderer import render_markdown
+    from eidos.engine.docs.generator import generate_changelog
+    from eidos.engine.docs.renderer import render_markdown
     from eidos.storage.models import Edge, GeneratedDoc, Symbol
 
     # Fetch current snapshot data

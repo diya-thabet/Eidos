@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import html
 
-from eidos.docgen.models import Citation, DocSection, GeneratedDocument
+from eidos.engine.docs.models import Citation, DocSection, GeneratedDocument
 
 _CSS = """
 <style>

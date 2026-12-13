@@ -1,6 +1,6 @@
 """
-The commands: `analyze` (what is in the code), `check` (is the documentation true) and
-`review` (what a change puts at risk).
+The commands: `analyze` (what is in the code), `docs` (write its documentation), `check` (is the
+documentation true) and `review` (what a change puts at risk).
 """
 
 from __future__ import annotations
@@ -15,6 +15,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
+from eidos.cli.docs import WouldOverwrite, add_docs_command
 from eidos.cli.review import GitFailed, add_review_command
 from eidos.engine.analyze import ParsingFailed, analyze_snapshot_files
 from eidos.engine.check import CheckResult, check_documents, find_documents
@@ -137,6 +138,7 @@ def _parser() -> argparse.ArgumentParser:
     check.add_argument("--json", action="store_true", help="print every claim as JSON")
     check.set_defaults(run=_check)
     add_review_command(commands)
+    add_docs_command(commands)
     return parser
 
 
@@ -158,7 +160,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.error(f"not a document inside the folder: {outside[0]}")
     try:
         return int(arguments.run(arguments))
-    except GitFailed as error:
+    except (GitFailed, WouldOverwrite) as error:
         parser.error(str(error))
     except ParsingFailed as error:
         print(f"eidos: {error}", file=sys.stderr)

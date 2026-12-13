@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import html
 
-from eidos.docgen.models import DocSection, GeneratedDocument
+from eidos.engine.docs.models import DocSection, GeneratedDocument
 
 
 def render_confluence(doc: GeneratedDocument) -> str:

@@ -7,7 +7,7 @@ Templates are pure data; generation logic lives in ``generator.py``.
 
 from __future__ import annotations
 
-from eidos.docgen.models import DocType
+from eidos.engine.docs.models import DocType
 
 # Section key constants used by generator to fill in content
 SEC_OVERVIEW = "overview"

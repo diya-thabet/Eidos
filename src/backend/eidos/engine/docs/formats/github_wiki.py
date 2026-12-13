@@ -7,8 +7,8 @@ with a _Sidebar.md for navigation.
 
 from __future__ import annotations
 
-from eidos.docgen.models import DocType, GeneratedDocument
-from eidos.docgen.renderer import render_markdown
+from eidos.engine.docs.models import DocType, GeneratedDocument
+from eidos.engine.docs.renderer import render_markdown
 
 
 def render_github_wiki(doc: GeneratedDocument) -> str:

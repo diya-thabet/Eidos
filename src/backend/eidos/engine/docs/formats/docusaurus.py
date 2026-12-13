@@ -10,8 +10,8 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from eidos.docgen.models import DocType, GeneratedDocument
-from eidos.docgen.renderer import render_markdown
+from eidos.engine.docs.models import DocType, GeneratedDocument
+from eidos.engine.docs.renderer import render_markdown
 
 # Map doc types to Docusaurus categories and positions
 _DOC_TYPE_CONFIG: dict[str, dict[str, Any]] = {
