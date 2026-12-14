@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from eidos.analysis.loading import load_graph
 from eidos.analysis.metrics import coverage_percent
-from eidos.api.dependencies import verify_snapshot
+from eidos.api.dependencies import require_analysed, verify_snapshot
 from eidos.auth.scopes import require_scope
 from eidos.storage.database import get_db
 from eidos.storage.models import Edge, RepoSnapshot, Symbol
@@ -254,6 +254,7 @@ async def run_health_analysis(
         run_llm_health_analysis,
     )
 
+    require_analysed(_snap)
     graph = await load_graph(db, snapshot_id)
 
     # Build config from request

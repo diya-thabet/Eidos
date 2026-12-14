@@ -61,9 +61,10 @@ async def test_an_unfinished_analysis_has_no_score(status):
         await db.commit()
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        response = await client.get("/repos/test-repo/snapshots/s1/health-score")
+        overview = await client.get("/repos/test-repo/snapshots/s1/health-score")
+        report = await client.post("/repos/test-repo/snapshots/s1/health", json={})
 
-    assert response.status_code == 409
+    assert (overview.status_code, report.status_code) == (409, 409)
     async with async_session() as db:
         assert (await db.execute(select(HealthScoreHistory))).first() is None
     await drop_tables()
