@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import enum
 import logging
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from eidos.engine.graph.graph_builder import CodeGraph
@@ -345,8 +345,28 @@ ALL_RULES: list[HealthRule] = [
 # ------------------------------------------------------------------
 
 
-def run_health_check(graph: CodeGraph, config: HealthConfig | None = None) -> HealthReport:
-    """Run all enabled rules against the code graph."""
+def _overall_score(
+    graph: CodeGraph,
+    config: HealthConfig,
+    findings: list[HealthFinding],
+    coverage_percent: float,
+) -> float:
+    # imported here: the scoring reads rules that are built on this module
+    from eidos.engine.rules.scoring import score_graph
+
+    if replace(config, use_llm=False) != HealthConfig():
+        findings = run_health_check(graph).findings
+    return score_graph(graph, findings, coverage_percent).overall
+
+
+def run_health_check(
+    graph: CodeGraph, config: HealthConfig | None = None, coverage_percent: float = 0.0
+) -> HealthReport:
+    """Run all enabled rules against the code graph.
+
+    The overall score is the graph's, whatever the config filters: it is judged on every rule
+    with its default threshold, so that a snapshot has one score.
+    """
     if config is None:
         config = HealthConfig()
 
@@ -389,12 +409,7 @@ def run_health_check(graph: CodeGraph, config: HealthConfig | None = None) -> He
         ratio = count / symbols
         report.category_scores[cat] = max(0.0, round(100.0 * (1 - ratio), 1))
 
-    # Overall score
-    total_syms = max(report.total_symbols, 1)
-    # Weight: critical=10, error=5, warning=2, info=1
-    weights = {"critical": 10, "error": 5, "warning": 2, "info": 1}
-    penalty = sum(weights.get(f.severity, 1) for f in report.findings)
-    report.overall_score = max(0.0, 100.0 - (penalty / total_syms) * 10)
+    report.overall_score = _overall_score(graph, config, report.findings, coverage_percent)
 
     report.findings.sort(
         key=lambda f: (

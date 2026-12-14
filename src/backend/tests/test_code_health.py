@@ -856,7 +856,8 @@ class TestEdgeCases:
         g.finalize()
         report = run_health_check(g)
         assert report.findings == []
-        assert report.overall_score == 100.0
+        # nothing to fault, and no tests
+        assert report.overall_score == 95.0
 
     def test_single_symbol(self):
         g = _graph(_sym("Main", SymbolKind.CLASS, "ns.Main"))

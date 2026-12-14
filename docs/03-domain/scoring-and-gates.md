@@ -4,16 +4,19 @@ area: domain
 tags: [domain]
 source: "archive, checked against the code on 2026-12-12"
 status: live
-last_updated: 2026-12-13
+last_updated: 2026-12-14
 ---
 
 # Scoring and gates
 
-There are two different health scores.
+A snapshot has one health score. `POST .../health` reports it beside the findings, and `GET .../health-score`
+breaks it down by category.
 
-## Rule report score (`POST .../health`)
+## The findings report (`POST .../health`)
 
-`100 - (penalty / symbols) x 10`, not below 0. Penalty: critical 10, error 5, warning 2, info 1.
+The findings of every rule, and `category_scores`: for each rule category, the share of symbols without a finding.
+The request can filter the findings and change thresholds. That changes what is listed, never the score, which is
+always judged on every rule with its default threshold, plus the uploaded test coverage.
 
 Default thresholds, all changeable per request:
 
@@ -29,7 +32,7 @@ Default thresholds, all changeable per request:
 
 The request can also pick `categories`, list `disabled_rules` and set `use_llm`.
 
-## Snapshot health score (`GET .../health-score`)
+## The score
 
 A weighted sum of nine categories, each from 0 to 100.
 

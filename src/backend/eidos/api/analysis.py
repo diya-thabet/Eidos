@@ -15,6 +15,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from eidos.analysis.loading import load_graph
+from eidos.analysis.metrics import coverage_percent
 from eidos.api.dependencies import verify_snapshot
 from eidos.auth.scopes import require_scope
 from eidos.storage.database import get_db
@@ -273,7 +274,7 @@ async def run_health_analysis(
     else:
         config = HealthConfig()
 
-    report = run_health_check(graph, config)
+    report = run_health_check(graph, config, await coverage_percent(db, snapshot_id))
 
     # Optional LLM enrichment
     if config.use_llm:

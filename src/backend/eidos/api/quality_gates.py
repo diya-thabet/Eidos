@@ -20,7 +20,6 @@ from eidos.engine.rules.gate_evaluator import (
 )
 from eidos.storage.database import get_db
 from eidos.storage.models import (
-    CoverageReport,
     QualityGate,
     QualityGateResult,
     Repo,
@@ -107,15 +106,7 @@ async def _get_snapshot_metrics(
     snapshot_id: str,
 ) -> dict[str, Any]:
     """Gather metrics from the snapshot for gate evaluation."""
-    metrics = await snapshot_metrics(db, snapshot_id)
-
-    # Coverage
-    cov_result = await db.execute(
-        select(CoverageReport).where(CoverageReport.snapshot_id == snapshot_id)
-    )
-    cov = cov_result.scalar_one_or_none()
-    metrics["coverage_percent"] = cov.overall_percent if cov else 0.0
-    return metrics
+    return await snapshot_metrics(db, snapshot_id)
 
 
 # ---------------------------------------------------------------------------
