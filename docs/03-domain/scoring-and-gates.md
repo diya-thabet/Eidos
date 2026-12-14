@@ -36,18 +36,21 @@ A weighted sum of nine categories, each from 0 to 100.
 | Category | Weight | Score |
 |---|---|---|
 | complexity | 20 | 100 - min(3 x average cyclomatic, 30) - min(maximum / 2, 20) - min(% long functions, 50) |
-| design | 20 | 100 - 5 per error finding |
+| design | 20 | 100 - 5 per error finding in every 100 functions |
 | security | 15 | 100 - 15 per security finding |
-| duplication | 10 | 100 - 10 per clone group |
-| dead code | 10 | 100 - 5 per unreachable function |
-| dependencies | 10 | 100 - 8 per dependency issue |
+| duplication | 10 | 100 - 10 per clone group in every 100 functions |
+| dead code | 10 | 100 - 5 per unreachable function in every 100 |
+| dependencies | 10 | 100 - 8 per dependency issue in every 10 dependencies |
 | documentation | 5 | percentage of public symbols documented |
-| naming | 5 | 100 - 3 per violation |
+| naming | 5 | 100 - 3 per violation in every 100 functions |
 | testing | 5 | 50 if tests exist, plus coverage / 2 |
 
 Findings, dead functions, clone groups and the other counts come from running the rules on the stored snapshot
-with the default thresholds. The same numbers feed quality gates. The counts are not scaled by the size of the
-project, so a large project loses a category with a handful of findings.
+with the default thresholds. The same numbers feed quality gates, which compare the plain counts.
+
+The score weighs counts against the size of the project, so that a large project is not worse than a small one for
+having more of the same. Below 100 functions, or 10 dependencies, the counts are taken as they are. Security is never
+weighed: one leaked password matters in a project of any size.
 
 Grades: A from 90, B from 80, C from 70, D from 60, otherwise F. The same letters grade uploaded coverage.
 
