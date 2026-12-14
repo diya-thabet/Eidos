@@ -49,6 +49,7 @@ async def snapshot_metrics(db: AsyncSession, snapshot_id: str) -> dict[str, Any]
         "error_count": by_severity["critical"] + by_severity["error"],
         "warning_count": by_severity["warning"],
         "findings_by_rule": dict(by_rule),
+        "total_dependencies": len(graph.dependencies),
         "clone_group_count": len(clones.exact_clone_groups) + len(clones.near_clone_pairs),
         "dead_function_count": by_rule["DC001"],
         "undocumented_public_count": by_rule["DOC001"],

@@ -22,6 +22,18 @@ _WEIGHTS: dict[str, int] = {
     "testing": 5,
 }
 
+# Counts are weighed against the size of the project: per 100 functions, or per 10 dependencies.
+# A project smaller than that is judged on the counts themselves, so one finding in two
+# functions does not cost fifty times one finding in a hundred.
+_FUNCTIONS_PER_UNIT = 100
+_DEPENDENCIES_PER_UNIT = 10
+
+
+def _score(count: int, points: int, size: int = 0, unit: int = 1) -> float:
+    """100 less `points` for each finding in a `unit` of the project."""
+    units = max(size / unit, 1.0)
+    return max(100 - points * count / units, 0)
+
 
 @dataclass
 class CategoryScore:
@@ -60,6 +72,7 @@ def compute_health_score(metrics: dict[str, Any]) -> HealthScore:
             - naming_violations
             - security_findings
             - dependency_issues
+            - total_dependencies
             - has_tests (bool)
             - total_findings
     """
@@ -88,7 +101,7 @@ def compute_health_score(metrics: dict[str, Any]) -> HealthScore:
 
     # 2. Design (20%) - based on error-level findings
     errors = metrics.get("error_count", 0)
-    design_score = max(100 - errors * 5, 0)
+    design_score = _score(errors, 5, total_methods, _FUNCTIONS_PER_UNIT)
     categories.append(
         CategoryScore(
             category="design",
@@ -101,7 +114,7 @@ def compute_health_score(metrics: dict[str, Any]) -> HealthScore:
 
     # 3. Duplication (10%)
     clones = metrics.get("clone_group_count", 0)
-    dup_score = max(100 - clones * 10, 0)
+    dup_score = _score(clones, 10, total_methods, _FUNCTIONS_PER_UNIT)
     categories.append(
         CategoryScore(
             category="duplication",
@@ -114,7 +127,7 @@ def compute_health_score(metrics: dict[str, Any]) -> HealthScore:
 
     # 4. Dead code (10%)
     dead = metrics.get("dead_function_count", 0)
-    dead_score = max(100 - dead * 5, 0)
+    dead_score = _score(dead, 5, total_methods, _FUNCTIONS_PER_UNIT)
     categories.append(
         CategoryScore(
             category="dead_code",
@@ -141,7 +154,7 @@ def compute_health_score(metrics: dict[str, Any]) -> HealthScore:
 
     # 6. Naming (5%)
     naming = metrics.get("naming_violations", 0)
-    naming_score = max(100 - naming * 3, 0)
+    naming_score = _score(naming, 3, total_methods, _FUNCTIONS_PER_UNIT)
     categories.append(
         CategoryScore(
             category="naming",
@@ -154,7 +167,8 @@ def compute_health_score(metrics: dict[str, Any]) -> HealthScore:
 
     # 7. Security (15%)
     sec = metrics.get("security_findings", 0)
-    sec_score = max(100 - sec * 15, 0)
+    # not weighed by size: one leaked password matters in any project
+    sec_score = _score(sec, 15)
     categories.append(
         CategoryScore(
             category="security",
@@ -167,7 +181,8 @@ def compute_health_score(metrics: dict[str, Any]) -> HealthScore:
 
     # 8. Dependencies (10%)
     dep_issues = metrics.get("dependency_issues", 0)
-    dep_score = max(100 - dep_issues * 8, 0)
+    declared = metrics.get("total_dependencies", 0)
+    dep_score = _score(dep_issues, 8, declared, _DEPENDENCIES_PER_UNIT)
     categories.append(
         CategoryScore(
             category="dependencies",

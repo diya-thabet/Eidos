@@ -46,6 +46,7 @@ async def test_errors_are_counted(metrics):
 
 
 async def test_dependency_findings_survive_the_database(metrics):
+    assert metrics["total_dependencies"] == 1
     assert metrics["findings_by_rule"]["DEP001"] == 1
     assert metrics["dependency_issues"] >= 1
 
