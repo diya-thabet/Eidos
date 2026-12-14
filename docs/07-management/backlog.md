@@ -21,6 +21,10 @@ Phases are in the [redesign plan](../04-phases/redesign-plan.md). Next in line:
   Resolving from the object's type would find more.
 - **Scores computed before 2026-12-14 are cached**: they counted no findings, or ignored project size. `?recompute=true` or a new analysis
   replaces them; snapshots analysed earlier also lack docstrings and clone fingerprints.
+- **Test functions count as dead code.** Nothing in the code calls them: 159 of the 488 reported on this
+  repository are tests, which lowers its score.
+- **Two health formulas remain** (the health page and the overview), so one snapshot shows two grades.
+- **The score's points per finding** were chosen for plain counts and not recalibrated for rates.
 - **"Has tests" is a substring match**: any path with those four letters, "latest" included, counts.
 - **Export leaves out dependencies and git history**, so an imported snapshot reports neither.
 - **Gate evaluation** runs every rule and clone detection on each call, with no cache.
