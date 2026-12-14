@@ -105,7 +105,7 @@ The order is in [the backlog](../07-management/backlog.md).
 - Ran the product locally and fixed what it showed: the server lost stored measurements, re-analysis copied
   unchanged code without them (copying removed), the health score and quality gates counted no findings, C# types
   under `namespace X;` were unqualified, clone fingerprints were never stored, review checked prose as code.
-  The owner then chose to weigh the score by project size (2026-12-14); security stays a plain count.
+  The owner then chose to weigh the score by project size (2026-12-14); security stays a plain count. Then chose one score everywhere: `engine/rules/scoring.py`.
 - Next: phase 4 (server modules, job queue) or the backlog's accuracy and noise items.
 
 ### 2026-12-12: hygiene, access control, docs

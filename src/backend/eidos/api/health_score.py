@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-from typing import Any
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
@@ -16,7 +15,6 @@ from eidos.auth.scopes import require_scope
 from eidos.engine.rules.health_score import compute_health_score
 from eidos.storage.database import get_db
 from eidos.storage.models import (
-    CoverageReport,
     HealthScoreHistory,
     RepoSnapshot,
 )
@@ -61,16 +59,6 @@ class HealthHistoryItem(BaseModel):
 # ---------------------------------------------------------------------------
 
 
-async def _gather_metrics(db: AsyncSession, snapshot_id: str) -> dict[str, Any]:
-    result = await db.execute(
-        select(CoverageReport).where(CoverageReport.snapshot_id == snapshot_id)
-    )
-    coverage = result.scalar_one_or_none()
-    metrics = await snapshot_metrics(db, snapshot_id)
-    metrics["coverage_percent"] = coverage.overall_percent if coverage else 0.0
-    return metrics
-
-
 # ---------------------------------------------------------------------------
 # Compute / Get health score
 # ---------------------------------------------------------------------------
@@ -84,38 +72,14 @@ async def _gather_metrics(db: AsyncSession, snapshot_id: str) -> dict[str, Any]:
 async def get_health_score(
     repo_id: str,
     snapshot_id: str,
-    recompute: bool = Query(False, description="Force recomputation"),
+    recompute: bool = Query(False, description="No effect: the score is always computed"),
     db: AsyncSession = Depends(get_db),
     _snapshot: RepoSnapshot = Depends(verify_snapshot),
 ) -> HealthScoreOut:
-    """Get the health score. Computes and persists if not already stored."""
+    """The health score, computed now: a stored one would miss coverage uploaded since."""
     require_analysed(_snapshot)
-    # Check existing
-    if not recompute:
-        result = await db.execute(
-            select(HealthScoreHistory).where(
-                HealthScoreHistory.snapshot_id == snapshot_id,
-            )
-        )
-        existing = result.scalar_one_or_none()
-        if existing:
-            try:
-                cats = json.loads(existing.category_scores_json or "[]")
-            except (json.JSONDecodeError, TypeError):
-                cats = []
-            return HealthScoreOut(
-                snapshot_id=snapshot_id,
-                overall=existing.overall,
-                grade=existing.grade,
-                categories=[CategoryScoreOut(**c) for c in cats],
-                total_findings=existing.total_findings,
-                error_count=existing.error_count,
-                warning_count=existing.warning_count,
-                computed_at=existing.computed_at.isoformat(),
-            )
-
     # Compute
-    metrics = await _gather_metrics(db, snapshot_id)
+    metrics = await snapshot_metrics(db, snapshot_id)
     score = compute_health_score(metrics)
 
     cats_json = json.dumps(

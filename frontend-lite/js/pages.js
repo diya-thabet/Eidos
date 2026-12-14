@@ -1127,7 +1127,7 @@ function pgHealth() {
 
         if (d.category_scores) {
 
-            h += '<div class="card"><div class="card-hd">Categories</div><table class="tbl"><thead><tr><th>Category</th><th>Score</th><th style="width:40%"></th></tr></thead><tbody>';
+            h += '<div class="card"><div class="card-hd">Categories</div><table class="tbl"><thead><tr><th>Category</th><th>Findings-free</th><th style="width:40%"></th></tr></thead><tbody>';
 
             Object.keys(d.category_scores).sort(function(a, b) { return d.category_scores[a] - d.category_scores[b]; }).forEach(function(c) {
 
