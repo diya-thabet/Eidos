@@ -63,6 +63,19 @@ test("a hostile report is shown as text and runs nothing", async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
+test("a hostile comparison is shown as text and runs nothing", async ({ page }) => {
+  const problems = watch(page);
+  await signIn(page);
+  await page.getByRole("link", { name: /Report for/ }).click();
+  await page.getByRole("link", { name: "Snapshots" }).click();
+  await page.getByRole("button", { name: "Compare" }).click();
+
+  await expect(page.getByRole("list", { name: "Added" })).toContainText(HOSTILE);
+  await expect(page.locator("img[src=x]")).toHaveCount(0);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(problems).toEqual([]);
+});
+
 test("sign out ends the session", async ({ page, context }) => {
   await signIn(page);
   await page.getByRole("button", { name: "Sign out" }).click();

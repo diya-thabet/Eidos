@@ -5,11 +5,12 @@ import { useEffect, useState } from "react";
 import { api, type HealthReport, type HealthScore, type Overview, type RepoStatus, type Snapshot } from "@/lib/api";
 
 import { useFailure } from "./use-failure";
+import { newestFirst } from "./use-snapshots";
 
-export function latestFinished(snapshots: Snapshot[]): Snapshot | undefined {
-  return snapshots
-    .filter((snapshot) => snapshot.status === "completed")
-    .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+/** The finished snapshot asked for by id, or else the newest finished one. */
+export function pickSnapshot(snapshots: Snapshot[], wanted?: string): Snapshot | undefined {
+  const finished = snapshots.filter((snapshot) => snapshot.status === "completed").sort(newestFirst);
+  return finished.find((snapshot) => snapshot.id === wanted) ?? finished[0];
 }
 
 type Report = {
@@ -20,8 +21,8 @@ type Report = {
   health?: HealthReport;
 };
 
-/** The newest finished analysis of a repository. Each part appears as soon as it arrives. */
-export function useReport(repoId: string) {
+/** One finished analysis of a repository. Each part appears as soon as it arrives. */
+export function useReport(repoId: string, wanted?: string) {
   const [report, setReport] = useState<Report>({});
   const { failure, fail } = useFailure();
 
@@ -32,7 +33,7 @@ export function useReport(repoId: string) {
 
     async function load() {
       const status = await api<RepoStatus>(`${repo}/status`);
-      const snapshot = latestFinished(status.snapshots) ?? null;
+      const snapshot = pickSnapshot(status.snapshots, wanted) ?? null;
       add({ name: status.name, snapshot });
       if (!snapshot) return;
       const at = `${repo}/snapshots/${encodeURIComponent(snapshot.id)}`;
@@ -42,7 +43,7 @@ export function useReport(repoId: string) {
       api<HealthReport>(`${at}/health`, "POST").then((health) => add({ health }), fail);
     }
     load().catch(fail);
-  }, [repoId, fail]);
+  }, [repoId, wanted, fail]);
 
   return { ...report, failure };
 }

@@ -26,6 +26,11 @@ Phases are in the [redesign plan](../04-phases/redesign-plan.md). Next in line:
   2026-12-14 still shows the score of an older formula.
 - **The score is computed on every request**, running all rules and clone detection; nothing is cached.
 - **Sign-in errors echo the exception text** to the caller.
+- **Deleting a snapshot is very slow**: `edges.source_symbol_id`, `edges.target_symbol_id` and `symbols.file_id`
+  have no index, so each deleted symbol scans every edge (about 30 s for 458 files, 2026-12-17). Deleting a
+  repository does the same.
+- **The health comparison is empty for a normal analysis**: `/health/diff` compares only findings a client uploaded
+  to `/health/findings`, so without that it reports nothing new and nothing fixed.
 - **Full-text search reports the page size as `total`**, so `has_more` is wrong.
 - **Code health below 9** (local CodeScene scores, 2026-12-16): the parsers, `answer_builder.py`,
   `llm_providers.py`, the diagram and blame endpoints, and `frontend-lite` (no tests, due to be replaced).

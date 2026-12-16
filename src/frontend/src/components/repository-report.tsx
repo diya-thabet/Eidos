@@ -7,14 +7,19 @@ import { OverviewSection } from "./overview-section";
 import { problem } from "./ui";
 import { useReport } from "./use-report";
 
-export function RepositoryReport({ repoId }: { repoId: string }) {
-  const { name, snapshot, overview, score, health, failure } = useReport(repoId);
+export function RepositoryReport({ repoId, wanted }: { repoId: string; wanted?: string }) {
+  const { name, snapshot, overview, score, health, failure } = useReport(repoId, wanted);
 
   return (
     <main className="mx-auto flex max-w-4xl flex-col gap-4 p-4">
-      <Link href="/" className="underline">
-        All repositories
-      </Link>
+      <nav className="flex gap-4">
+        <Link href="/" className="underline">
+          All repositories
+        </Link>
+        <Link href={`/repos/${encodeURIComponent(repoId)}/snapshots`} className="underline">
+          Snapshots
+        </Link>
+      </nav>
       <h1 className="text-2xl font-bold break-all">{name ?? "Report"}</h1>
       {failure && (
         <p role="alert" className={problem}>

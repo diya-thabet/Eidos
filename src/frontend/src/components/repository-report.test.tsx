@@ -69,6 +69,15 @@ describe("RepositoryReport", () => {
     expect(await row(/method/)).toContain("30");
   });
 
+  it("shows the snapshot asked for instead of the newest", async () => {
+    const fetched = api(routes());
+    render(<RepositoryReport repoId="r1" wanted="s1" />);
+
+    await waitFor(() =>
+      expect(fetched.mock.calls.map((call) => call[0])).toContain("/api/repos/r1/snapshots/s1/overview"),
+    );
+  });
+
   it("shows one score with its grade and the counts by severity", async () => {
     api(routes());
     render(<RepositoryReport repoId="r1" />);
