@@ -43,6 +43,16 @@ pytest --cov=eidos
 uvicorn eidos.main:app --reload
 ```
 
+Run from `src/frontend/`:
+
+```bash
+npm ci
+npm run lint && npm run typecheck && npm test
+npm run build && npm run test:e2e
+```
+
+After an API change, write `app.openapi()` to `src/frontend/openapi.json`, then `npm run api:types`.
+
 From the repository root:
 
 ```bash

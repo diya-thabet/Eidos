@@ -1,4 +1,4 @@
 {
-  "required_checks": ["lint-and-test", "security"],
+  "required_checks": ["lint-and-test", "security", "web"],
   "sensitive_patterns": [".github/workflows/*", ".github/CODEOWNERS", "tools/ci/*", "deploy/*", "*/Migrations/*", "*/migrations/*", "*/alembic/versions/*"]
 }

@@ -20,12 +20,29 @@ class NeedsCodeChecksTests(unittest.TestCase):
             ".github/workflows/ci.yml",
             "tools/docs/gen_reference.py",
             "docs/tool.py",
-            "src/frontend/package.json",
+            "src/frontend/openapi.json",
         ):
             self.assertTrue(changes.needs_code_checks([path]), path)
 
     def test_an_empty_list_runs_them(self) -> None:
         self.assertTrue(changes.needs_code_checks([]))
+
+
+class WebAppTests(unittest.TestCase):
+    def test_a_web_only_change_skips_the_python_checks_and_runs_the_web_checks(self) -> None:
+        paths = ["src/frontend/src/app/page.tsx", "src/frontend/package.json", "docs/a.md"]
+        self.assertFalse(changes.needs_code_checks(paths))
+        self.assertTrue(changes.needs_web_checks(paths))
+
+    def test_the_api_description_and_the_pipeline_run_the_web_checks(self) -> None:
+        for path in ("src/frontend/openapi.json", ".github/workflows/ci.yml", "tools/ci/changes.py"):
+            self.assertTrue(changes.needs_web_checks([path]), path)
+
+    def test_a_backend_change_skips_them(self) -> None:
+        self.assertFalse(changes.needs_web_checks(["src/backend/eidos/main.py", "docs/a.md"]))
+
+    def test_an_empty_list_runs_them(self) -> None:
+        self.assertTrue(changes.needs_web_checks([]))
 
 
 class NeedsDownloadTestsTests(unittest.TestCase):

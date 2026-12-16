@@ -19,6 +19,7 @@ last_updated: 2026-12-12
 | [intelligence.md](intelligence.md) | Summaries, questions, review, documentation, guardrails |
 | [llm-providers.md](llm-providers.md) | Language model configuration |
 | [security.md](security.md) | Sign-in, secrets, limits, webhooks |
+| [web-parity.md](web-parity.md) | What the new web app must do before the old page is deleted |
 | [data-model.md](data-model.md) | Tables and columns (generated) |
 | [api-reference.md](api-reference.md) | Every endpoint and who may call it (generated) |
 

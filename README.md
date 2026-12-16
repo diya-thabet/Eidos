@@ -116,7 +116,7 @@ The order and the reasons are in the [redesign plan](docs/04-phases/redesign-pla
 
 ```text
 src/backend/     the server and the analysis (Python)
-src/frontend/    the new web interface (Next.js, not finished)
+src/frontend/    the new web interface (Next.js): sign-in and repositories so far
 frontend-lite/   the interim web interface
 deploy/          Docker Compose and Kubernetes
 docs/            start at docs/README.md
