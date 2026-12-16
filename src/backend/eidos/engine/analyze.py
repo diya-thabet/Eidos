@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 import os
 from concurrent.futures import BrokenExecutor, ProcessPoolExecutor, as_completed
+from importlib import import_module
 from pathlib import Path
 from typing import Any
 
@@ -16,7 +17,7 @@ from tree_sitter import Language
 
 from eidos.engine.files import detect_language
 from eidos.engine.graph.graph_builder import CodeGraph, build_graph
-from eidos.engine.graph.models import FileAnalysis, SymbolKind
+from eidos.engine.graph.models import FileAnalysis, SymbolInfo, SymbolKind
 from eidos.engine.languages.parser_registry import get_parser, supported_languages
 
 logger = logging.getLogger(__name__)
@@ -73,47 +74,31 @@ _FUNC_NODE_TYPES: frozenset[str] = frozenset(
     }
 )
 
-# Map language id -> tree-sitter Language object (lazy-loaded)
+# language id -> (grammar package, function in it that returns the grammar)
+_GRAMMARS: dict[str, tuple[str, str]] = {
+    "python": ("tree_sitter_python", "language"),
+    "java": ("tree_sitter_java", "language"),
+    "csharp": ("tree_sitter_c_sharp", "language"),
+    "typescript": ("tree_sitter_typescript", "language_typescript"),
+    "tsx": ("tree_sitter_typescript", "language_tsx"),
+    "go": ("tree_sitter_go", "language"),
+    "rust": ("tree_sitter_rust", "language"),
+    "c": ("tree_sitter_c", "language"),
+    "cpp": ("tree_sitter_cpp", "language"),
+}
+# Grammars already loaded
 _TS_LANGS: dict[str, Any] = {}
 
 
 def _get_ts_language(lang: str) -> Any:
     """Get tree-sitter Language for a language id. Cached."""
-    if lang in _TS_LANGS:
-        return _TS_LANGS[lang]
-    try:
-        mod: Any = None
-        if lang == "python":
-            import tree_sitter_python as mod
-        elif lang == "java":
-            import tree_sitter_java as mod
-        elif lang == "csharp":
-            import tree_sitter_c_sharp as mod
-        elif lang == "typescript":
-            import tree_sitter_typescript as _ts_mod
-
-            _TS_LANGS[lang] = Language(_ts_mod.language_typescript())
-            return _TS_LANGS[lang]
-        elif lang == "tsx":
-            import tree_sitter_typescript as _tsx_mod
-
-            _TS_LANGS[lang] = Language(_tsx_mod.language_tsx())
-            return _TS_LANGS[lang]
-        elif lang == "go":
-            import tree_sitter_go as mod
-        elif lang == "rust":
-            import tree_sitter_rust as mod
-        elif lang == "c":
-            import tree_sitter_c as mod
-        elif lang == "cpp":
-            import tree_sitter_cpp as mod
-        else:
+    if lang not in _TS_LANGS and lang in _GRAMMARS:
+        package, factory = _GRAMMARS[lang]
+        try:
+            _TS_LANGS[lang] = Language(getattr(import_module(package), factory)())
+        except Exception:
             return None
-        if mod is not None:
-            _TS_LANGS[lang] = Language(mod.language())
-        return _TS_LANGS.get(lang)
-    except Exception:
-        return None
+    return _TS_LANGS.get(lang)
 
 
 def _find_func_nodes(node: Any, results: list[Any]) -> None:
@@ -124,76 +109,61 @@ def _find_func_nodes(node: Any, results: list[Any]) -> None:
         _find_func_nodes(child, results)
 
 
+def _function_nodes(path: Path, language: str) -> list[Any]:
+    """The function and method nodes of a file; none if it cannot be read or parsed."""
+    from tree_sitter import Parser as TSParser
+
+    grammar = _get_ts_language(language)
+    if grammar is None or not path.exists():
+        return []
+    try:
+        source = path.read_bytes()
+    except Exception:
+        return []
+    nodes: list[Any] = []
+    _find_func_nodes(TSParser(grammar).parse(source).root_node, nodes)
+    return nodes
+
+
+def _is_node_of(node: Any, symbol: SymbolInfo) -> bool:
+    """Does this syntax node span the lines of this symbol? A couple of lines of slack."""
+    start: int = node.start_point[0] + 1  # 0-indexed -> 1-indexed
+    if start == symbol.start_line:
+        return True
+    end: int = node.end_point[0] + 1
+    return abs(start - symbol.start_line) <= 2 and abs(end - symbol.end_line) <= 2
+
+
+def _measure(symbol: SymbolInfo, node: Any) -> None:
+    from eidos.engine.graph.clone_detection import structural_fingerprint
+    from eidos.engine.rules.complexity import cognitive_complexity, cyclomatic_complexity
+
+    symbol.cyclomatic_complexity = cyclomatic_complexity(node)
+    symbol.cognitive_complexity = cognitive_complexity(node, symbol.name)
+    # Structural fingerprint for clone detection
+    symbol.structural_fingerprint = structural_fingerprint(node)
+
+
 def _enrich_complexity(
     repo_dir: Path,
     analyses: list[FileAnalysis],
     file_records: list[dict[str, Any]],
 ) -> None:
     """Compute complexity metrics for every function in every file."""
-    from tree_sitter import Parser as TSParser
-
-    from eidos.engine.graph.clone_detection import (
-        structural_fingerprint,
-    )
-    from eidos.engine.rules.complexity import (
-        cognitive_complexity,
-        cyclomatic_complexity,
-    )
-
-    # Build path -> language lookup
     path_to_lang: dict[str, str] = {f["path"]: f["language"] for f in file_records}
 
     for analysis in analyses:
-        # Only process files with function/method symbols
-        func_symbols = [
-            s
-            for s in analysis.symbols
-            if s.kind
-            in (
-                SymbolKind.METHOD,
-                SymbolKind.CONSTRUCTOR,
-            )
+        symbols = [
+            s for s in analysis.symbols if s.kind in (SymbolKind.METHOD, SymbolKind.CONSTRUCTOR)
         ]
-        if not func_symbols:
+        if not symbols:
             continue
-
-        lang = path_to_lang.get(analysis.path, "")
-        ts_lang = _get_ts_language(lang)
-        if ts_lang is None:
-            continue
-
-        full_path = repo_dir / analysis.path
-        if not full_path.exists():
-            continue
-
-        try:
-            source = full_path.read_bytes()
-        except Exception:
-            continue
-
-        parser = TSParser(ts_lang)
-        tree = parser.parse(source)
-
-        # Find all function nodes in the AST
-        func_nodes: list[Any] = []
-        _find_func_nodes(tree.root_node, func_nodes)
-
-        # Match AST nodes to symbols by line number
-        for sym in func_symbols:
-            for fnode in func_nodes:
-                node_start = fnode.start_point[0] + 1  # 0-indexed -> 1-indexed
-                node_end = fnode.end_point[0] + 1
-                if node_start == sym.start_line or (
-                    abs(node_start - sym.start_line) <= 2 and abs(node_end - sym.end_line) <= 2
-                ):
-                    sym.cyclomatic_complexity = cyclomatic_complexity(fnode)
-                    sym.cognitive_complexity = cognitive_complexity(
-                        fnode,
-                        sym.name,
-                    )
-                    # Structural fingerprint for clone detection
-                    sym.structural_fingerprint = structural_fingerprint(fnode)
-                    break
+        language = path_to_lang.get(analysis.path, "")
+        nodes = _function_nodes(repo_dir / analysis.path, language)
+        for symbol in symbols:
+            node = next((n for n in nodes if _is_node_of(n, symbol)), None)
+            if node is not None:
+                _measure(symbol, node)
 
 
 def analyze_snapshot_files(repo_dir: Path, file_records: list[dict[str, Any]]) -> CodeGraph:

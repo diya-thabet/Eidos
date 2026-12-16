@@ -215,3 +215,17 @@ def test_empty_hash():
 
     assert verify_password("anything", "") is False
     assert verify_password("anything", None) is False
+
+
+@pytest.mark.asyncio
+async def test_signup_and_login_return_the_role(client):
+    """Password sign-in includes the role; the OAuth callbacks do not."""
+    credentials = {"email": "shape@example.com", "password": "secret123"}
+    signed_up = await client.post("/auth/signup", json=credentials)
+    logged_in = await client.post("/auth/login", json=credentials)
+
+    fields = {"id", "login", "name", "email", "role", "avatar_url"}
+    for resp in (signed_up, logged_in):
+        assert set(resp.json()) == {"access_token", "token_type", "user"}
+        assert set(resp.json()["user"]) == fields
+    assert signed_up.json()["user"]["login"] == "local:shape@example.com"

@@ -48,59 +48,7 @@ async def run_ingestion(snapshot_id: str) -> None:
             logger.info("Snapshot %s: %d%% - %s", snapshot_id, percent, message)
 
         try:
-            git_token = _resolve_git_token(repo)
-
-            dest, resolved_sha = await _clone_phase(
-                _progress,
-                repo,
-                snapshot,
-                git_token,
-            )
-            snapshot.commit_count = await asyncio.to_thread(count_repo_commits, dest)
-            await db.commit()
-            file_entries = await _scan_phase(
-                _progress,
-                db,
-                snapshot_id,
-                snapshot,
-                dest,
-            )
-            graph = await _analyze_phase(
-                _progress,
-                db,
-                snapshot_id,
-                dest,
-                file_entries,
-            )
-            await _blame_phase(db, snapshot_id, dest, graph)
-            await _progress(70, "Generating summaries...")
-
-            indexing_stats = await run_indexing(db, snapshot_id, graph)
-            total_summaries = (
-                indexing_stats.get("symbol_summaries", 0)
-                + indexing_stats.get("module_summaries", 0)
-                + indexing_stats.get("file_summaries", 0)
-            )
-            await _progress(90, f"Generated {total_summaries} summaries. Finalizing...")
-
-            snapshot.status = SnapshotStatus.completed
-            snapshot.progress_percent = 100
-            snapshot.progress_message = "Ingestion complete"
-            repo.last_indexed_at = datetime.now(UTC)
-            await db.commit()
-            record_ingestion("completed")
-            logger.info(
-                "Ingestion complete: snapshot=%s, files=%d, "
-                "symbols=%d, edges=%d, summaries=%d, sha=%s",
-                snapshot_id,
-                len(file_entries),
-                len(graph.symbols),
-                len(graph.edges),
-                total_summaries,
-                resolved_sha,
-            )
-            cleanup_clone(repo.id, snapshot_id)
-
+            await _ingest(db, repo, snapshot, _progress)
         except Exception as e:
             logger.exception("Ingestion failed for snapshot %s", snapshot_id)
             snapshot.status = SnapshotStatus.failed
@@ -108,6 +56,44 @@ async def run_ingestion(snapshot_id: str) -> None:
             snapshot.progress_message = f"Failed: {str(e)[:200]}"
             await db.commit()
             record_ingestion("failed")
+
+
+async def _ingest(db: AsyncSession, repo: Repo, snapshot: RepoSnapshot, progress: Any) -> None:
+    """The phases of one ingestion, from clone to summaries."""
+    dest, resolved_sha = await _clone_phase(progress, repo, snapshot, _resolve_git_token(repo))
+    snapshot.commit_count = await asyncio.to_thread(count_repo_commits, dest)
+    await db.commit()
+    file_entries = await _scan_phase(progress, db, snapshot.id, snapshot, dest)
+    graph = await _analyze_phase(progress, db, snapshot.id, dest, file_entries)
+    await _blame_phase(db, snapshot.id, dest, graph)
+    summaries = await _summary_phase(progress, db, snapshot.id, graph)
+
+    snapshot.status = SnapshotStatus.completed
+    snapshot.progress_percent = 100
+    snapshot.progress_message = "Ingestion complete"
+    repo.last_indexed_at = datetime.now(UTC)
+    await db.commit()
+    record_ingestion("completed")
+    logger.info(
+        "Ingestion complete: snapshot=%s, files=%d, symbols=%d, edges=%d, summaries=%d, sha=%s",
+        snapshot.id,
+        len(file_entries),
+        len(graph.symbols),
+        len(graph.edges),
+        summaries,
+        resolved_sha,
+    )
+    cleanup_clone(repo.id, snapshot.id)
+
+
+async def _summary_phase(progress: Any, db: AsyncSession, snapshot_id: str, graph: Any) -> int:
+    """Summarise symbols, modules and files; returns how many summaries were written."""
+    await progress(70, "Generating summaries...")
+    stats = await run_indexing(db, snapshot_id, graph)
+    kinds = ("symbol_summaries", "module_summaries", "file_summaries")
+    total: int = sum(stats.get(kind, 0) for kind in kinds)
+    await progress(90, f"Generated {total} summaries. Finalizing...")
+    return total
 
 
 def _resolve_git_token(repo: Repo) -> str:

@@ -10,6 +10,7 @@ Provides:
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -111,23 +112,20 @@ async def search(
     document titles/markdown.  Results are ranked by relevance.
     """
 
-    pattern = f"%{q}%"
+    query = _Query(snapshot_id, q, limit)
     hits: list[SearchHit] = []
-
-    if entity_type is None or entity_type == "symbol":
-        hits.extend(await _search_symbols(db, snapshot_id, pattern, q, limit))
-    if entity_type is None or entity_type == "summary":
-        hits.extend(await _search_summaries(db, snapshot_id, pattern, q, limit))
-    if entity_type is None or entity_type == "doc":
-        hits.extend(await _search_docs(db, snapshot_id, pattern, q, limit))
+    for kind, find in _SEARCHERS.items():
+        if entity_type in (None, kind):
+            hits.extend(await find(db, query))
 
     # Sort by score descending
     hits.sort(key=lambda h: h.score, reverse=True)
-    total = len(hits)
-    page = hits[offset : offset + limit]
+    return _page(hits[offset : offset + limit], len(hits), limit, offset)
 
+
+def _page(hits: list[SearchHit], total: int, limit: int, offset: int) -> PaginatedResponse[Any]:
     return PaginatedResponse(
-        items=[h.model_dump() for h in page],
+        items=[h.model_dump() for h in hits],
         total=total,
         limit=limit,
         offset=offset,
@@ -135,118 +133,100 @@ async def search(
     )
 
 
-async def _search_symbols(
-    db: AsyncSession,
-    snapshot_id: str,
-    pattern: str,
-    q: str,
-    limit: int,
-) -> list[SearchHit]:
-    """Search symbol names and paths."""
+@dataclass(frozen=True)
+class _Query:
+    """What to look for, and where."""
+
+    snapshot_id: str
+    text: str
+    limit: int
+
+    @property
+    def pattern(self) -> str:
+        return f"%{self.text}%"
+
+
+async def _matching(db: AsyncSession, query: _Query, table: Any, *columns: Any) -> list[Any]:
+    """Rows of this snapshot that mention the text in one of the columns."""
     stmt = (
-        select(Symbol)
+        select(table)
         .where(
-            Symbol.snapshot_id == snapshot_id,
-            or_(
-                Symbol.name.ilike(pattern),
-                Symbol.fq_name.ilike(pattern),
-                Symbol.file_path.ilike(pattern),
-                Symbol.namespace.ilike(pattern),
-            ),
+            table.snapshot_id == query.snapshot_id,
+            or_(*(column.ilike(query.pattern) for column in columns)),
         )
-        .limit(limit * 2)
+        .limit(query.limit * 2)
     )
     result = await db.execute(stmt)
+    return list(result.scalars().all())
+
+
+def _symbol_hit(found: Any, score: float) -> SearchHit:
+    """`found` is a stored symbol, or a full-text result row with the same fields."""
+    return SearchHit(
+        entity_type="symbol",
+        entity_id=found.fq_name,
+        title=f"{found.kind}: {found.fq_name}",
+        snippet=found.signature or f"{found.kind} {found.name}",
+        file_path=found.file_path,
+        score=score,
+        metadata={
+            "kind": found.kind,
+            "start_line": found.start_line,
+            "end_line": found.end_line,
+        },
+    )
+
+
+async def _search_symbols(db: AsyncSession, query: _Query) -> list[SearchHit]:
+    """Search symbol names and paths."""
+    columns = (Symbol.name, Symbol.fq_name, Symbol.file_path, Symbol.namespace)
+    found = await _matching(db, query, Symbol, *columns)
+    return [_symbol_hit(sym, _score_symbol(sym, query.text)) for sym in found]
+
+
+def _parsed(summary_json: str) -> dict[str, Any]:
+    """The stored summary, or nothing if it cannot be read."""
+    try:
+        parsed: dict[str, Any] = json.loads(summary_json)
+    except (json.JSONDecodeError, TypeError):
+        return {}
+    return parsed
+
+
+async def _search_summaries(db: AsyncSession, query: _Query) -> list[SearchHit]:
+    """Search summary content."""
+    found = await _matching(db, query, Summary, Summary.scope_id, Summary.summary_json)
     return [
         SearchHit(
-            entity_type="symbol",
-            entity_id=sym.fq_name,
-            title=f"{sym.kind}: {sym.fq_name}",
-            snippet=sym.signature or f"{sym.kind} {sym.name}",
-            file_path=sym.file_path,
-            score=_score_symbol(sym, q),
-            metadata={
-                "kind": sym.kind,
-                "start_line": sym.start_line,
-                "end_line": sym.end_line,
-            },
+            entity_type="summary",
+            entity_id=f"{summ.scope_type}/{summ.scope_id}",
+            title=f"{summ.scope_type} summary: {summ.scope_id}",
+            snippet=_parsed(summ.summary_json).get("purpose", "")[:200],
+            score=_score_text(summ.scope_id, query.text),
+            metadata={"scope_type": summ.scope_type},
         )
-        for sym in result.scalars().all()
+        for summ in found
     ]
 
 
-async def _search_summaries(
-    db: AsyncSession,
-    snapshot_id: str,
-    pattern: str,
-    q: str,
-    limit: int,
-) -> list[SearchHit]:
-    """Search summary content."""
-    stmt = (
-        select(Summary)
-        .where(
-            Summary.snapshot_id == snapshot_id,
-            or_(
-                Summary.scope_id.ilike(pattern),
-                Summary.summary_json.ilike(pattern),
-            ),
-        )
-        .limit(limit * 2)
-    )
-    result = await db.execute(stmt)
-    hits: list[SearchHit] = []
-    for summ in result.scalars().all():
-        parsed: dict[str, Any] = {}
-        try:
-            parsed = json.loads(summ.summary_json)
-        except (json.JSONDecodeError, TypeError):
-            pass
-        hits.append(
-            SearchHit(
-                entity_type="summary",
-                entity_id=f"{summ.scope_type}/{summ.scope_id}",
-                title=f"{summ.scope_type} summary: {summ.scope_id}",
-                snippet=parsed.get("purpose", "")[:200],
-                score=_score_text(summ.scope_id, q),
-                metadata={"scope_type": summ.scope_type},
-            )
-        )
-    return hits
-
-
-async def _search_docs(
-    db: AsyncSession,
-    snapshot_id: str,
-    pattern: str,
-    q: str,
-    limit: int,
-) -> list[SearchHit]:
+async def _search_docs(db: AsyncSession, query: _Query) -> list[SearchHit]:
     """Search generated docs."""
-    stmt = (
-        select(GeneratedDoc)
-        .where(
-            GeneratedDoc.snapshot_id == snapshot_id,
-            or_(
-                GeneratedDoc.title.ilike(pattern),
-                GeneratedDoc.markdown.ilike(pattern),
-                GeneratedDoc.scope_id.ilike(pattern),
-            ),
-        )
-        .limit(limit * 2)
-    )
-    result = await db.execute(stmt)
+    columns = (GeneratedDoc.title, GeneratedDoc.markdown, GeneratedDoc.scope_id)
+    found = await _matching(db, query, GeneratedDoc, *columns)
     return [
         SearchHit(
             entity_type="doc",
             entity_id=str(doc.id),
             title=doc.title,
             snippet=doc.markdown[:200] if doc.markdown else "",
-            score=_score_text(doc.title, q),
+            score=_score_text(doc.title, query.text),
             metadata={"doc_type": doc.doc_type, "scope_id": doc.scope_id},
         )
-        for doc in result.scalars().all()
+        for doc in found
     ]
+
+
+_SEARCHERS = {"symbol": _search_symbols, "summary": _search_summaries, "doc": _search_docs}
 
 
 # ---------------------------------------------------------------------------
@@ -289,45 +269,15 @@ async def compare_snapshots(
 
     base_keys = set(base_syms.keys())
     head_keys = set(head_syms.keys())
-
-    added = [
-        SymbolDiff(
-            fq_name=fq,
-            kind=head_syms[fq]["kind"],
-            file_path=head_syms[fq]["file_path"],
-            change="added",
-        )
-        for fq in sorted(head_keys - base_keys)
-    ]
-
-    removed = [
-        SymbolDiff(
-            fq_name=fq,
-            kind=base_syms[fq]["kind"],
-            file_path=base_syms[fq]["file_path"],
-            change="removed",
-        )
-        for fq in sorted(base_keys - head_keys)
-    ]
-
-    modified = []
-    for fq in sorted(base_keys & head_keys):
-        b = base_syms[fq]
-        h = head_syms[fq]
-        if (
-            b["signature"] != h["signature"]
-            or b["start_line"] != h["start_line"]
-            or b["end_line"] != h["end_line"]
-            or b["file_path"] != h["file_path"]
-        ):
-            modified.append(
-                SymbolDiff(
-                    fq_name=fq,
-                    kind=h["kind"],
-                    file_path=h["file_path"],
-                    change="modified",
-                )
-            )
+    added = _changes(head_keys - base_keys, head_syms, "added")
+    removed = _changes(base_keys - head_keys, base_syms, "removed")
+    # everything but the kind counts: signature, line range and file
+    edited = {
+        fq
+        for fq in base_keys & head_keys
+        if _without_kind(base_syms[fq]) != _without_kind(head_syms[fq])
+    }
+    modified = _changes(edited, head_syms, "modified")
 
     return SnapshotDiffResponse(
         base_snapshot_id=snapshot_id,
@@ -342,6 +292,22 @@ async def compare_snapshots(
             "unchanged": len(base_keys & head_keys) - len(modified),
         },
     )
+
+
+def _changes(names: set[str], symbols: dict[str, dict[str, Any]], change: str) -> list[SymbolDiff]:
+    return [
+        SymbolDiff(
+            fq_name=fq,
+            kind=symbols[fq]["kind"],
+            file_path=symbols[fq]["file_path"],
+            change=change,
+        )
+        for fq in sorted(names)
+    ]
+
+
+def _without_kind(symbol: dict[str, Any]) -> dict[str, Any]:
+    return {key: value for key, value in symbol.items() if key != "kind"}
 
 
 # ---------------------------------------------------------------------------
@@ -366,70 +332,10 @@ async def export_snapshot(
     Includes symbols, edges, summaries, and generated documents.
     Useful for offline analysis, CI/CD pipelines, and integrations.
     """
-    snap = _snap
-    # Symbols
-    sym_result = await db.execute(
-        select(Symbol).where(Symbol.snapshot_id == snapshot_id).order_by(Symbol.file_path)
-    )
-    symbols = [
-        {
-            "fq_name": s.fq_name,
-            "name": s.name,
-            "kind": s.kind,
-            "file_path": s.file_path,
-            "start_line": s.start_line,
-            "end_line": s.end_line,
-            "namespace": s.namespace or "",
-            "parent_fq_name": s.parent_fq_name or "",
-            "signature": s.signature or "",
-            "modifiers": s.modifiers or "",
-            "return_type": s.return_type or "",
-        }
-        for s in sym_result.scalars().all()
-    ]
-
-    # Edges
-    edge_result = await db.execute(select(Edge).where(Edge.snapshot_id == snapshot_id))
-    edges = [
-        {
-            "source_fq_name": e.source_fq_name,
-            "target_fq_name": e.target_fq_name,
-            "edge_type": e.edge_type,
-            "file_path": e.file_path or "",
-            "line": e.line or 0,
-        }
-        for e in edge_result.scalars().all()
-    ]
-
-    # Summaries
-    sum_result = await db.execute(select(Summary).where(Summary.snapshot_id == snapshot_id))
-    summaries = []
-    for s in sum_result.scalars().all():
-        try:
-            parsed = json.loads(s.summary_json)
-        except (json.JSONDecodeError, TypeError):
-            parsed = {}
-        summaries.append(
-            {
-                "scope_type": s.scope_type,
-                "scope_id": s.scope_id,
-                "summary": parsed,
-            }
-        )
-
-    # Docs
-    doc_result = await db.execute(
-        select(GeneratedDoc).where(GeneratedDoc.snapshot_id == snapshot_id)
-    )
-    docs = [
-        {
-            "doc_type": d.doc_type,
-            "title": d.title,
-            "scope_id": d.scope_id,
-            "markdown": d.markdown,
-        }
-        for d in doc_result.scalars().all()
-    ]
+    symbols = await _export_symbols(db, snapshot_id)
+    edges = await _export_edges(db, snapshot_id)
+    summaries = await _export_summaries(db, snapshot_id)
+    docs = await _export_docs(db, snapshot_id)
 
     return ExportResponse(
         snapshot_id=snapshot_id,
@@ -438,14 +344,69 @@ async def export_snapshot(
         summaries=summaries,
         docs=docs,
         metadata={
-            "commit_sha": snap.commit_sha or "",
-            "file_count": snap.file_count,
+            "commit_sha": _snap.commit_sha or "",
+            "file_count": _snap.file_count,
             "symbol_count": len(symbols),
             "edge_count": len(edges),
             "summary_count": len(summaries),
             "doc_count": len(docs),
         },
     )
+
+
+_SYMBOL_TEXT = ("namespace", "parent_fq_name", "signature", "modifiers", "return_type")
+
+
+async def _all_of(db: AsyncSession, stmt: Any) -> list[Any]:
+    result = await db.execute(stmt)
+    return list(result.scalars().all())
+
+
+async def _export_symbols(db: AsyncSession, snapshot_id: str) -> list[dict[str, Any]]:
+    stmt = select(Symbol).where(Symbol.snapshot_id == snapshot_id).order_by(Symbol.file_path)
+    always = ("fq_name", "name", "kind", "file_path", "start_line", "end_line")
+    return [
+        {
+            **{field: getattr(s, field) for field in always},
+            **{field: getattr(s, field) or "" for field in _SYMBOL_TEXT},
+        }
+        for s in await _all_of(db, stmt)
+    ]
+
+
+async def _export_edges(db: AsyncSession, snapshot_id: str) -> list[dict[str, Any]]:
+    stmt = select(Edge).where(Edge.snapshot_id == snapshot_id)
+    return [
+        {
+            "source_fq_name": e.source_fq_name,
+            "target_fq_name": e.target_fq_name,
+            "edge_type": e.edge_type,
+            "file_path": e.file_path or "",
+            "line": e.line or 0,
+        }
+        for e in await _all_of(db, stmt)
+    ]
+
+
+async def _export_summaries(db: AsyncSession, snapshot_id: str) -> list[dict[str, Any]]:
+    stmt = select(Summary).where(Summary.snapshot_id == snapshot_id)
+    return [
+        {"scope_type": s.scope_type, "scope_id": s.scope_id, "summary": _parsed(s.summary_json)}
+        for s in await _all_of(db, stmt)
+    ]
+
+
+async def _export_docs(db: AsyncSession, snapshot_id: str) -> list[dict[str, Any]]:
+    stmt = select(GeneratedDoc).where(GeneratedDoc.snapshot_id == snapshot_id)
+    return [
+        {
+            "doc_type": d.doc_type,
+            "title": d.title,
+            "scope_id": d.scope_id,
+            "markdown": d.markdown,
+        }
+        for d in await _all_of(db, stmt)
+    ]
 
 
 # ---------------------------------------------------------------------------
@@ -519,26 +480,11 @@ async def fulltext_search(
 ) -> Any:
     """Full-text search, ranked by PostgreSQL."""
 
-    hits = await _pg_fulltext_search(db, snapshot_id, q, limit, offset)
-
-    total = len(hits)
-    page = hits
-    return PaginatedResponse(
-        items=[h.model_dump() for h in page],
-        total=total,
-        limit=limit,
-        offset=offset,
-        has_more=(offset + limit < total),
-    )
+    hits = await _pg_fulltext_search(db, _Query(snapshot_id, q, limit), offset)
+    return _page(hits, len(hits), limit, offset)
 
 
-async def _pg_fulltext_search(
-    db: AsyncSession,
-    snapshot_id: str,
-    query: str,
-    limit: int,
-    offset: int,
-) -> list[SearchHit]:
+async def _pg_fulltext_search(db: AsyncSession, query: _Query, offset: int) -> list[SearchHit]:
     """Full-text search using PostgreSQL tsvector."""
     from sqlalchemy import text as sa_text
 
@@ -559,22 +505,6 @@ async def _pg_fulltext_search(
         LIMIT :lim OFFSET :off
     """)
     result = await db.execute(
-        sql, {"sid": snapshot_id, "query": query, "lim": limit, "off": offset}
+        sql, {"sid": query.snapshot_id, "query": query.text, "lim": query.limit, "off": offset}
     )
-    rows = result.fetchall()
-    return [
-        SearchHit(
-            entity_type="symbol",
-            entity_id=row.fq_name,
-            title=f"{row.kind}: {row.fq_name}",
-            snippet=row.signature or f"{row.kind} {row.name}",
-            file_path=row.file_path,
-            score=float(row.rank),
-            metadata={
-                "kind": row.kind,
-                "start_line": row.start_line,
-                "end_line": row.end_line,
-            },
-        )
-        for row in rows
-    ]
+    return [_symbol_hit(row, float(row.rank)) for row in result.fetchall()]
