@@ -175,3 +175,39 @@ class TestLogoutEndpoint:
         resp = await client.post("/auth/logout")
         assert resp.status_code == 200
         assert "discard" in resp.json()["detail"].lower()
+
+
+class TestSignInResponseShape:
+    """What each sign-in returns. The clients depend on these exact fields."""
+
+    @pytest.mark.asyncio
+    async def test_github_callback_returns_no_role(self, client):
+        profile = GitHubUser(id=7, login="shape", name="Shape", email="s@test.com", avatar_url="a")
+        with (
+            patch("eidos.api.auth.settings") as ms,
+            patch("eidos.api.auth.exchange_code", new_callable=AsyncMock) as exchange,
+            patch("eidos.api.auth.fetch_github_user", new_callable=AsyncMock) as fetch,
+        ):
+            ms.github_client_id = "test-id"
+            exchange.return_value = "gh-token"
+            fetch.return_value = profile
+            resp = await client.get("/auth/callback?code=c&state=s")
+
+        body = resp.json()
+        assert set(body) == {"access_token", "token_type", "user"}
+        assert set(body["user"]) == {"id", "login", "name", "email", "avatar_url"}
+        assert body["user"]["id"] == "gh-7"
+
+    @pytest.mark.asyncio
+    async def test_me_fields(self, client):
+        resp = await client.get("/auth/me")
+        assert set(resp.json()) == {
+            "id",
+            "login",
+            "github_login",
+            "auth_provider",
+            "name",
+            "email",
+            "avatar_url",
+            "role",
+        }

@@ -15,8 +15,13 @@ Provides:
 
 from __future__ import annotations
 
+import hashlib
 import secrets
-from typing import Any
+import uuid
+from collections.abc import Awaitable
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from typing import Any, TypeVar
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import RedirectResponse
@@ -36,12 +41,93 @@ from eidos.auth.google_oauth import (
     exchange_google_code,
     fetch_google_user,
 )
+from eidos.auth.password import hash_password, verify_password
+from eidos.auth.scopes import SCOPES, validate_scopes
 from eidos.auth.token_service import create_access_token
 from eidos.core.config import settings
 from eidos.storage.database import get_db
-from eidos.storage.models import User
+from eidos.storage.models import ApiKey, User, UserRole
 
 router = APIRouter()
+
+_Answer = TypeVar("_Answer")
+
+
+# ---------------------------------------------------------------------------
+# Shared by the ways of signing in
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class _Profile:
+    """A user as an OAuth provider describes them."""
+
+    user_id: str
+    provider: str
+    login: str
+    name: str
+    email: str
+    avatar_url: str
+    github_id: int | None = None
+
+
+def _require_provider(client_id: str, provider: str) -> None:
+    if not client_id:
+        raise HTTPException(status_code=501, detail=f"{provider} OAuth not configured")
+
+
+async def _ask_provider(request: Awaitable[_Answer], failure: str) -> _Answer:
+    try:
+        return await request
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"{failure}: {exc}")
+
+
+async def _user_by_login(db: AsyncSession, login: str) -> User | None:
+    result = await db.execute(select(User).where(User.github_login == login))
+    return result.scalar_one_or_none()
+
+
+async def _save_oauth_user(db: AsyncSession, profile: _Profile, provider_token: str) -> User:
+    """Add the user, or bring the one with this login up to date."""
+    user = await _user_by_login(db, profile.login)
+    if user is None:
+        user = User(
+            id=profile.user_id,
+            auth_provider=profile.provider,
+            github_id=profile.github_id,
+            github_login=profile.login,
+        )
+        db.add(user)
+    user.name = profile.name
+    user.email = profile.email
+    user.avatar_url = profile.avatar_url
+    user.github_token_enc = encrypt(provider_token)
+    await db.commit()
+    return user
+
+
+def _token_response(user: User, with_role: bool = False) -> dict[str, Any]:
+    details = {
+        "id": user.id,
+        "login": user.github_login,
+        "name": user.name,
+        "email": user.email,
+        "avatar_url": user.avatar_url,
+    }
+    if with_role:
+        details["role"] = user.role
+    return {
+        "access_token": create_access_token(user.id),
+        "token_type": "bearer",
+        "user": details,
+    }
+
+
+def _is_superadmin_email(email: str) -> bool:
+    """Only the address named in the configuration."""
+    configured = settings.superadmin_email
+    return bool(configured) and email == configured.lower().strip()
 
 
 # ---------------------------------------------------------------------------
@@ -52,11 +138,7 @@ router = APIRouter()
 @router.get("/login", summary="Start GitHub OAuth flow")
 async def login() -> Any:
     """Redirect the user to GitHub for authorization."""
-    if not settings.github_client_id:
-        raise HTTPException(
-            status_code=501,
-            detail="GitHub OAuth not configured",
-        )
+    _require_provider(settings.github_client_id, "GitHub")
     state = secrets.token_urlsafe(32)
     url = build_authorize_url(state)
     return RedirectResponse(url=url, status_code=302)
@@ -69,54 +151,19 @@ async def oauth_callback(
     db: AsyncSession = Depends(get_db),
 ) -> Any:
     """Handle the GitHub callback: exchange code, upsert user, issue JWT."""
-    if not settings.github_client_id:
-        raise HTTPException(status_code=501, detail="GitHub OAuth not configured")
-
-    try:
-        github_token = await exchange_code(code)
-    except Exception as exc:
-        raise HTTPException(status_code=400, detail=f"OAuth code exchange failed: {exc}")
-
-    try:
-        gh_user = await fetch_github_user(github_token)
-    except Exception as exc:
-        raise HTTPException(status_code=400, detail=f"Failed to fetch GitHub profile: {exc}")
-
-    result = await db.execute(select(User).where(User.github_login == gh_user.login))
-    user = result.scalar_one_or_none()
-
-    if user is None:
-        user = User(
-            id=f"gh-{gh_user.id}",
-            auth_provider="github",
-            github_id=gh_user.id,
-            github_login=gh_user.login,
-            name=gh_user.name,
-            email=gh_user.email,
-            avatar_url=gh_user.avatar_url,
-            github_token_enc=encrypt(github_token),
-        )
-        db.add(user)
-    else:
-        user.name = gh_user.name
-        user.email = gh_user.email
-        user.avatar_url = gh_user.avatar_url
-        user.github_token_enc = encrypt(github_token)
-
-    await db.commit()
-    access_token = create_access_token(user.id)
-
-    return {
-        "access_token": access_token,
-        "token_type": "bearer",
-        "user": {
-            "id": user.id,
-            "login": user.github_login,
-            "name": user.name,
-            "email": user.email,
-            "avatar_url": user.avatar_url,
-        },
-    }
+    _require_provider(settings.github_client_id, "GitHub")
+    token = await _ask_provider(exchange_code(code), "OAuth code exchange failed")
+    found = await _ask_provider(fetch_github_user(token), "Failed to fetch GitHub profile")
+    profile = _Profile(
+        user_id=f"gh-{found.id}",
+        provider="github",
+        login=found.login,
+        name=found.name,
+        email=found.email,
+        avatar_url=found.avatar_url,
+        github_id=found.id,
+    )
+    return _token_response(await _save_oauth_user(db, profile, token))
 
 
 # ---------------------------------------------------------------------------
@@ -127,11 +174,7 @@ async def oauth_callback(
 @router.get("/google/login", summary="Start Google OAuth flow")
 async def google_login() -> Any:
     """Redirect the user to Google for authorization."""
-    if not settings.google_client_id:
-        raise HTTPException(
-            status_code=501,
-            detail="Google OAuth not configured",
-        )
+    _require_provider(settings.google_client_id, "Google")
     state = secrets.token_urlsafe(32)
     url = build_google_authorize_url(state)
     return RedirectResponse(url=url, status_code=302)
@@ -144,61 +187,21 @@ async def google_callback(
     db: AsyncSession = Depends(get_db),
 ) -> Any:
     """Handle the Google callback: exchange code, upsert user, issue JWT."""
-    if not settings.google_client_id:
-        raise HTTPException(status_code=501, detail="Google OAuth not configured")
-
-    try:
-        google_token = await exchange_google_code(code)
-    except Exception as exc:
-        raise HTTPException(status_code=400, detail=f"Google code exchange failed: {exc}")
-
-    try:
-        g_user = await fetch_google_user(google_token)
-    except Exception as exc:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Failed to fetch Google profile: {exc}",
-        )
-
-    if not g_user.verified_email:
+    _require_provider(settings.google_client_id, "Google")
+    token = await _ask_provider(exchange_google_code(code), "Google code exchange failed")
+    found = await _ask_provider(fetch_google_user(token), "Failed to fetch Google profile")
+    if not found.verified_email:
         raise HTTPException(status_code=400, detail="Google email not verified")
 
-    # Use email as the login key for Google users
-    login_key = f"google:{g_user.email}"
-    result = await db.execute(select(User).where(User.github_login == login_key))
-    user = result.scalar_one_or_none()
-
-    if user is None:
-        user = User(
-            id=f"go-{g_user.id}",
-            auth_provider="google",
-            github_login=login_key,
-            name=g_user.name,
-            email=g_user.email,
-            avatar_url=g_user.picture,
-            github_token_enc=encrypt(google_token),
-        )
-        db.add(user)
-    else:
-        user.name = g_user.name
-        user.email = g_user.email
-        user.avatar_url = g_user.picture
-        user.github_token_enc = encrypt(google_token)
-
-    await db.commit()
-    access_token = create_access_token(user.id)
-
-    return {
-        "access_token": access_token,
-        "token_type": "bearer",
-        "user": {
-            "id": user.id,
-            "login": user.github_login,
-            "name": user.name,
-            "email": user.email,
-            "avatar_url": user.avatar_url,
-        },
-    }
+    profile = _Profile(
+        user_id=f"go-{found.id}",
+        provider="google",
+        login=f"google:{found.email}",  # the email is the login key for Google users
+        name=found.name,
+        email=found.email,
+        avatar_url=found.picture,
+    )
+    return _token_response(await _save_oauth_user(db, profile, token))
 
 
 # ---------------------------------------------------------------------------
@@ -217,6 +220,17 @@ class LoginRequest(BaseModel):
     password: str
 
 
+def _require_credentials(email: str, password: str) -> None:
+    if not email or not password:
+        raise HTTPException(status_code=422, detail="Email and password are required")
+
+
+def _password_matches(password: str, user: User | None) -> bool:
+    if user is None or not user.password_hash:
+        return False
+    return verify_password(password, user.password_hash)
+
+
 @router.post("/signup", summary="Register with email and password")
 async def local_signup(
     body: SignupRequest,
@@ -227,60 +241,28 @@ async def local_signup(
     The password is hashed with bcrypt before storage.
     Returns a JWT access token on success.
     """
-    import uuid
-
-    from eidos.auth.password import hash_password
-
-    if not body.email or not body.password:
-        raise HTTPException(status_code=422, detail="Email and password are required")
-
+    _require_credentials(body.email, body.password)
     if len(body.password) < 6:
         raise HTTPException(status_code=422, detail="Password must be at least 6 characters")
 
-    # Check if email already exists
-    login_key = f"local:{body.email.lower().strip()}"
-    result = await db.execute(select(User).where(User.github_login == login_key))
-    existing = result.scalar_one_or_none()
-    if existing:
+    email = body.email.lower().strip()
+    login_key = f"local:{email}"
+    if await _user_by_login(db, login_key):
         raise HTTPException(status_code=409, detail="Email already registered")
 
-    user_id = f"lo-{uuid.uuid4().hex[:16]}"
-    pw_hash = hash_password(body.password)
-
-    # Determine role: superadmin only if email matches explicit config.
-    from eidos.storage.models import UserRole
-
-    role = UserRole.user
-    email_lower = body.email.lower().strip()
-    if settings.superadmin_email and email_lower == settings.superadmin_email.lower().strip():
-        role = UserRole.superadmin
-
     user = User(
-        id=user_id,
+        id=f"lo-{uuid.uuid4().hex[:16]}",
         auth_provider="local",
         github_login=login_key,
         name=body.name or body.email.split("@")[0],
-        email=email_lower,
+        email=email,
         avatar_url="",
-        password_hash=pw_hash,
-        role=role,
+        password_hash=hash_password(body.password),
+        role=UserRole.superadmin if _is_superadmin_email(email) else UserRole.user,
     )
     db.add(user)
     await db.commit()
-
-    access_token = create_access_token(user.id)
-    return {
-        "access_token": access_token,
-        "token_type": "bearer",
-        "user": {
-            "id": user.id,
-            "login": user.github_login,
-            "name": user.name,
-            "email": user.email,
-            "role": user.role,
-            "avatar_url": user.avatar_url,
-        },
-    }
+    return _token_response(user, with_role=True)
 
 
 @router.post("/login", summary="Login with email and password")
@@ -289,45 +271,19 @@ async def local_login(
     db: AsyncSession = Depends(get_db),
 ) -> Any:
     """Authenticate with email and password. Returns a JWT access token."""
-    from eidos.auth.password import verify_password
-
-    if not body.email or not body.password:
-        raise HTTPException(status_code=422, detail="Email and password are required")
-
-    login_key = f"local:{body.email.lower().strip()}"
-    result = await db.execute(select(User).where(User.github_login == login_key))
-    user = result.scalar_one_or_none()
-
-    if user is None or not user.password_hash:
+    _require_credentials(body.email, body.password)
+    user = await _user_by_login(db, f"local:{body.email.lower().strip()}")
+    if not _password_matches(body.password, user):
+        # one message for an unknown address and a wrong password: do not reveal who is registered
         raise HTTPException(status_code=401, detail="Invalid email or password")
-
-    if not verify_password(body.password, user.password_hash):
-        raise HTTPException(status_code=401, detail="Invalid email or password")
+    assert user is not None
 
     # Auto-promote to superadmin if email matches config
-    from eidos.storage.models import UserRole
-
-    if (
-        settings.superadmin_email
-        and user.email.lower() == settings.superadmin_email.lower().strip()
-        and user.role != UserRole.superadmin
-    ):
+    if _is_superadmin_email(user.email.lower()) and user.role != UserRole.superadmin:
         user.role = UserRole.superadmin
         await db.commit()
 
-    access_token = create_access_token(user.id)
-    return {
-        "access_token": access_token,
-        "token_type": "bearer",
-        "user": {
-            "id": user.id,
-            "login": user.github_login,
-            "name": user.name,
-            "email": user.email,
-            "role": user.role,
-            "avatar_url": user.avatar_url,
-        },
-    }
+    return _token_response(user, with_role=True)
 
 
 # ---------------------------------------------------------------------------
@@ -361,6 +317,32 @@ async def logout() -> Any:
 # ---------------------------------------------------------------------------
 
 
+def _parse_scopes(scopes: str) -> list[str]:
+    requested = [s.strip() for s in scopes.split(",") if s.strip()]
+    invalid = validate_scopes(requested)
+    if invalid:
+        raise HTTPException(status_code=400, detail=f"Invalid scopes: {', '.join(invalid)}")
+    return requested
+
+
+def _iso(moment: datetime | None) -> str | None:
+    return moment.isoformat() if moment else None
+
+
+def _key_details(key: ApiKey) -> dict[str, Any]:
+    """What may be shown of a stored key."""
+    return {
+        "id": key.id,
+        "name": key.name,
+        "prefix": key.prefix,
+        "scopes": (key.scopes or "*").split(","),
+        "expires_at": _iso(key.expires_at),
+        "last_used_at": _iso(key.last_used_at),
+        "usage_count": key.usage_count or 0,
+        "created_at": _iso(key.created_at) or "",
+    }
+
+
 @router.post(
     "/api-keys",
     status_code=201,
@@ -383,32 +365,11 @@ async def create_api_key(
     db: AsyncSession = Depends(get_db),
 ) -> Any:
     """Create a new API key with optional scopes and expiration."""
-    import hashlib
-    import uuid
-    from datetime import timedelta
-
-    from eidos.auth.scopes import validate_scopes
-    from eidos.storage.models import ApiKey
-
-    # Validate scopes
-    scope_list = [s.strip() for s in scopes.split(",") if s.strip()]
-    invalid = validate_scopes(scope_list)
-    if invalid:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Invalid scopes: {', '.join(invalid)}",
-        )
-
+    scope_list = _parse_scopes(scopes)
     key_id = uuid.uuid4().hex[:12]
     raw_key = f"eidos_{secrets.token_urlsafe(32)}"
     prefix = raw_key[:12]
-    key_hash = hashlib.sha256(raw_key.encode()).hexdigest()
-
-    expires_at = None
-    if expires_in_days:
-        from datetime import UTC, datetime
-
-        expires_at = datetime.now(UTC) + timedelta(days=expires_in_days)
+    expires_at = datetime.now(UTC) + timedelta(days=expires_in_days) if expires_in_days else None
 
     await store_if_anonymous(db, user)
     db.add(
@@ -416,7 +377,7 @@ async def create_api_key(
             id=key_id,
             user_id=user.id,
             name=name,
-            key_hash=key_hash,
+            key_hash=hashlib.sha256(raw_key.encode()).hexdigest(),
             prefix=prefix,
             scopes=",".join(scope_list),
             expires_at=expires_at,
@@ -430,7 +391,7 @@ async def create_api_key(
         "key": raw_key,
         "prefix": prefix,
         "scopes": scope_list,
-        "expires_at": expires_at.isoformat() if expires_at else None,
+        "expires_at": _iso(expires_at),
     }
 
 
@@ -444,27 +405,12 @@ async def list_api_keys(
     db: AsyncSession = Depends(get_db),
 ) -> Any:
     """List all active API keys for the current user."""
-    from eidos.storage.models import ApiKey
-
     result = await db.execute(
         select(ApiKey)
         .where(ApiKey.user_id == user.id, ApiKey.is_active.is_(True))
         .order_by(ApiKey.created_at.desc())
     )
-    keys = result.scalars().all()
-    return [
-        {
-            "id": k.id,
-            "name": k.name,
-            "prefix": k.prefix,
-            "scopes": (k.scopes or "*").split(","),
-            "expires_at": k.expires_at.isoformat() if k.expires_at else None,
-            "last_used_at": k.last_used_at.isoformat() if k.last_used_at else None,
-            "usage_count": k.usage_count or 0,
-            "created_at": k.created_at.isoformat() if k.created_at else "",
-        }
-        for k in keys
-    ]
+    return [_key_details(k) for k in result.scalars().all()]
 
 
 @router.delete(
@@ -478,8 +424,6 @@ async def revoke_api_key(
     db: AsyncSession = Depends(get_db),
 ) -> Any:
     """Revoke (deactivate) an API key."""
-    from eidos.storage.models import ApiKey
-
     result = await db.execute(select(ApiKey).where(ApiKey.id == key_id, ApiKey.user_id == user.id))
     key = result.scalar_one_or_none()
     if key is None:
@@ -497,6 +441,4 @@ async def revoke_api_key(
 )
 async def list_scopes() -> Any:
     """Return the scope catalog."""
-    from eidos.auth.scopes import SCOPES
-
     return {"scopes": SCOPES}
