@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { api, type Repo, type RepoStatus, type Snapshot } from "@/lib/api";
@@ -83,6 +84,11 @@ export function RepositoryCard({ repo, onDelete }: { repo: Repo; onDelete: (repo
         {repo.url} ({repo.default_branch})
       </p>
       {latest ? <Progress snapshot={latest} /> : <p>Not analysed yet</p>}
+      {latest?.status === "completed" && (
+        <Link href={`/repos/${encodeURIComponent(repo.id)}`} className="underline" aria-label={`Report for ${repo.name}`}>
+          Report
+        </Link>
+      )}
       {failure && (
         <p role="alert" className={problem}>
           {failure}
