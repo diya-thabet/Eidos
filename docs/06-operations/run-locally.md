@@ -58,5 +58,5 @@ Create the superadmin account before the server is reachable by anyone else.
 
 ## Frontend
 
-From `src/frontend/`, copy `.env.example` to `.env.local`, then `npm install` and `npm run dev`
-(http://localhost:3000).
+From `src/frontend/` (Node 24): `npm ci`, then `npm run dev` (http://localhost:3000). The API address is
+`EIDOS_API_URL`, `http://localhost:8000` if unset; to change it, copy `.env.example` to `.env.local`.

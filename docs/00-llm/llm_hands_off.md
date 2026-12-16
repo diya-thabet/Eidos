@@ -45,7 +45,7 @@ and questions about the code. FastAPI backend, Next.js frontend. Being brought u
 ## 4. Traps and environment notes
 
 - Tests need PostgreSQL: `docker compose -f deploy/docker-compose.test.yml up -d`. On 2026-12-13 the agent used the
-  owner's existing TimescaleDB image instead (container `eidos-test-pg`, port 55432) to avoid a download.
+  owner's existing TimescaleDB image instead (container `eidos-test-pg`, now on port 55100 because Windows reserves 55432: set `EIDOS_TEST_DATABASE_URL`).
 - A test that leaks a database session would block the next table clearing: the test engine has a lock timeout.
 - The Python package is `eidos` (renamed from `app` on 2026-12-12). `app` now only means the FastAPI object in
   `eidos.main`. Test data still contains made-up `app.*` names: leave them.
@@ -83,6 +83,14 @@ See [still wanted](../07-management/still_wanted_from_team.md).
 The order is in [the backlog](../07-management/backlog.md).
 
 ## 8. Session log (newest first)
+
+### 2026-12-16: code health hotspots, new web app
+
+- Done: hotspots split with identical output (PR 25, PR 26). `src/frontend` rebuilt from scratch: sign-in,
+  repositories, analysis progress; security decisions in [ADR 0003](../adr/0003-web-app-security.md).
+- Next: the rows of [web parity](../02-architecture/web-parity.md). `frontend-lite` goes when all are done.
+- Traps: `merge_guard.py` can exit 1 after a successful merge (the local branch switch fails on line-ending
+  differences): check the pull request's state. A killed test run can leave `eidos_test` dropped.
 
 ### 2026-12-12: detailed docs, redesign plan, formatting, CI gates
 

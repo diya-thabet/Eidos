@@ -1,0 +1,97 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page, test } from "@playwright/test";
+
+const HOSTILE = "<img src=x onerror=alert(1)><script>alert(2)</script>";
+
+/** Fails the test if anything runs that should not, or if the browser blocks our own code. */
+function watch(page: Page): string[] {
+  const problems: string[] = [];
+  page.on("dialog", (dialog) => {
+    problems.push(`dialog: ${dialog.message()}`);
+    void dialog.dismiss();
+  });
+  page.on("console", (message) => {
+    if (message.text().includes("Content Security Policy")) problems.push(message.text());
+  });
+  page.on("pageerror", (error) => problems.push(error.message));
+  return problems;
+}
+
+async function signIn(page: Page) {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill("e2e@example.com");
+  await page.getByLabel("Password").fill("secret123");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Repositories" })).toBeVisible();
+}
+
+test("a visitor without a session is sent to sign in", async ({ page }) => {
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/login$/);
+});
+
+test("page scripts cannot read the token", async ({ page, context }) => {
+  const problems = watch(page);
+  await signIn(page);
+
+  const readable = await page.evaluate(() => document.cookie + JSON.stringify(localStorage) + JSON.stringify(sessionStorage));
+  expect(readable).not.toContain("e2e-secret-token");
+  const [cookie] = await context.cookies();
+  expect(cookie).toMatchObject({ name: "eidos_session", httpOnly: true, sameSite: "Lax" });
+  expect(problems).toEqual([]);
+});
+
+test("hostile repository data is shown as text and runs nothing", async ({ page }) => {
+  const problems = watch(page);
+  await signIn(page);
+
+  await expect(page.getByRole("heading", { name: HOSTILE })).toBeVisible();
+  await expect(page.locator("img[src=x]")).toHaveCount(0);
+  await expect(page.locator('a[href^="javascript"]')).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
+test("sign out ends the session", async ({ page, context }) => {
+  await signIn(page);
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  expect(await context.cookies()).toEqual([]);
+});
+
+for (const path of ["/", "/login", "/no-such-page"]) {
+  test(`security headers on ${path}`, async ({ request }) => {
+    const headers = (await request.get(path)).headers();
+    expect(headers["content-security-policy"]).toMatch(/script-src 'self' 'nonce-[^']+' 'strict-dynamic';/);
+    expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
+    expect(headers["content-security-policy"]).not.toContain("unsafe-eval");
+    expect(headers["x-content-type-options"]).toBe("nosniff");
+    expect(headers["x-frame-options"]).toBe("DENY");
+    expect(headers["referrer-policy"]).toBe("no-referrer");
+    expect(headers["x-powered-by"]).toBeUndefined();
+  });
+}
+
+test("a change from another site is refused", async ({ request }) => {
+  const foreign = await request.post("/api/auth/login", { headers: { origin: "https://evil.example" }, data: {} });
+  expect(foreign.status()).toBe(403);
+  expect(foreign.headers()["set-cookie"]).toBeUndefined();
+});
+
+test("a crafted path does not reach another host", async ({ request }) => {
+  const response = await request.get("/api/%2F%2Fevil.example/x", { maxRedirects: 0 });
+  expect(await response.json()).toEqual({ detail: "Not authenticated" });
+});
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`no accessibility violations, ${colorScheme}`, async ({ browser }) => {
+    const context = await browser.newContext({ colorScheme });
+    const page = await context.newPage();
+    await page.goto("/login");
+    await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await signIn(page);
+    await expect(page.getByText("Not analysed yet")).toBeVisible();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await context.close();
+  });
+}

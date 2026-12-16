@@ -1,30 +1,21 @@
-import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
-import { Toaster } from "sonner";
-import { QueryProvider } from "@/components/providers/query-provider";
-import { ThemeProvider } from "@/components/providers/theme-provider";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
-const jetbrains = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono" });
+import type { Metadata } from "next";
+import { connection } from "next/server";
+import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
-  title: { default: "Eidos", template: "%s | Eidos" },
-  description: "Legacy Code Intelligence -- Explains, documents, and reviews your codebase.",
-  icons: { icon: "/favicon.ico" },
+  title: "Eidos",
+  description: "Documentation and code health you can trust",
+  icons: { icon: "/logo-favicon.svg" },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  // every page is rendered per request, so that its scripts carry that request's nonce
+  await connection();
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className={`${inter.variable} ${jetbrains.variable} font-sans`}>
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-          <QueryProvider>
-            {children}
-            <Toaster richColors position="bottom-right" />
-          </QueryProvider>
-        </ThemeProvider>
-      </body>
+    <html lang="en">
+      <body>{children}</body>
     </html>
   );
 }

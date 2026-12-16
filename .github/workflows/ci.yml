@@ -45,7 +45,7 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           if [ -z "$BASE" ]; then
-            printf 'code=true\ndownloads=true\n' >> "$GITHUB_OUTPUT"
+            printf 'code=true\ndownloads=true\nweb=true\n' >> "$GITHUB_OUTPUT"
           else
             git diff --name-only --no-renames "$BASE...$HEAD" > changed.txt
             python3 tools/ci/changes.py < changed.txt >> "$GITHUB_OUTPUT"
@@ -131,3 +131,70 @@ jobs:
         run: |
           pip install pip-audit==2.10.1
           pip-audit --requirement src/backend/constraints.txt --no-deps --disable-pip
+
+  # Reports on every pull request, so it can be a required check; the steps run when the web app changed.
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: src/frontend
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Find out what changed
+        id: changes
+        working-directory: .
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ -z "$BASE" ]; then
+            echo 'web=true' >> "$GITHUB_OUTPUT"
+          else
+            git diff --name-only --no-renames "$BASE...$HEAD" | python3 tools/ci/changes.py >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        if: steps.changes.outputs.web == 'true'
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: src/frontend/package-lock.json
+
+      - name: Install locked dependencies
+        if: steps.changes.outputs.web == 'true'
+        run: npm ci
+
+      - name: Known vulnerabilities in dependencies
+        if: steps.changes.outputs.web == 'true'
+        run: npm audit --audit-level=high
+
+      - name: API types match the API description
+        if: steps.changes.outputs.web == 'true'
+        run: |
+          npm run api:types
+          git diff --exit-code src/lib/api-types.ts
+
+      - name: Lint, types and unit tests
+        if: steps.changes.outputs.web == 'true'
+        run: |
+          npm run lint
+          npm run typecheck
+          npm test
+
+      - name: Build, browser and security tests
+        if: steps.changes.outputs.web == 'true'
+        run: |
+          npm run build
+          npx playwright install --with-deps chromium
+          npm run test:e2e
+
+      - name: Container image builds
+        if: steps.changes.outputs.web == 'true'
+        run: docker build --tag eidos-web .
+

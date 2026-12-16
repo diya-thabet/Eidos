@@ -1,0 +1,35 @@
+import type { components } from "./api-types";
+
+type Schemas = components["schemas"];
+export type Repo = Schemas["RepoOut"];
+export type NewRepo = Pick<Schemas["RepoCreate"], "name" | "url" | "default_branch">;
+export type Snapshot = Schemas["SnapshotOut"];
+export type RepoStatus = Schemas["RepoStatus"];
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+/** The API explains refusals in `detail`: a sentence, or a list of field errors. */
+function explain(body: unknown, status: number): string {
+  const detail = (body as { detail?: unknown } | null)?.detail;
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail)) return detail.map((item) => String(item.msg)).join(", ");
+  return `The request failed (${status})`;
+}
+
+export async function api<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+  const response = await fetch(`/api/${path}`, {
+    method,
+    headers: body ? { "content-type": "application/json" } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const answer: unknown = response.status === 204 ? null : await response.json().catch(() => null);
+  if (!response.ok) throw new ApiError(response.status, explain(answer, response.status));
+  return answer as T;
+}
