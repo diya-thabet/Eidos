@@ -1,6 +1,12 @@
 import { RepositoryReport } from "@/components/repository-report";
 
-export default async function Page({ params }: { params: Promise<{ repoId: string }> }) {
+type Props = {
+  params: Promise<{ repoId: string }>;
+  searchParams: Promise<{ snapshot?: string }>;
+};
+
+export default async function Page({ params, searchParams }: Props) {
   const { repoId } = await params;
-  return <RepositoryReport repoId={repoId} />;
+  const { snapshot } = await searchParams;
+  return <RepositoryReport repoId={repoId} wanted={snapshot} />;
 }

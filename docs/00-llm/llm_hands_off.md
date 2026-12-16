@@ -88,6 +88,11 @@ The order is in [the backlog](../07-management/backlog.md).
 
 ## 8. Session log (newest first)
 
+### 2026-12-17: snapshots in the web app
+
+- Done: list, compare (symbols) and delete at `/repos/{id}/snapshots`; a report can show any finished snapshot.
+- Next: index the three foreign keys that make deletes slow (backlog), then files and symbols.
+
 ### 2026-12-17: overview and code health in the web app
 
 - Done: `/repos/{id}` shows the newest finished analysis: totals, symbols by kind, the score and the findings.

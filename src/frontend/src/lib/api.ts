@@ -7,6 +7,7 @@ export type Snapshot = Schemas["SnapshotOut"];
 export type RepoStatus = Schemas["RepoStatus"];
 export type Overview = Schemas["AnalysisOverview"];
 export type HealthScore = Schemas["HealthScoreOut"];
+export type SnapshotDiff = Schemas["SnapshotDiffResponse"];
 
 /** The API declares the health report as a free-form object, so it cannot be generated. */
 export type Finding = {
@@ -18,6 +19,9 @@ export type Finding = {
   message: string;
 };
 export type HealthReport = { findings: Finding[]; summary: Record<string, number> };
+
+/** The API's times are UTC, and the reader is told so. */
+export const when = (time: string) => `${time.slice(0, 16).replace("T", " ")} UTC`;
 
 export class ApiError extends Error {
   constructor(

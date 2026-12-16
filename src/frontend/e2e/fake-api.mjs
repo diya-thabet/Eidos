@@ -14,7 +14,10 @@ const repo = {
 
 const snapshot = { id: "s1", status: "completed", file_count: 3, created_at: "2026-01-02T00:00:00Z" };
 const AT = "/repos/r1/snapshots/s1";
+const older = { ...snapshot, id: "s0", created_at: "2026-01-01T00:00:00Z" };
+const changed = { fq_name: HOSTILE, kind: HOSTILE, file_path: HOSTILE, change: "" };
 const report = {
+  "/repos/r1/snapshots/s0/diff/s1": { added: [changed], removed: [], modified: [] },
   [`${AT}/overview`]: { total_symbols: 9, total_edges: 4, total_modules: 1, symbols_by_kind: { [HOSTILE]: 9 } },
   [`${AT}/health-score`]: { overall: 71.5, grade: "C", categories: [{ category: HOSTILE, score: 50 }] },
   [`${AT}/health`]: {
@@ -31,7 +34,7 @@ createServer((request, response) => {
   if (request.url === "/auth/login") return answer(200, { access_token: TOKEN, user: { name: "E2E" } });
   if (request.headers.authorization !== `Bearer ${TOKEN}`) return answer(401, { detail: "Not authenticated" });
   if (request.url === "/repos") return answer(200, [repo]);
-  if (request.url === "/repos/r1/status") return answer(200, { repo_id: "r1", name: HOSTILE, snapshots: [snapshot] });
+  if (request.url === "/repos/r1/status") return answer(200, { repo_id: "r1", name: HOSTILE, snapshots: [older, snapshot] });
   if (Object.hasOwn(report, request.url)) return answer(200, report[request.url]);
   return answer(404, { detail: "Not found" });
 }).listen(8799, "127.0.0.1");
