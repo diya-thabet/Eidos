@@ -4,7 +4,7 @@ area: llm
 tags: [llm]
 source: "code as of 2026-12-12"
 status: live
-last_updated: 2026-12-12
+last_updated: 2026-12-16
 ---
 
 # Hand-off: Eidos
@@ -46,6 +46,9 @@ and questions about the code. FastAPI backend, Next.js frontend. Being brought u
 
 - Tests need PostgreSQL: `docker compose -f deploy/docker-compose.test.yml up -d`. On 2026-12-13 the agent used the
   owner's existing TimescaleDB image instead (container `eidos-test-pg`, now on port 55100 because Windows reserves 55432: set `EIDOS_TEST_DATABASE_URL`).
+- If the tests hang before the first one, look at `pg_stat_activity` for queued `DROP DATABASE`: on 2026-12-16 a
+  checkpoint in `eidos-test-pg` took 23 minutes (269,000 files). A fresh container of the same image with
+  `-c fsync=off` ran the suite in 12 minutes. Test data only: never do this to a database that matters.
 - A test that leaks a database session would block the next table clearing: the test engine has a lock timeout.
 - The Python package is `eidos` (renamed from `app` on 2026-12-12). `app` now only means the FastAPI object in
   `eidos.main`. Test data still contains made-up `app.*` names: leave them.
@@ -83,6 +86,12 @@ See [still wanted](../07-management/still_wanted_from_team.md).
 The order is in [the backlog](../07-management/backlog.md).
 
 ## 8. Session log (newest first)
+
+### 2026-12-16: sign-in `state` check
+
+- Done: GitHub and Google callbacks refuse an answer the browser did not ask for (`eidos/auth/oauth_state.py`).
+  Callers that fetched the callback without first opening the login address now get 400.
+- Next: the rows of [web parity](../02-architecture/web-parity.md). Sign-in errors still echo exception text.
 
 ### 2026-12-16: code health hotspots, new web app
 

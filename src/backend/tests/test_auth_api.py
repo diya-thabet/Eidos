@@ -16,6 +16,7 @@ from eidos.auth.token_service import create_access_token
 from eidos.main import app
 from eidos.storage.database import get_db
 from eidos.storage.models import User
+from tests import oauth_flow
 from tests.conftest import (
     create_tables,
     drop_tables,
@@ -104,7 +105,7 @@ class TestCallbackEndpoint:
             mock_exchange.return_value = "gh-token-123"
             mock_fetch.return_value = mock_gh_user
 
-            resp = await client.get("/auth/callback?code=testcode&state=xyz")
+            resp = await oauth_flow.sign_in(client, "/auth/login", "testcode")
 
         assert resp.status_code == 200
         data = resp.json()
@@ -130,7 +131,7 @@ class TestCallbackEndpoint:
             mock_exchange.return_value = "gh-token-456"
             mock_fetch.return_value = mock_gh_user
 
-            resp = await client.get("/auth/callback?code=testcode&state=xyz")
+            resp = await oauth_flow.sign_in(client, "/auth/login", "testcode")
 
         assert resp.status_code == 200
         data = resp.json()
@@ -145,7 +146,7 @@ class TestCallbackEndpoint:
             ms.github_client_id = "test-id"
             mock_exchange.side_effect = ValueError("bad code")
 
-            resp = await client.get("/auth/callback?code=bad&state=xyz")
+            resp = await oauth_flow.sign_in(client, "/auth/login", "bad")
         assert resp.status_code == 400
 
 
@@ -191,7 +192,7 @@ class TestSignInResponseShape:
             ms.github_client_id = "test-id"
             exchange.return_value = "gh-token"
             fetch.return_value = profile
-            resp = await client.get("/auth/callback?code=c&state=s")
+            resp = await oauth_flow.sign_in(client, "/auth/login", "c")
 
         body = resp.json()
         assert set(body) == {"access_token", "token_type", "user"}
