@@ -22,6 +22,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from eidos.engine.graph.graph_builder import CodeGraph
+from eidos.engine.graph.models import SymbolInfo, SymbolKind
 
 logger = logging.getLogger(__name__)
 
@@ -160,6 +161,38 @@ class HealthRule:
             "severity": cls.severity,
             "description": cls.description,
         }
+
+    def finding(
+        self, symbol: SymbolInfo | None, message: str, suggestion: str, fq_name: str = ""
+    ) -> HealthFinding:
+        """A finding of this rule about `symbol`, or about `fq_name` if there is no symbol."""
+        return HealthFinding(
+            rule_id=self.rule_id,
+            rule_name=self.rule_name,
+            category=self.category,
+            severity=self.severity,
+            symbol_fq_name=fq_name or (symbol.fq_name if symbol else ""),
+            file_path=symbol.file_path if symbol else "",
+            line=symbol.start_line if symbol else 0,
+            message=message,
+            suggestion=suggestion,
+        )
+
+
+class SymbolRule(HealthRule):
+    """A rule that judges one symbol at a time: say which kinds, and what is wrong with one."""
+
+    kinds: tuple[SymbolKind, ...] = ()  # empty: every kind
+    suggestion: str = ""
+
+    def verdict(self, symbol: SymbolInfo, graph: CodeGraph, config: HealthConfig) -> str | None:
+        """What is wrong with `symbol`, or None."""
+        raise NotImplementedError
+
+    def check(self, graph: CodeGraph, config: HealthConfig) -> list[HealthFinding]:
+        judged = (s for s in graph.symbols.values() if not self.kinds or s.kind in self.kinds)
+        verdicts = ((s, self.verdict(s, graph, config)) for s in judged)
+        return [self.finding(s, message, self.suggestion) for s, message in verdicts if message]
 
 
 # Import all rules from category modules

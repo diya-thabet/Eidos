@@ -6,15 +6,11 @@ Rules: see __all__
 
 from __future__ import annotations
 
+from itertools import combinations
+
 from eidos.engine.graph.graph_builder import CodeGraph
-from eidos.engine.graph.models import SymbolKind
-from eidos.engine.rules.code_health import (
-    HealthConfig,
-    HealthFinding,
-    HealthRule,
-    RuleCategory,
-    Severity,
-)
+from eidos.engine.graph.models import SymbolInfo, SymbolKind
+from eidos.engine.rules.code_health import HealthConfig, RuleCategory, Severity, SymbolRule
 
 __all__ = [
     "HighFanOutRule",
@@ -30,390 +26,184 @@ __all__ = [
     "ComplexityPerLineRule",
 ]
 
+_METHODS = (SymbolKind.METHOD, SymbolKind.CONSTRUCTOR)
+_CLASSES = (SymbolKind.CLASS, SymbolKind.STRUCT)
 
-class HighFanOutRule(HealthRule):
+
+def _lines(symbol: SymbolInfo) -> int:
+    return symbol.end_line - symbol.start_line + 1
+
+
+class _ComplexityRule(SymbolRule):
+    category = RuleCategory.COMPLEXITY
+    severity = Severity.WARNING
+
+
+class HighFanOutRule(_ComplexityRule):
     rule_id = "CX001"
     rule_name = "high_fan_out"
-    category = RuleCategory.COMPLEXITY
-    severity = Severity.WARNING
     description = "Method calls too many other methods"
+    kinds = _METHODS
+    suggestion = "Extract logic into intermediate methods"
 
-    def check(self, graph: CodeGraph, config: HealthConfig) -> list[HealthFinding]:
-        findings = []
-        for sym in graph.symbols.values():
-            if sym.kind not in (SymbolKind.METHOD, SymbolKind.CONSTRUCTOR):
-                continue
-            fan_out = graph.fan_out(sym.fq_name)
-            if fan_out > config.max_fan_out:
-                findings.append(
-                    HealthFinding(
-                        rule_id=self.rule_id,
-                        rule_name=self.rule_name,
-                        category=self.category,
-                        severity=self.severity,
-                        symbol_fq_name=sym.fq_name,
-                        file_path=sym.file_path,
-                        line=sym.start_line,
-                        message=f"Fan-out is {fan_out} (max {config.max_fan_out})",
-                        suggestion="Extract logic into intermediate methods",
-                    )
-                )
-        return findings
+    def verdict(self, symbol: SymbolInfo, graph: CodeGraph, config: HealthConfig) -> str | None:
+        fan_out = graph.fan_out(symbol.fq_name)
+        if fan_out <= config.max_fan_out:
+            return None
+        return f"Fan-out is {fan_out} (max {config.max_fan_out})"
 
 
-class HighFanInRule(HealthRule):
+class HighFanInRule(_ComplexityRule):
     rule_id = "CX002"
     rule_name = "high_fan_in"
-    category = RuleCategory.COMPLEXITY
     severity = Severity.INFO
     description = "Symbol is called by too many others (change is risky)"
+    suggestion = "High fan-in = high risk. Ensure thorough test coverage"
 
-    def check(self, graph: CodeGraph, config: HealthConfig) -> list[HealthFinding]:
-        findings = []
-        for sym in graph.symbols.values():
-            fan_in = graph.fan_in(sym.fq_name)
-            if fan_in > config.max_fan_in:
-                findings.append(
-                    HealthFinding(
-                        rule_id=self.rule_id,
-                        rule_name=self.rule_name,
-                        category=self.category,
-                        severity=self.severity,
-                        symbol_fq_name=sym.fq_name,
-                        file_path=sym.file_path,
-                        line=sym.start_line,
-                        message=f"Fan-in is {fan_in} (max {config.max_fan_in})",
-                        suggestion="High fan-in = high risk. Ensure thorough test coverage",
-                    )
-                )
-        return findings
+    def verdict(self, symbol: SymbolInfo, graph: CodeGraph, config: HealthConfig) -> str | None:
+        fan_in = graph.fan_in(symbol.fq_name)
+        if fan_in <= config.max_fan_in:
+            return None
+        return f"Fan-in is {fan_in} (max {config.max_fan_in})"
 
 
-class TooManyChildrenRule(HealthRule):
+class TooManyChildrenRule(_ComplexityRule):
     rule_id = "CX003"
     rule_name = "too_many_members"
-    category = RuleCategory.COMPLEXITY
-    severity = Severity.WARNING
     description = "Class has too many direct members"
+    kinds = _CLASSES
+    suggestion = "Split into smaller, focused classes"
 
-    def check(self, graph: CodeGraph, config: HealthConfig) -> list[HealthFinding]:
-        findings = []
-        for sym in graph.symbols.values():
-            if sym.kind not in (SymbolKind.CLASS, SymbolKind.STRUCT):
-                continue
-            count = len(graph.get_children(sym.fq_name))
-            if count > config.max_children:
-                findings.append(
-                    HealthFinding(
-                        rule_id=self.rule_id,
-                        rule_name=self.rule_name,
-                        category=self.category,
-                        severity=self.severity,
-                        symbol_fq_name=sym.fq_name,
-                        file_path=sym.file_path,
-                        line=sym.start_line,
-                        message=f"Class has {count} members (max {config.max_children})",
-                        suggestion="Split into smaller, focused classes",
-                    )
-                )
-        return findings
+    def verdict(self, symbol: SymbolInfo, graph: CodeGraph, config: HealthConfig) -> str | None:
+        count = len(graph.get_children(symbol.fq_name))
+        if count <= config.max_children:
+            return None
+        return f"Class has {count} members (max {config.max_children})"
 
 
-# ==================================================================
-# DOCUMENTATION rules
-# ==================================================================
+def _classes_used(symbol: SymbolInfo, graph: CodeGraph) -> set[str]:
+    """The other classes whose members the methods of this class call."""
+    callees = (c for child in graph.get_children(symbol.fq_name) for c in graph.get_callees(child))
+    parents = {graph.symbols[c].parent_fq_name for c in callees if c in graph.symbols}
+    return {p for p in parents if p and p != symbol.fq_name}
 
 
-class CouplingBetweenObjectsRule(HealthRule):
+class CouplingBetweenObjectsRule(_ComplexityRule):
     rule_id = "MT001"
     rule_name = "high_coupling"
-    category = RuleCategory.COMPLEXITY
-    severity = Severity.WARNING
     description = "Class depends on too many other classes (CBO metric)"
+    kinds = _CLASSES
+    suggestion = "Reduce dependencies; apply dependency inversion"
 
-    def check(self, graph: CodeGraph, config: HealthConfig) -> list[HealthFinding]:
-        findings = []
+    def verdict(self, symbol: SymbolInfo, graph: CodeGraph, config: HealthConfig) -> str | None:
         threshold = config.max_fan_out  # reuse
-        for sym in graph.symbols.values():
-            if sym.kind not in (SymbolKind.CLASS, SymbolKind.STRUCT):
-                continue
-            deps: set[str] = set()
-            for child_fq in graph.get_children(sym.fq_name):
-                for callee in graph.get_callees(child_fq):
-                    cs = graph.symbols.get(callee)
-                    if cs and cs.parent_fq_name and cs.parent_fq_name != sym.fq_name:
-                        deps.add(cs.parent_fq_name)
-            if len(deps) > threshold:
-                findings.append(
-                    HealthFinding(
-                        rule_id=self.rule_id,
-                        rule_name=self.rule_name,
-                        category=self.category,
-                        severity=self.severity,
-                        symbol_fq_name=sym.fq_name,
-                        file_path=sym.file_path,
-                        line=sym.start_line,
-                        message=f"Coupled to {len(deps)} classes (CBO > {threshold})",
-                        suggestion="Reduce dependencies; apply dependency inversion",
-                    )
-                )
-        return findings
+        count = len(_classes_used(symbol, graph))
+        if count <= threshold:
+            return None
+        return f"Coupled to {count} classes (CBO > {threshold})"
 
 
-class LackOfCohesionRule(HealthRule):
+class LackOfCohesionRule(_ComplexityRule):
     rule_id = "MT002"
     rule_name = "low_cohesion"
-    category = RuleCategory.COMPLEXITY
-    severity = Severity.WARNING
     description = "Class methods operate on disjoint sets of dependencies (LCOM-like)"
+    kinds = _CLASSES
+    suggestion = "Split into focused classes with shared state"
 
-    def check(self, graph: CodeGraph, config: HealthConfig) -> list[HealthFinding]:
-        findings = []
-        for sym in graph.symbols.values():
-            if sym.kind not in (SymbolKind.CLASS, SymbolKind.STRUCT):
-                continue
-            children = graph.get_children(sym.fq_name)
-            methods = [
-                c
-                for c in children
-                if c in graph.symbols and graph.symbols[c].kind == SymbolKind.METHOD
-            ]
-            if len(methods) < 4:
-                continue
-            callsets: list[set[str]] = []
-            for m in methods:
-                callsets.append(set(graph.get_callees(m)))
-            if not callsets:
-                continue
-            pairs_sharing = 0
-            total_pairs = 0
-            for i in range(len(callsets)):
-                for j in range(i + 1, len(callsets)):
-                    total_pairs += 1
-                    if callsets[i] & callsets[j]:
-                        pairs_sharing += 1
-            if total_pairs > 0:
-                cohesion = pairs_sharing / total_pairs
-                if cohesion < 0.2:
-                    findings.append(
-                        HealthFinding(
-                            rule_id=self.rule_id,
-                            rule_name=self.rule_name,
-                            category=self.category,
-                            severity=self.severity,
-                            symbol_fq_name=sym.fq_name,
-                            file_path=sym.file_path,
-                            line=sym.start_line,
-                            message=(
-                                f"Low cohesion ({cohesion:.0%}) -- methods share few dependencies"
-                            ),
-                            suggestion="Split into focused classes with shared state",
-                        )
-                    )
-        return findings
+    def verdict(self, symbol: SymbolInfo, graph: CodeGraph, config: HealthConfig) -> str | None:
+        calls = [
+            set(graph.get_callees(c))
+            for c in graph.get_children(symbol.fq_name)
+            if c in graph.symbols and graph.symbols[c].kind == SymbolKind.METHOD
+        ]
+        if len(calls) < 4:
+            return None
+        pairs = list(combinations(calls, 2))
+        cohesion = sum(1 for a, b in pairs if a & b) / len(pairs)
+        if cohesion >= 0.2:
+            return None
+        return f"Low cohesion ({cohesion:.0%}) -- methods share few dependencies"
 
 
-class ComplexityDensityRule(HealthRule):
+class ComplexityDensityRule(_ComplexityRule):
     rule_id = "MT003"
     rule_name = "complexity_density"
-    category = RuleCategory.COMPLEXITY
-    severity = Severity.WARNING
     description = "Method has high fan-out relative to its size (too much in too few lines)"
+    kinds = (SymbolKind.METHOD,)
+    suggestion = "Extract helper methods to reduce density"
 
-    def check(self, graph: CodeGraph, config: HealthConfig) -> list[HealthFinding]:
-        findings = []
-        for sym in graph.symbols.values():
-            if sym.kind != SymbolKind.METHOD:
-                continue
-            loc = sym.end_line - sym.start_line + 1
-            if loc < 5:
-                continue
-            fan_out = graph.fan_out(sym.fq_name)
-            density = fan_out / loc
-            if density > 0.5 and fan_out >= 5:
-                findings.append(
-                    HealthFinding(
-                        rule_id=self.rule_id,
-                        rule_name=self.rule_name,
-                        category=self.category,
-                        severity=self.severity,
-                        symbol_fq_name=sym.fq_name,
-                        file_path=sym.file_path,
-                        line=sym.start_line,
-                        message=(
-                            f"Complexity density {density:.2f} ({fan_out} calls in {loc} lines)"
-                        ),
-                        suggestion="Extract helper methods to reduce density",
-                    )
-                )
-        return findings
+    def verdict(self, symbol: SymbolInfo, graph: CodeGraph, config: HealthConfig) -> str | None:
+        lines = _lines(symbol)
+        fan_out = graph.fan_out(symbol.fq_name)
+        if lines < 5 or fan_out < 5 or fan_out / lines <= 0.5:
+            return None
+        return f"Complexity density {fan_out / lines:.2f} ({fan_out} calls in {lines} lines)"
 
 
-# ==================================================================
-# ARCHITECTURE rules
-# ==================================================================
+class _OverLimit(_ComplexityRule):
+    """A measurement of a function that must stay under a limit."""
+
+    kinds = _METHODS
+    measure: str  # the field of the symbol
+    setting: str  # the config value that overrides the limit
+    limit: int
+    label: str
+
+    def verdict(self, symbol: SymbolInfo, graph: CodeGraph, config: HealthConfig) -> str | None:
+        threshold = getattr(config, self.setting, self.limit)
+        value = getattr(symbol, self.measure)
+        if value <= threshold:
+            return None
+        return f"{self.label} is {value} (max {threshold})"
 
 
-# ==================================================================
-# CYCLOMATIC / COGNITIVE COMPLEXITY rules (computed by tree-sitter)
-# ==================================================================
-
-
-class HighCyclomaticRule(HealthRule):
+class HighCyclomaticRule(_OverLimit):
     rule_id = "CX004"
     rule_name = "high_cyclomatic_complexity"
-    category = RuleCategory.COMPLEXITY
-    severity = Severity.WARNING
     description = "Cyclomatic complexity exceeds 15"
-
-    def check(self, graph: CodeGraph, config: HealthConfig) -> list[HealthFinding]:
-        findings = []
-        threshold = getattr(config, "max_cyclomatic", 15)
-        for sym in graph.symbols.values():
-            if sym.kind not in (SymbolKind.METHOD, SymbolKind.CONSTRUCTOR):
-                continue
-            cc = sym.cyclomatic_complexity
-            if cc > threshold:
-                findings.append(
-                    HealthFinding(
-                        rule_id=self.rule_id,
-                        rule_name=self.rule_name,
-                        category=self.category,
-                        severity=self.severity,
-                        symbol_fq_name=sym.fq_name,
-                        file_path=sym.file_path,
-                        line=sym.start_line,
-                        message=f"Cyclomatic complexity is {cc} (max {threshold})",
-                        suggestion="Split into smaller functions with fewer branches",
-                    )
-                )
-        return findings
+    measure, setting, limit = "cyclomatic_complexity", "max_cyclomatic", 15
+    label = "Cyclomatic complexity"
+    suggestion = "Split into smaller functions with fewer branches"
 
 
-class VeryHighCyclomaticRule(HealthRule):
+class VeryHighCyclomaticRule(_OverLimit):
     rule_id = "CX005"
     rule_name = "very_high_cyclomatic_complexity"
-    category = RuleCategory.COMPLEXITY
     severity = Severity.ERROR
     description = "Cyclomatic complexity exceeds 30"
-
-    def check(self, graph: CodeGraph, config: HealthConfig) -> list[HealthFinding]:
-        findings = []
-        threshold = getattr(config, "max_cyclomatic_error", 30)
-        for sym in graph.symbols.values():
-            if sym.kind not in (SymbolKind.METHOD, SymbolKind.CONSTRUCTOR):
-                continue
-            cc = sym.cyclomatic_complexity
-            if cc > threshold:
-                findings.append(
-                    HealthFinding(
-                        rule_id=self.rule_id,
-                        rule_name=self.rule_name,
-                        category=self.category,
-                        severity=self.severity,
-                        symbol_fq_name=sym.fq_name,
-                        file_path=sym.file_path,
-                        line=sym.start_line,
-                        message=f"Cyclomatic complexity is {cc} (max {threshold})",
-                        suggestion="This function is extremely complex; refactor urgently",
-                    )
-                )
-        return findings
+    measure, setting, limit = "cyclomatic_complexity", "max_cyclomatic_error", 30
+    label = "Cyclomatic complexity"
+    suggestion = "This function is extremely complex; refactor urgently"
 
 
-class HighCognitiveRule(HealthRule):
+class HighCognitiveRule(_OverLimit):
     rule_id = "CX006"
     rule_name = "high_cognitive_complexity"
-    category = RuleCategory.COMPLEXITY
-    severity = Severity.WARNING
     description = "Cognitive complexity exceeds 20"
-
-    def check(self, graph: CodeGraph, config: HealthConfig) -> list[HealthFinding]:
-        findings = []
-        threshold = getattr(config, "max_cognitive", 20)
-        for sym in graph.symbols.values():
-            if sym.kind not in (SymbolKind.METHOD, SymbolKind.CONSTRUCTOR):
-                continue
-            cog = sym.cognitive_complexity
-            if cog > threshold:
-                findings.append(
-                    HealthFinding(
-                        rule_id=self.rule_id,
-                        rule_name=self.rule_name,
-                        category=self.category,
-                        severity=self.severity,
-                        symbol_fq_name=sym.fq_name,
-                        file_path=sym.file_path,
-                        line=sym.start_line,
-                        message=f"Cognitive complexity is {cog} (max {threshold})",
-                        suggestion="Reduce nesting depth; extract nested logic into helpers",
-                    )
-                )
-        return findings
+    measure, setting, limit = "cognitive_complexity", "max_cognitive", 20
+    label = "Cognitive complexity"
+    suggestion = "Reduce nesting depth; extract nested logic into helpers"
 
 
-class VeryHighCognitiveRule(HealthRule):
+class VeryHighCognitiveRule(_OverLimit):
     rule_id = "CX007"
     rule_name = "very_high_cognitive_complexity"
-    category = RuleCategory.COMPLEXITY
     severity = Severity.ERROR
     description = "Cognitive complexity exceeds 40"
-
-    def check(self, graph: CodeGraph, config: HealthConfig) -> list[HealthFinding]:
-        findings = []
-        threshold = getattr(config, "max_cognitive_error", 40)
-        for sym in graph.symbols.values():
-            if sym.kind not in (SymbolKind.METHOD, SymbolKind.CONSTRUCTOR):
-                continue
-            cog = sym.cognitive_complexity
-            if cog > threshold:
-                findings.append(
-                    HealthFinding(
-                        rule_id=self.rule_id,
-                        rule_name=self.rule_name,
-                        category=self.category,
-                        severity=self.severity,
-                        symbol_fq_name=sym.fq_name,
-                        file_path=sym.file_path,
-                        line=sym.start_line,
-                        message=f"Cognitive complexity is {cog} (max {threshold})",
-                        suggestion=(
-                            "This function is extremely hard to understand; refactor urgently"
-                        ),
-                    )
-                )
-        return findings
+    measure, setting, limit = "cognitive_complexity", "max_cognitive_error", 40
+    label = "Cognitive complexity"
+    suggestion = "This function is extremely hard to understand; refactor urgently"
 
 
-class ComplexityPerLineRule(HealthRule):
+class ComplexityPerLineRule(_ComplexityRule):
     rule_id = "CX008"
     rule_name = "complexity_per_line"
-    category = RuleCategory.COMPLEXITY
-    severity = Severity.WARNING
     description = "Cyclomatic complexity per line of code is too high"
+    kinds = _METHODS
+    suggestion = "Nearly every line is a branch; simplify the logic"
 
-    def check(self, graph: CodeGraph, config: HealthConfig) -> list[HealthFinding]:
-        findings = []
-        for sym in graph.symbols.values():
-            if sym.kind not in (SymbolKind.METHOD, SymbolKind.CONSTRUCTOR):
-                continue
-            cc = sym.cyclomatic_complexity
-            loc = sym.end_line - sym.start_line + 1
-            if loc < 3 or cc < 3:
-                continue
-            ratio = cc / loc
-            if ratio > 0.5:
-                findings.append(
-                    HealthFinding(
-                        rule_id=self.rule_id,
-                        rule_name=self.rule_name,
-                        category=self.category,
-                        severity=self.severity,
-                        symbol_fq_name=sym.fq_name,
-                        file_path=sym.file_path,
-                        line=sym.start_line,
-                        message=(f"CC/LOC ratio is {ratio:.2f} ({cc} branches in {loc} lines)"),
-                        suggestion="Nearly every line is a branch; simplify the logic",
-                    )
-                )
-        return findings
+    def verdict(self, symbol: SymbolInfo, graph: CodeGraph, config: HealthConfig) -> str | None:
+        branches, lines = symbol.cyclomatic_complexity, _lines(symbol)
+        if lines < 3 or branches < 3 or branches / lines <= 0.5:
+            return None
+        return f"CC/LOC ratio is {branches / lines:.2f} ({branches} branches in {lines} lines)"

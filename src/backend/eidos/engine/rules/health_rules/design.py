@@ -6,25 +6,19 @@ Rules: see __all__
 
 from __future__ import annotations
 
+from collections import Counter
+from collections.abc import Callable, Iterator
+
 from eidos.engine.graph.graph_builder import CodeGraph
-from eidos.engine.graph.models import EdgeType, SymbolKind
+from eidos.engine.graph.models import EdgeType, SymbolInfo, SymbolKind
 from eidos.engine.rules.code_health import (
     HealthConfig,
     HealthFinding,
     HealthRule,
     RuleCategory,
     Severity,
+    SymbolRule,
 )
-
-
-def _get_parent_class(fq_name: str, graph: CodeGraph) -> str:
-    """Get the parent class/struct FQ name for a symbol."""
-    sym = graph.symbols.get(fq_name)
-    if sym and sym.parent_fq_name:
-        return sym.parent_fq_name
-    parts = fq_name.rsplit(".", 1)
-    return parts[0] if len(parts) > 1 else ""
-
 
 __all__ = [
     "CircularDependencyRule",
@@ -39,6 +33,63 @@ __all__ = [
     "ModuleTangleRule",
 ]
 
+_CLASSES = (SymbolKind.CLASS, SymbolKind.STRUCT)
+_BEHAVIOUR = (SymbolKind.METHOD, SymbolKind.CONSTRUCTOR)
+_ENTRY_NAMES = {"main", "run", "start", "execute", "handle", "Main"}
+
+
+def _parent_class(fq_name: str, graph: CodeGraph) -> str:
+    """Get the parent class/struct FQ name for a symbol."""
+    symbol = graph.symbols.get(fq_name)
+    if symbol and symbol.parent_fq_name:
+        return symbol.parent_fq_name
+    parts = fq_name.rsplit(".", 1)
+    return parts[0] if len(parts) > 1 else ""
+
+
+def _members(symbol: SymbolInfo, graph: CodeGraph, *kinds: SymbolKind) -> list[str]:
+    """The direct members of these kinds."""
+    return [
+        c
+        for c in graph.get_children(symbol.fq_name)
+        if c in graph.symbols and graph.symbols[c].kind in kinds
+    ]
+
+
+def _parents_of(names: list[str], graph: CodeGraph) -> list[str]:
+    """The class of each of these symbols that has one."""
+    parents = (graph.symbols[n].parent_fq_name for n in names if n in graph.symbols)
+    return [p for p in parents if p]
+
+
+def _dependencies(
+    graph: CodeGraph, kinds: tuple[EdgeType, ...], owner: Callable[[str], str]
+) -> dict[str, set[str]]:
+    """Who depends on whom, over these relationships. `owner`: what a symbol is part of."""
+    uses: dict[str, set[str]] = {}
+    for edge in graph.edges:
+        if edge.edge_type not in kinds:
+            continue
+        source, target = owner(edge.source_fq_name), owner(edge.target_fq_name)
+        if "" not in (source, target) and source != target:
+            uses.setdefault(source, set()).add(target)
+    return uses
+
+
+def _mutual(dependencies: dict[str, set[str]]) -> Iterator[tuple[str, str]]:
+    """Each two that depend on each other, once."""
+    both = (
+        (source, target)
+        for source, targets in dependencies.items()
+        for target in targets
+        if source in dependencies.get(target, set())
+    )
+    seen: set[frozenset[str]] = set()
+    for source, target in both:
+        if frozenset((source, target)) not in seen:
+            seen.add(frozenset((source, target)))
+            yield source, target
+
 
 class CircularDependencyRule(HealthRule):
     rule_id = "DS001"
@@ -48,37 +99,18 @@ class CircularDependencyRule(HealthRule):
     description = "Modules/classes have circular dependencies"
 
     def check(self, graph: CodeGraph, config: HealthConfig) -> list[HealthFinding]:
-        findings = []
-        call_map: dict[str, set[str]] = {}
-        for edge in graph.edges:
-            if edge.edge_type in (EdgeType.CALLS, EdgeType.USES):
-                src_ns = _get_parent_class(edge.source_fq_name, graph)
-                tgt_ns = _get_parent_class(edge.target_fq_name, graph)
-                if src_ns and tgt_ns and src_ns != tgt_ns:
-                    call_map.setdefault(src_ns, set()).add(tgt_ns)
-
-        seen: set[tuple[str, str]] = set()
-        for src in call_map:
-            for tgt in call_map.get(src, set()):
-                if src in call_map.get(tgt, set()):
-                    pair = (min(src, tgt), max(src, tgt))
-                    if pair not in seen:
-                        sym = graph.symbols.get(src)
-                        findings.append(
-                            HealthFinding(
-                                rule_id=self.rule_id,
-                                rule_name=self.rule_name,
-                                category=self.category,
-                                severity=self.severity,
-                                symbol_fq_name=src,
-                                file_path=sym.file_path if sym else "",
-                                line=sym.start_line if sym else 0,
-                                message=f"Circular dependency: {src} <-> {tgt}",
-                                suggestion="Break the cycle with an interface or mediator",
-                            )
-                        )
-                        seen.add(pair)
-        return findings
+        calls = _dependencies(
+            graph, (EdgeType.CALLS, EdgeType.USES), lambda name: _parent_class(name, graph)
+        )
+        return [
+            self.finding(
+                graph.symbols.get(source),
+                f"Circular dependency: {source} <-> {target}",
+                "Break the cycle with an interface or mediator",
+                fq_name=source,
+            )
+            for source, target in _mutual(calls)
+        ]
 
 
 class OrphanClassRule(HealthRule):
@@ -89,246 +121,106 @@ class OrphanClassRule(HealthRule):
     description = "Class is never referenced by any other symbol"
 
     def check(self, graph: CodeGraph, config: HealthConfig) -> list[HealthFinding]:
-        findings = []
-        referenced: set[str] = set()
-        for edge in graph.edges:
-            referenced.add(edge.target_fq_name)
-        for sym in graph.symbols.values():
-            if sym.kind not in (SymbolKind.CLASS, SymbolKind.STRUCT):
-                continue
-            if sym.fq_name not in referenced:
-                children = graph.get_children(sym.fq_name)
-                child_referenced = any(c in referenced for c in children)
-                if not child_referenced:
-                    findings.append(
-                        HealthFinding(
-                            rule_id=self.rule_id,
-                            rule_name=self.rule_name,
-                            category=self.category,
-                            severity=self.severity,
-                            symbol_fq_name=sym.fq_name,
-                            file_path=sym.file_path,
-                            line=sym.start_line,
-                            message="Class is never referenced (possibly dead code)",
-                            suggestion="Remove if unused, or verify it is an entry point",
-                        )
-                    )
-        return findings
+        referenced = {edge.target_fq_name for edge in graph.edges}
+        return [
+            self.finding(
+                symbol,
+                "Class is never referenced (possibly dead code)",
+                "Remove if unused, or verify it is an entry point",
+            )
+            for symbol in graph.symbols.values()
+            if symbol.kind in _CLASSES
+            and referenced.isdisjoint([symbol.fq_name, *graph.get_children(symbol.fq_name)])
+        ]
 
 
-# ==================================================================
-# SECURITY rules
-# ==================================================================
+class _DesignRule(SymbolRule):
+    category = RuleCategory.DESIGN
+    severity = Severity.INFO
 
 
-class DeadMethodRule(HealthRule):
+class DeadMethodRule(_DesignRule):
     rule_id = "SM001"
     rule_name = "dead_method"
-    category = RuleCategory.DESIGN
     severity = Severity.WARNING
     description = "Method is never called (zero fan-in, not a constructor or entry point)"
+    kinds = (SymbolKind.METHOD,)
+    suggestion = "Remove if unused, or add tests that exercise it"
 
-    def check(self, graph: CodeGraph, config: HealthConfig) -> list[HealthFinding]:
-        findings = []
-        _entry_names = {"main", "run", "start", "execute", "handle", "Main"}
-        for sym in graph.symbols.values():
-            if sym.kind != SymbolKind.METHOD:
-                continue
-            if sym.name in _entry_names or sym.name.startswith("test"):
-                continue
-            if graph.fan_in(sym.fq_name) == 0:
-                findings.append(
-                    HealthFinding(
-                        rule_id=self.rule_id,
-                        rule_name=self.rule_name,
-                        category=self.category,
-                        severity=self.severity,
-                        symbol_fq_name=sym.fq_name,
-                        file_path=sym.file_path,
-                        line=sym.start_line,
-                        message="Method is never called (dead code)",
-                        suggestion="Remove if unused, or add tests that exercise it",
-                    )
-                )
-        return findings
+    def verdict(self, symbol: SymbolInfo, graph: CodeGraph, config: HealthConfig) -> str | None:
+        if symbol.name in _ENTRY_NAMES or symbol.name.startswith("test"):
+            return None
+        return "Method is never called (dead code)" if graph.fan_in(symbol.fq_name) == 0 else None
 
 
-class FeatureEnvyRule(HealthRule):
+class FeatureEnvyRule(_DesignRule):
     rule_id = "SM002"
     rule_name = "feature_envy"
-    category = RuleCategory.DESIGN
     severity = Severity.WARNING
     description = "Method calls more methods from another class than from its own"
+    kinds = (SymbolKind.METHOD,)
+    suggestion = "Move this method to the class it envies"
 
-    def check(self, graph: CodeGraph, config: HealthConfig) -> list[HealthFinding]:
-        findings = []
-        for sym in graph.symbols.values():
-            if sym.kind != SymbolKind.METHOD or not sym.parent_fq_name:
-                continue
-            callees = graph.get_callees(sym.fq_name)
-            if len(callees) < 3:
-                continue
-            own_count = 0
-            foreign_counts: dict[str, int] = {}
-            for callee in callees:
-                callee_sym = graph.symbols.get(callee)
-                if callee_sym and callee_sym.parent_fq_name:
-                    if callee_sym.parent_fq_name == sym.parent_fq_name:
-                        own_count += 1
-                    else:
-                        p = callee_sym.parent_fq_name
-                        foreign_counts[p] = foreign_counts.get(p, 0) + 1
-            for foreign_class, count in foreign_counts.items():
-                if count > own_count and count >= 3:
-                    findings.append(
-                        HealthFinding(
-                            rule_id=self.rule_id,
-                            rule_name=self.rule_name,
-                            category=self.category,
-                            severity=self.severity,
-                            symbol_fq_name=sym.fq_name,
-                            file_path=sym.file_path,
-                            line=sym.start_line,
-                            message=(
-                                f"Method calls {count} methods on {foreign_class} "
-                                f"but only {own_count} on its own class"
-                            ),
-                            suggestion="Move this method to the class it envies",
-                        )
-                    )
-                    break
-        return findings
+    def verdict(self, symbol: SymbolInfo, graph: CodeGraph, config: HealthConfig) -> str | None:
+        callees = graph.get_callees(symbol.fq_name)
+        if not symbol.parent_fq_name or len(callees) < 3:
+            return None
+        counts = Counter(_parents_of(callees, graph))
+        own = counts.pop(symbol.parent_fq_name, 0)
+        envied = next((c for c in counts.items() if c[1] > own and c[1] >= 3), None)
+        if envied is None:
+            return None
+        return f"Method calls {envied[1]} methods on {envied[0]} but only {own} on its own class"
 
 
-class DataClassSmellRule(HealthRule):
+class DataClassSmellRule(_DesignRule):
     rule_id = "SM003"
     rule_name = "data_class"
-    category = RuleCategory.DESIGN
-    severity = Severity.INFO
     description = "Class is mostly fields with no behavior (anemic domain model)"
+    kinds = _CLASSES
+    suggestion = "Add behavior methods or use a plain DTO/record type"
 
-    def check(self, graph: CodeGraph, config: HealthConfig) -> list[HealthFinding]:
-        findings = []
-        for sym in graph.symbols.values():
-            if sym.kind not in (SymbolKind.CLASS, SymbolKind.STRUCT):
-                continue
-            children = graph.get_children(sym.fq_name)
-            if len(children) < 3:
-                continue
-            fields = 0
-            methods = 0
-            for c in children:
-                cs = graph.symbols.get(c)
-                if not cs:
-                    continue
-                if cs.kind == SymbolKind.FIELD:
-                    fields += 1
-                elif cs.kind in (SymbolKind.METHOD, SymbolKind.CONSTRUCTOR):
-                    methods += 1
-            total = fields + methods
-            if total > 0 and fields / total >= 0.8 and fields >= 4:
-                findings.append(
-                    HealthFinding(
-                        rule_id=self.rule_id,
-                        rule_name=self.rule_name,
-                        category=self.category,
-                        severity=self.severity,
-                        symbol_fq_name=sym.fq_name,
-                        file_path=sym.file_path,
-                        line=sym.start_line,
-                        message=f"Class has {fields} fields but only {methods} methods (anemic)",
-                        suggestion="Add behavior methods or use a plain DTO/record type",
-                    )
-                )
-        return findings
+    def verdict(self, symbol: SymbolInfo, graph: CodeGraph, config: HealthConfig) -> str | None:
+        if len(graph.get_children(symbol.fq_name)) < 3:
+            return None
+        fields = len(_members(symbol, graph, SymbolKind.FIELD))
+        methods = len(_members(symbol, graph, *_BEHAVIOUR))
+        if fields < 4 or fields / (fields + methods) < 0.8:
+            return None
+        return f"Class has {fields} fields but only {methods} methods (anemic)"
 
 
-class ShotgunSurgeryRule(HealthRule):
+class ShotgunSurgeryRule(_DesignRule):
     rule_id = "SM004"
     rule_name = "shotgun_surgery"
-    category = RuleCategory.DESIGN
     severity = Severity.WARNING
     description = "Symbol is called from many different classes (changes ripple widely)"
+    kinds = (SymbolKind.METHOD,)
+    suggestion = "Reduce coupling; introduce an abstraction layer"
 
-    def check(self, graph: CodeGraph, config: HealthConfig) -> list[HealthFinding]:
-        findings = []
-        for sym in graph.symbols.values():
-            if sym.kind != SymbolKind.METHOD:
-                continue
-            callers = graph.get_callers(sym.fq_name)
-            if len(callers) < 5:
-                continue
-            caller_classes: set[str] = set()
-            for caller_fq in callers:
-                cs = graph.symbols.get(caller_fq)
-                if cs and cs.parent_fq_name:
-                    caller_classes.add(cs.parent_fq_name)
-            if len(caller_classes) >= 5:
-                findings.append(
-                    HealthFinding(
-                        rule_id=self.rule_id,
-                        rule_name=self.rule_name,
-                        category=self.category,
-                        severity=self.severity,
-                        symbol_fq_name=sym.fq_name,
-                        file_path=sym.file_path,
-                        line=sym.start_line,
-                        message=(
-                            f"Called from {len(caller_classes)} different classes -- "
-                            f"changes here cause shotgun surgery"
-                        ),
-                        suggestion="Reduce coupling; introduce an abstraction layer",
-                    )
-                )
-        return findings
+    def verdict(self, symbol: SymbolInfo, graph: CodeGraph, config: HealthConfig) -> str | None:
+        callers = graph.get_callers(symbol.fq_name)
+        classes = set(_parents_of(callers, graph))
+        if len(callers) < 5 or len(classes) < 5:
+            return None
+        return f"Called from {len(classes)} different classes -- changes here cause shotgun surgery"
 
 
-class MiddleManRule(HealthRule):
+class MiddleManRule(_DesignRule):
     rule_id = "SM005"
     rule_name = "middle_man"
-    category = RuleCategory.DESIGN
-    severity = Severity.INFO
     description = "Class delegates everything (all methods just call one other class)"
+    kinds = _CLASSES
+    suggestion = "Remove the middle man; let callers use the target directly"
 
-    def check(self, graph: CodeGraph, config: HealthConfig) -> list[HealthFinding]:
-        findings = []
-        for sym in graph.symbols.values():
-            if sym.kind not in (SymbolKind.CLASS, SymbolKind.STRUCT):
-                continue
-            children = graph.get_children(sym.fq_name)
-            methods = [
-                c
-                for c in children
-                if c in graph.symbols and graph.symbols[c].kind == SymbolKind.METHOD
-            ]
-            if len(methods) < 3:
-                continue
-            delegate_targets: set[str] = set()
-            all_delegate = True
-            for m in methods:
-                callees = graph.get_callees(m)
-                if len(callees) != 1:
-                    all_delegate = False
-                    break
-                callee_sym = graph.symbols.get(callees[0])
-                if callee_sym and callee_sym.parent_fq_name:
-                    delegate_targets.add(callee_sym.parent_fq_name)
-            if all_delegate and len(delegate_targets) == 1:
-                target = next(iter(delegate_targets))
-                findings.append(
-                    HealthFinding(
-                        rule_id=self.rule_id,
-                        rule_name=self.rule_name,
-                        category=self.category,
-                        severity=self.severity,
-                        symbol_fq_name=sym.fq_name,
-                        file_path=sym.file_path,
-                        line=sym.start_line,
-                        message=f"All methods delegate to {target} (middle man)",
-                        suggestion="Remove the middle man; let callers use the target directly",
-                    )
-                )
-        return findings
+    def verdict(self, symbol: SymbolInfo, graph: CodeGraph, config: HealthConfig) -> str | None:
+        calls = [graph.get_callees(m) for m in _members(symbol, graph, SymbolKind.METHOD)]
+        if len(calls) < 3 or any(len(callees) != 1 for callees in calls):
+            return None
+        targets = set(_parents_of([callees[0] for callees in calls], graph))
+        if len(targets) != 1:
+            return None
+        return f"All methods delegate to {targets.pop()} (middle man)"
 
 
 class SpeculativeGeneralityRule(HealthRule):
@@ -339,73 +231,33 @@ class SpeculativeGeneralityRule(HealthRule):
     description = "Interface has zero or one implementor"
 
     def check(self, graph: CodeGraph, config: HealthConfig) -> list[HealthFinding]:
-        findings = []
-        impl_count: dict[str, int] = {}
-        for edge in graph.edges:
-            if edge.edge_type == EdgeType.IMPLEMENTS:
-                impl_count[edge.target_fq_name] = impl_count.get(edge.target_fq_name, 0) + 1
-        for sym in graph.symbols.values():
-            if sym.kind != SymbolKind.INTERFACE:
-                continue
-            count = impl_count.get(sym.fq_name, 0)
-            if count <= 1:
-                findings.append(
-                    HealthFinding(
-                        rule_id=self.rule_id,
-                        rule_name=self.rule_name,
-                        category=self.category,
-                        severity=self.severity,
-                        symbol_fq_name=sym.fq_name,
-                        file_path=sym.file_path,
-                        line=sym.start_line,
-                        message=(
-                            f"Interface has {count} implementor(s) -- may be speculative generality"
-                        ),
-                        suggestion="Remove if premature; add when a second implementation exists",
-                    )
-                )
-        return findings
+        implementors = Counter(
+            e.target_fq_name for e in graph.edges if e.edge_type == EdgeType.IMPLEMENTS
+        )
+        return [
+            self.finding(
+                symbol,
+                f"Interface has {implementors[symbol.fq_name]} implementor(s) "
+                "-- may be speculative generality",
+                "Remove if premature; add when a second implementation exists",
+            )
+            for symbol in graph.symbols.values()
+            if symbol.kind == SymbolKind.INTERFACE and implementors[symbol.fq_name] <= 1
+        ]
 
 
-class LazyClassRule(HealthRule):
+class LazyClassRule(_DesignRule):
     rule_id = "SM007"
     rule_name = "lazy_class"
-    category = RuleCategory.DESIGN
-    severity = Severity.INFO
     description = "Class has only one method (too little behavior to justify a class)"
+    kinds = _CLASSES
+    suggestion = "Merge into caller or promote to a function"
 
-    def check(self, graph: CodeGraph, config: HealthConfig) -> list[HealthFinding]:
-        findings = []
-        for sym in graph.symbols.values():
-            if sym.kind not in (SymbolKind.CLASS, SymbolKind.STRUCT):
-                continue
-            children = graph.get_children(sym.fq_name)
-            method_count = sum(
-                1
-                for c in children
-                if c in graph.symbols
-                and graph.symbols[c].kind in (SymbolKind.METHOD, SymbolKind.CONSTRUCTOR)
-            )
-            if method_count == 1 and len(children) <= 2:
-                findings.append(
-                    HealthFinding(
-                        rule_id=self.rule_id,
-                        rule_name=self.rule_name,
-                        category=self.category,
-                        severity=self.severity,
-                        symbol_fq_name=sym.fq_name,
-                        file_path=sym.file_path,
-                        line=sym.start_line,
-                        message="Class has only 1 method (lazy class)",
-                        suggestion="Merge into caller or promote to a function",
-                    )
-                )
-        return findings
-
-
-# ==================================================================
-# COUPLING & COHESION rules (OO metrics)
-# ==================================================================
+    def verdict(self, symbol: SymbolInfo, graph: CodeGraph, config: HealthConfig) -> str | None:
+        methods = _members(symbol, graph, *_BEHAVIOUR)
+        if len(methods) != 1 or len(graph.get_children(symbol.fq_name)) > 2:
+            return None
+        return "Class has only 1 method (lazy class)"
 
 
 class ModuleTangleRule(HealthRule):
@@ -416,35 +268,18 @@ class ModuleTangleRule(HealthRule):
     description = "Namespace has circular dependencies with other namespaces"
 
     def check(self, graph: CodeGraph, config: HealthConfig) -> list[HealthFinding]:
-        findings = []
-        ns_deps: dict[str, set[str]] = {}
-        for edge in graph.edges:
-            if edge.edge_type not in (EdgeType.CALLS, EdgeType.USES, EdgeType.IMPORTS):
-                continue
-            src_sym = graph.symbols.get(edge.source_fq_name)
-            tgt_sym = graph.symbols.get(edge.target_fq_name)
-            src_ns = src_sym.namespace if src_sym else ""
-            tgt_ns = tgt_sym.namespace if tgt_sym else ""
-            if src_ns and tgt_ns and src_ns != tgt_ns:
-                ns_deps.setdefault(src_ns, set()).add(tgt_ns)
-        seen: set[tuple[str, str]] = set()
-        for ns_a, deps in ns_deps.items():
-            for ns_b in deps:
-                if ns_a in ns_deps.get(ns_b, set()):
-                    pair = (min(ns_a, ns_b), max(ns_a, ns_b))
-                    if pair not in seen:
-                        seen.add(pair)
-                        findings.append(
-                            HealthFinding(
-                                rule_id=self.rule_id,
-                                rule_name=self.rule_name,
-                                category=self.category,
-                                severity=self.severity,
-                                symbol_fq_name=ns_a,
-                                file_path="",
-                                line=0,
-                                message=f"Module tangle: {ns_a} <-> {ns_b}",
-                                suggestion="Break cycle with dependency inversion or facade",
-                            )
-                        )
-        return findings
+        namespaces = {name: symbol.namespace for name, symbol in graph.symbols.items()}
+        uses = _dependencies(
+            graph,
+            (EdgeType.CALLS, EdgeType.USES, EdgeType.IMPORTS),
+            lambda name: namespaces.get(name, ""),
+        )
+        return [
+            self.finding(
+                None,
+                f"Module tangle: {source} <-> {target}",
+                "Break cycle with dependency inversion or facade",
+                fq_name=source,
+            )
+            for source, target in _mutual(uses)
+        ]
