@@ -3,25 +3,19 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
-import { api, ApiError, type Repo } from "@/lib/api";
+import { api, type Repo } from "@/lib/api";
 
 import { AddRepository } from "./add-repository";
 import { RepositoryCard } from "./repository-card";
 import { problem, secondary } from "./ui";
+import { useFailure } from "./use-failure";
 
 /** The list, and what can go wrong with it. */
 function useRepositories() {
   const router = useRouter();
   const [repos, setRepos] = useState<Repo[]>();
-  const [failure, setFailure] = useState("");
+  const { failure, fail } = useFailure();
 
-  const fail = useCallback(
-    (error: unknown) => {
-      if (error instanceof ApiError && error.status === 401) router.replace("/login");
-      else setFailure((error as Error).message);
-    },
-    [router],
-  );
   const load = useCallback(() => api<Repo[]>("repos").then(setRepos).catch(fail), [fail]);
 
   useEffect(() => {

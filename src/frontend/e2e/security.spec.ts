@@ -51,6 +51,18 @@ test("hostile repository data is shown as text and runs nothing", async ({ page 
   expect(problems).toEqual([]);
 });
 
+test("a hostile report is shown as text and runs nothing", async ({ page }) => {
+  const problems = watch(page);
+  await signIn(page);
+  await page.getByRole("link", { name: /Report for/ }).click();
+
+  await expect(page.getByText("71.5")).toBeVisible();
+  await expect(page.getByRole("list", { name: "Findings" })).toContainText(HOSTILE);
+  await expect(page.locator("img[src=x]")).toHaveCount(0);
+  await expect(page.locator('a[href^="javascript"]')).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
 test("sign out ends the session", async ({ page, context }) => {
   await signIn(page);
   await page.getByRole("button", { name: "Sign out" }).click();
@@ -90,7 +102,10 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await signIn(page);
-    await expect(page.getByText("Not analysed yet")).toBeVisible();
+    await expect(page.getByRole("link", { name: /Report for/ })).toBeVisible();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.getByRole("link", { name: /Report for/ }).click();
+    await expect(page.getByRole("list", { name: "Findings" })).toBeVisible();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await context.close();
   });

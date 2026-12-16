@@ -4,7 +4,7 @@ area: llm
 tags: [llm]
 source: "code as of 2026-12-12"
 status: live
-last_updated: 2026-12-16
+last_updated: 2026-12-17
 ---
 
 # Hand-off: Eidos
@@ -28,6 +28,7 @@ and questions about the code. FastAPI backend, Next.js frontend. Being brought u
 | D6 | 2026-12-12 | Delete quotas, plans, metering, Redis, Qdrant; PostgreSQL only | owner's choice; nothing uses them |
 | D7 | 2026-12-12 | Known first for trusted documentation; product ideas approved | [positioning](../01-product/positioning.md) |
 | D8 | 2026-12-12 | Repository and plan stay public | owner's choice |
+| D9 | 2026-12-17 | The agent merges green pull requests, sensitive paths included, and continues without asking; it still asks before deleting data, spending money or downloading software | owner: "i give u all permissions" |
 
 ## 3. Mistakes (do not repeat)
 
@@ -86,6 +87,13 @@ See [still wanted](../07-management/still_wanted_from_team.md).
 The order is in [the backlog](../07-management/backlog.md).
 
 ## 8. Session log (newest first)
+
+### 2026-12-17: overview and code health in the web app
+
+- Done: `/repos/{id}` shows the newest finished analysis: totals, symbols by kind, the score and the findings.
+  Tried against the real API on this repository (451 files).
+- Next: snapshots, then files and symbols ([web parity](../02-architecture/web-parity.md)).
+- Trap: stop a running preview before `npm run build`, or the build fails.
 
 ### 2026-12-16: sign-in `state` check
 

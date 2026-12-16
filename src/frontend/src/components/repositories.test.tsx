@@ -42,6 +42,15 @@ describe("Repositories", () => {
     expect((await screen.findByRole("progressbar")).getAttribute("aria-valuenow")).toBe("40");
   });
 
+  it("links to the report once an analysis has finished", async () => {
+    const done = { ...snapshot, status: "completed" };
+    api({ ...listed, "GET /api/repos/r1/status": [200, { repo_id: "r1", name: "demo", snapshots: [done] }] });
+    render(<Repositories />);
+
+    const link = await screen.findByRole("link", { name: "Report for demo" });
+    expect(link.getAttribute("href")).toBe("/repos/r1");
+  });
+
   it("goes to sign-in when the session is not accepted", async () => {
     api({ "GET /api/repos": [401, { detail: "Not authenticated" }] });
     render(<Repositories />);

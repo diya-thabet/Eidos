@@ -5,6 +5,19 @@ export type Repo = Schemas["RepoOut"];
 export type NewRepo = Pick<Schemas["RepoCreate"], "name" | "url" | "default_branch">;
 export type Snapshot = Schemas["SnapshotOut"];
 export type RepoStatus = Schemas["RepoStatus"];
+export type Overview = Schemas["AnalysisOverview"];
+export type HealthScore = Schemas["HealthScoreOut"];
+
+/** The API declares the health report as a free-form object, so it cannot be generated. */
+export type Finding = {
+  rule_id: string;
+  category: string;
+  severity: string;
+  file: string;
+  line: number;
+  message: string;
+};
+export type HealthReport = { findings: Finding[]; summary: Record<string, number> };
 
 export class ApiError extends Error {
   constructor(
