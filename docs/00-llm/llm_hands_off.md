@@ -106,6 +106,10 @@ The order is in [the backlog](../07-management/backlog.md).
   unchanged code without them (copying removed), the health score and quality gates counted no findings, C# types
   under `namespace X;` were unqualified, clone fingerprints were never stored, review checked prose as code.
   The owner then chose to weigh the score by project size (2026-12-14); security stays a plain count. Then chose one score everywhere: `engine/rules/scoring.py`.
+- 2026-12-16: the health page lists finding counts. Code health, first batch: document generator, diagrams and
+  the clean code, complexity and design rules split into small functions, output identical on two projects.
+  Method: save every output from a fixed analysis, refactor, compare byte for byte.
+  The test database now uses port 55100 locally (Windows reserves 55432): set `EIDOS_TEST_DATABASE_URL`.
 - Next: phase 4 (server modules, job queue) or the backlog's accuracy and noise items.
 
 ### 2026-12-12: hygiene, access control, docs
