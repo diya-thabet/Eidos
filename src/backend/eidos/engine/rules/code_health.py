@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import enum
 import logging
+from collections import Counter
 from dataclasses import dataclass, field, replace
 from typing import Any
 
@@ -392,6 +393,17 @@ def _overall_score(
     return score_graph(graph, findings, coverage_percent).overall
 
 
+def _selected_rules(config: HealthConfig) -> list[HealthRule]:
+    """The rules the configuration asks for."""
+    wanted = set(config.categories)
+    disabled = set(config.disabled_rules)
+    return [
+        rule
+        for rule in ALL_RULES
+        if rule.rule_id not in disabled and (not wanted or rule.category in wanted)
+    ]
+
+
 def run_health_check(
     graph: CodeGraph, config: HealthConfig | None = None, coverage_percent: float = 0.0
 ) -> HealthReport:
@@ -408,36 +420,23 @@ def run_health_check(
         total_files=len(graph.files),
     )
 
-    enabled_categories = set(config.categories) if config.categories else None
-    disabled = set(config.disabled_rules)
-
-    category_findings: dict[str, int] = {}
-    category_totals: dict[str, int] = {}
-
-    for rule in ALL_RULES:
-        if rule.rule_id in disabled:
-            continue
-        if enabled_categories and rule.category not in enabled_categories:
-            continue
-
+    category_findings: Counter[str] = Counter()
+    for rule in _selected_rules(config):
         try:
             findings = rule.check(graph, config)
         except Exception:
             logger.exception("Rule %s failed", rule.rule_id)
             continue
-
         report.findings.extend(findings)
-        cat = rule.category
-        category_findings[cat] = category_findings.get(cat, 0) + len(findings)
-        category_totals[cat] = category_totals.get(cat, 0) + 1
+        # counted even when empty: a category that ran has a score
+        category_findings[rule.category] += len(findings)
 
     # Severity summary
     for f in report.findings:
         report.summary[f.severity] = report.summary.get(f.severity, 0) + 1
 
     # Category scores (100 = no findings, deduct per finding)
-    for cat in category_totals:
-        count = category_findings.get(cat, 0)
+    for cat, count in category_findings.items():
         symbols = max(report.total_symbols, 1)
         ratio = count / symbols
         report.category_scores[cat] = max(0.0, round(100.0 * (1 - ratio), 1))
