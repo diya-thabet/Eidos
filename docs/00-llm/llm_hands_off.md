@@ -4,7 +4,7 @@ area: llm
 tags: [llm]
 source: "code as of 2026-12-12"
 status: live
-last_updated: 2026-12-12
+last_updated: 2026-12-16
 ---
 
 # Hand-off: Eidos
@@ -83,6 +83,12 @@ See [still wanted](../07-management/still_wanted_from_team.md).
 The order is in [the backlog](../07-management/backlog.md).
 
 ## 8. Session log (newest first)
+
+### 2026-12-16: sign-in `state` check
+
+- Done: GitHub and Google callbacks refuse an answer the browser did not ask for (`eidos/auth/oauth_state.py`).
+  Callers that fetched the callback without first opening the login address now get 400.
+- Next: the rows of [web parity](../02-architecture/web-parity.md). Sign-in errors still echo exception text.
 
 ### 2026-12-16: code health hotspots, new web app
 

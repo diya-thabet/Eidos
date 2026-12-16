@@ -24,7 +24,6 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, TypeVar
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -41,6 +40,7 @@ from eidos.auth.google_oauth import (
     exchange_google_code,
     fetch_google_user,
 )
+from eidos.auth.oauth_state import ProviderAnswer, provider_answer, redirect_to_provider
 from eidos.auth.password import hash_password, verify_password
 from eidos.auth.scopes import SCOPES, validate_scopes
 from eidos.auth.token_service import create_access_token
@@ -139,19 +139,18 @@ def _is_superadmin_email(email: str) -> bool:
 async def login() -> Any:
     """Redirect the user to GitHub for authorization."""
     _require_provider(settings.github_client_id, "GitHub")
-    state = secrets.token_urlsafe(32)
-    url = build_authorize_url(state)
-    return RedirectResponse(url=url, status_code=302)
+    return redirect_to_provider("github", build_authorize_url, settings.github_redirect_uri)
 
 
 @router.get("/callback", summary="GitHub OAuth callback")
 async def oauth_callback(
     code: str,
-    state: str = "",
+    answer: ProviderAnswer = Depends(provider_answer),
     db: AsyncSession = Depends(get_db),
 ) -> Any:
     """Handle the GitHub callback: exchange code, upsert user, issue JWT."""
     _require_provider(settings.github_client_id, "GitHub")
+    answer.require_same_browser("github")
     token = await _ask_provider(exchange_code(code), "OAuth code exchange failed")
     found = await _ask_provider(fetch_github_user(token), "Failed to fetch GitHub profile")
     profile = _Profile(
@@ -175,19 +174,18 @@ async def oauth_callback(
 async def google_login() -> Any:
     """Redirect the user to Google for authorization."""
     _require_provider(settings.google_client_id, "Google")
-    state = secrets.token_urlsafe(32)
-    url = build_google_authorize_url(state)
-    return RedirectResponse(url=url, status_code=302)
+    return redirect_to_provider("google", build_google_authorize_url, settings.google_redirect_uri)
 
 
 @router.get("/google/callback", summary="Google OAuth callback")
 async def google_callback(
     code: str,
-    state: str = "",
+    answer: ProviderAnswer = Depends(provider_answer),
     db: AsyncSession = Depends(get_db),
 ) -> Any:
     """Handle the Google callback: exchange code, upsert user, issue JWT."""
     _require_provider(settings.google_client_id, "Google")
+    answer.require_same_browser("google")
     token = await _ask_provider(exchange_google_code(code), "Google code exchange failed")
     found = await _ask_provider(fetch_google_user(token), "Failed to fetch Google profile")
     if not found.verified_email:

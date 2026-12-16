@@ -14,6 +14,7 @@ from eidos.auth.google_oauth import GoogleUser
 from eidos.main import app
 from eidos.storage.database import get_db
 from eidos.storage.models import User
+from tests import oauth_flow
 from tests.conftest import (
     create_tables,
     drop_tables,
@@ -86,7 +87,7 @@ class TestGoogleCallback:
             me.return_value = "ya29.token"
             mf.return_value = mock_user
 
-            resp = await client.get("/auth/google/callback?code=valid&state=s")
+            resp = await oauth_flow.sign_in(client, "/auth/google/login", "valid")
 
         assert resp.status_code == 200
         data = resp.json()
@@ -112,7 +113,7 @@ class TestGoogleCallback:
             me.return_value = "token"
             mf.return_value = mock_user
 
-            resp = await client.get("/auth/google/callback?code=c&state=s")
+            resp = await oauth_flow.sign_in(client, "/auth/google/login", "c")
 
         assert resp.status_code == 400
         assert "not verified" in resp.json()["detail"]
@@ -148,7 +149,7 @@ class TestGoogleCallback:
             me.return_value = "ya29.new"
             mf.return_value = mock_user
 
-            resp = await client.get("/auth/google/callback?code=c&state=s")
+            resp = await oauth_flow.sign_in(client, "/auth/google/login", "c")
 
         assert resp.status_code == 200
         assert resp.json()["user"]["name"] == "New Name"
@@ -161,5 +162,5 @@ class TestGoogleCallback:
         ):
             ms.google_client_id = "id"
             me.side_effect = ValueError("bad code")
-            resp = await client.get("/auth/google/callback?code=bad&state=s")
+            resp = await oauth_flow.sign_in(client, "/auth/google/login", "bad")
         assert resp.status_code == 400

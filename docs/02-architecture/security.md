@@ -20,6 +20,11 @@ Authorisation is described in [roles and permissions](../03-domain/catalogues/ro
 | E-mail and password | `POST /auth/signup` and `/auth/login`; minimum 6 characters |
 | API key | header `X-API-Key: eidos_...`, optional scopes and expiry of 1 to 365 days |
 
+A GitHub or Google sign-in is tied to the browser that started it: the login address stores a `state` in an
+`HttpOnly`, `SameSite=Lax` cookie for ten minutes, and the callback refuses an answer that does not match it.
+Open the login address on the same host name as the configured redirect URI (`localhost` and `127.0.0.1` count
+as different hosts), or the cookie does not come back.
+
 Sessions are HS256 tokens (24 hours, `Authorization: Bearer`). Logout is client side: a token stays valid until
 it expires. API keys are stored as SHA-256 hashes and shown once.
 
