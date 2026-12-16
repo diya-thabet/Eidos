@@ -32,6 +32,9 @@ Option 2.
 The web app needs a running server of its own, not static files. Sign-in with GitHub or Google waits until the
 server checks `state` (see the backlog).
 
+- The `Origin` check compares with the `Host` the web server receives. A reverse proxy must pass `Host` on,
+  or every change is refused; a public address setting is due with the deployment files.
+
 ## As built
 
 First slice: password sign-in and sign-in switched off.

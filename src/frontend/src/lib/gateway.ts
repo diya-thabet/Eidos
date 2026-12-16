@@ -71,8 +71,8 @@ async function signedIn(request: Request, answer: Response): Promise<Response> {
   return Response.json({ user }, { headers: { "set-cookie": sessionCookie(request, token) } });
 }
 
-export async function handle(request: Request, segments: string[]): Promise<Response> {
-  const path = segments.join("/");
+/** Requests answered here, without asking the API. */
+function answeredHere(request: Request, path: string): Response | undefined {
   if (BLOCKED.has(path)) return refusal(404, "Not found");
   if (CHANGES.has(request.method) && !isOwnOrigin(request)) {
     return refusal(403, "Request from another site refused");
@@ -81,6 +81,22 @@ export async function handle(request: Request, segments: string[]): Promise<Resp
     const cleared = sessionCookie(request, "", "; Max-Age=0");
     return Response.json({ detail: "Signed out" }, { headers: { "set-cookie": cleared } });
   }
+  return undefined;
+}
+
+/** The API's answer, with only the headers the page needs. */
+function relay(answer: Response): Response {
+  const empty = answer.status === 204 || answer.status === 304;
+  return new Response(empty ? null : answer.body, {
+    status: answer.status,
+    headers: copy(answer.headers, RESPONSE_HEADERS),
+  });
+}
+
+export async function handle(request: Request, segments: string[]): Promise<Response> {
+  const path = segments.join("/");
+  const local = answeredHere(request, path);
+  if (local) return local;
 
   let url: URL;
   try {
@@ -97,10 +113,5 @@ export async function handle(request: Request, segments: string[]): Promise<Resp
     return refusal(502, "The Eidos API cannot be reached");
   }
 
-  if (SIGN_IN.has(path) && answer.ok) return signedIn(request, answer);
-  const empty = answer.status === 204 || answer.status === 304;
-  return new Response(empty ? null : answer.body, {
-    status: answer.status,
-    headers: copy(answer.headers, RESPONSE_HEADERS),
-  });
+  return SIGN_IN.has(path) && answer.ok ? signedIn(request, answer) : relay(answer);
 }

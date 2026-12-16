@@ -9,7 +9,8 @@ What the old page (`frontend-lite`) does. The new app (`src/frontend`) must do e
 | Work with sign-in switched off | no | |
 | Sign in with GitHub or Google (needs the `state` check first) | no | |
 | Light and dark theme | no | |
-| List, add and delete repositories, choose a branch | yes | `repositories.test.tsx` |
+| List, add and delete repositories | yes | `repositories.test.tsx` |
+| Pick the branch from the remote's list (the new form takes it as text) | no | |
 | Start an analysis and follow its progress | yes | `repositories.test.tsx` |
 | Overview, risk radar, trends over time | no | |
 | Snapshots: list, compare, delete | no | |

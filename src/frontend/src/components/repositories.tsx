@@ -9,7 +9,8 @@ import { AddRepository } from "./add-repository";
 import { RepositoryCard } from "./repository-card";
 import { problem, secondary } from "./ui";
 
-export function Repositories() {
+/** The list, and what can go wrong with it. */
+function useRepositories() {
   const router = useRouter();
   const [repos, setRepos] = useState<Repo[]>();
   const [failure, setFailure] = useState("");
@@ -41,6 +42,12 @@ export function Repositories() {
     await api("auth/logout", "POST").catch(() => undefined);
     router.replace("/login");
   }
+
+  return { repos, failure, load, remove, signOut };
+}
+
+export function Repositories() {
+  const { repos, failure, load, remove, signOut } = useRepositories();
 
   return (
     <main className="mx-auto flex max-w-4xl flex-col gap-4 p-4">
