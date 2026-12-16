@@ -7,7 +7,7 @@ entry points, metrics, modules, and code health checks for a given snapshot.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
@@ -28,7 +28,36 @@ from eidos.storage.schemas import (
     SymbolOut,
 )
 
+if TYPE_CHECKING:
+    from eidos.engine.graph.graph_builder import CodeGraph
+    from eidos.engine.rules.code_health import HealthReport
+
 router = APIRouter(dependencies=[Depends(require_scope("read:analysis"))])
+
+
+def _narrowed(stmt: Any, *filters: tuple[Any, str | None]) -> Any:
+    """Keep only the rows matching each filter that was given."""
+    for column, wanted in filters:
+        if wanted:
+            stmt = stmt.where(column == wanted)
+    return stmt
+
+
+async def _page(
+    db: AsyncSession, stmt: Any, shape: type[BaseModel], window: tuple[int, int]
+) -> PaginatedResponse[Any]:
+    """One page of the rows, and how many there are in all. `window`: (limit, offset)."""
+    limit, offset = window
+    counted = await db.execute(select(func.count()).select_from(stmt.subquery()))
+    total = counted.scalar() or 0
+    result = await db.execute(stmt.offset(offset).limit(limit))
+    return PaginatedResponse(
+        items=[shape.model_validate(row) for row in result.scalars().all()],
+        total=total,
+        limit=limit,
+        offset=offset,
+        has_more=(offset + limit < total),
+    )
 
 
 @router.get(
@@ -46,21 +75,13 @@ async def list_symbols(
     db: AsyncSession = Depends(get_db),
     _snap: RepoSnapshot = Depends(verify_snapshot),
 ) -> Any:
-    base = select(Symbol).where(Symbol.snapshot_id == snapshot_id)
-    if kind:
-        base = base.where(Symbol.kind == kind)
-    if file_path:
-        base = base.where(Symbol.file_path == file_path)
-
-    total_result = await db.execute(select(func.count()).select_from(base.subquery()))
-    total = total_result.scalar() or 0
-
-    stmt = base.order_by(Symbol.file_path, Symbol.start_line).offset(offset).limit(limit)
-    result = await db.execute(stmt)
-    items = [SymbolOut.model_validate(s) for s in result.scalars().all()]
-    return PaginatedResponse(
-        items=items, total=total, limit=limit, offset=offset, has_more=(offset + limit < total)
+    stmt = _narrowed(
+        select(Symbol).where(Symbol.snapshot_id == snapshot_id),
+        (Symbol.kind, kind),
+        (Symbol.file_path, file_path),
     )
+    ordered = stmt.order_by(Symbol.file_path, Symbol.start_line)
+    return await _page(db, ordered, SymbolOut, (limit, offset))
 
 
 @router.get(
@@ -100,23 +121,13 @@ async def list_edges(
     db: AsyncSession = Depends(get_db),
     _snap: RepoSnapshot = Depends(verify_snapshot),
 ) -> Any:
-    base = select(Edge).where(Edge.snapshot_id == snapshot_id)
-    if edge_type:
-        base = base.where(Edge.edge_type == edge_type)
-    if source:
-        base = base.where(Edge.source_fq_name == source)
-    if target:
-        base = base.where(Edge.target_fq_name == target)
-
-    total_result = await db.execute(select(func.count()).select_from(base.subquery()))
-    total = total_result.scalar() or 0
-
-    stmt = base.offset(offset).limit(limit)
-    result = await db.execute(stmt)
-    items = [EdgeOut.model_validate(e) for e in result.scalars().all()]
-    return PaginatedResponse(
-        items=items, total=total, limit=limit, offset=offset, has_more=(offset + limit < total)
+    stmt = _narrowed(
+        select(Edge).where(Edge.snapshot_id == snapshot_id),
+        (Edge.edge_type, edge_type),
+        (Edge.source_fq_name, source),
+        (Edge.target_fq_name, target),
     )
+    return await _page(db, stmt, EdgeOut, (limit, offset))
 
 
 @router.get(
@@ -248,54 +259,41 @@ async def run_health_analysis(
     _snap: RepoSnapshot = Depends(verify_snapshot),
 ) -> Any:
 
-    from eidos.engine.rules.code_health import (
-        HealthConfig,
-        run_health_check,
-        run_llm_health_analysis,
-    )
+    from eidos.engine.rules.code_health import HealthConfig, run_health_check
 
     require_analysed(_snap)
     graph = await load_graph(db, snapshot_id)
 
-    # Build config from request
-    if body:
-        config = HealthConfig(
-            categories=body.categories,
-            disabled_rules=body.disabled_rules,
-            max_method_lines=body.max_method_lines,
-            max_class_lines=body.max_class_lines,
-            max_parameters=body.max_parameters,
-            max_fan_out=body.max_fan_out,
-            max_fan_in=body.max_fan_in,
-            max_children=body.max_children,
-            max_inheritance_depth=body.max_inheritance_depth,
-            max_god_class_methods=body.max_god_class_methods,
-            use_llm=body.use_llm,
-        )
-    else:
-        config = HealthConfig()
-
+    # the request has the same fields as the configuration
+    config = HealthConfig(**body.model_dump()) if body else HealthConfig()
     report = run_health_check(graph, config, await coverage_percent(db, snapshot_id))
 
     # Optional LLM enrichment
     if config.use_llm:
-        from eidos.core.config import settings
-        from eidos.reasoning.llm_client import LLMConfig, OpenAICompatibleClient
-
-        if settings.llm_base_url:
-            llm = OpenAICompatibleClient(
-                LLMConfig(
-                    base_url=settings.llm_base_url,
-                    api_key=settings.llm_api_key,
-                    model=settings.llm_model,
-                    temperature=settings.llm_temperature,
-                    max_tokens=settings.llm_max_tokens,
-                    timeout=settings.llm_timeout,
-                )
-            )
-            report.llm_insights = await run_llm_health_analysis(graph, report, llm)
+        await _add_llm_insights(graph, report)
 
     return report.to_dict()
+
+
+async def _add_llm_insights(graph: CodeGraph, report: HealthReport) -> None:
+    """Ask the configured model about the findings, if one is configured."""
+    from eidos.core.config import settings
+    from eidos.engine.rules.code_health import run_llm_health_analysis
+    from eidos.reasoning.llm_client import LLMConfig, OpenAICompatibleClient
+
+    if not settings.llm_base_url:
+        return
+    llm = OpenAICompatibleClient(
+        LLMConfig(
+            base_url=settings.llm_base_url,
+            api_key=settings.llm_api_key,
+            model=settings.llm_model,
+            temperature=settings.llm_temperature,
+            max_tokens=settings.llm_max_tokens,
+            timeout=settings.llm_timeout,
+        )
+    )
+    report.llm_insights = await run_llm_health_analysis(graph, report, llm)
 
 
 # ---------------------------------------------------------------------------
@@ -383,42 +381,37 @@ async def get_complexity_metrics(
         )
         .order_by(Symbol.cyclomatic_complexity.desc())
     )
-    symbols = list(result.scalars().all())
-
-    items = []
-    for s in symbols:
-        cc = s.cyclomatic_complexity or 0
-        cog = s.cognitive_complexity or 0
-        if cc < min_cc:
-            continue
-        items.append(
-            ComplexityItem(
-                fq_name=s.fq_name,
-                name=s.name,
-                kind=s.kind,
-                file_path=s.file_path,
-                start_line=s.start_line,
-                end_line=s.end_line,
-                lines=s.end_line - s.start_line + 1,
-                cyclomatic_complexity=cc,
-                cognitive_complexity=cog,
-            )
-        )
-
-    total = len(items)
-    avg_cc = sum(i.cyclomatic_complexity for i in items) / total if total else 0
-    avg_cog = sum(i.cognitive_complexity for i in items) / total if total else 0
-    max_cc = max(items, key=lambda i: i.cyclomatic_complexity) if items else None
-    max_cog = max(items, key=lambda i: i.cognitive_complexity) if items else None
+    measured = (_complexity_of(s) for s in result.scalars().all())
+    items = [item for item in measured if item.cyclomatic_complexity >= min_cc]
+    cyclomatic = [i.cyclomatic_complexity for i in items]
+    cognitive = [i.cognitive_complexity for i in items]
 
     return ComplexityMetrics(
         snapshot_id=snapshot_id,
-        total_functions=total,
-        avg_cyclomatic=round(avg_cc, 2),
-        avg_cognitive=round(avg_cog, 2),
-        max_cyclomatic=max_cc,
-        max_cognitive=max_cog,
-        high_cyclomatic_count=sum(1 for i in items if i.cyclomatic_complexity > 15),
-        high_cognitive_count=sum(1 for i in items if i.cognitive_complexity > 20),
+        total_functions=len(items),
+        avg_cyclomatic=_average(cyclomatic),
+        avg_cognitive=_average(cognitive),
+        max_cyclomatic=max(items, key=lambda i: i.cyclomatic_complexity, default=None),
+        max_cognitive=max(items, key=lambda i: i.cognitive_complexity, default=None),
+        high_cyclomatic_count=sum(1 for value in cyclomatic if value > 15),
+        high_cognitive_count=sum(1 for value in cognitive if value > 20),
         items=items,
     )
+
+
+def _complexity_of(symbol: Symbol) -> ComplexityItem:
+    return ComplexityItem(
+        fq_name=symbol.fq_name,
+        name=symbol.name,
+        kind=symbol.kind,
+        file_path=symbol.file_path,
+        start_line=symbol.start_line,
+        end_line=symbol.end_line,
+        lines=symbol.end_line - symbol.start_line + 1,
+        cyclomatic_complexity=symbol.cyclomatic_complexity or 0,
+        cognitive_complexity=symbol.cognitive_complexity or 0,
+    )
+
+
+def _average(values: list[int]) -> float:
+    return round(sum(values) / len(values), 2) if values else 0
