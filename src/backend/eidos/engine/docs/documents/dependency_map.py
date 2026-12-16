@@ -19,7 +19,7 @@ def _internal_dependencies(
     for e in edges:
         source = namespace_of.get(e.get("source_fq_name", ""), "")
         target = namespace_of.get(e.get("target_fq_name", ""), "")
-        if source and target and source != target:
+        if "" not in (source, target) and source != target:
             dependencies.setdefault(source, set()).add(target)
     return dependencies
 

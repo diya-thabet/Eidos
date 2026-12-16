@@ -135,7 +135,8 @@ class ComplexityDensityRule(_ComplexityRule):
     def verdict(self, symbol: SymbolInfo, graph: CodeGraph, config: HealthConfig) -> str | None:
         lines = _lines(symbol)
         fan_out = graph.fan_out(symbol.fq_name)
-        if lines < 5 or fan_out < 5 or fan_out / lines <= 0.5:
+        big_enough = lines >= 5 and fan_out >= 5
+        if not big_enough or fan_out / lines <= 0.5:
             return None
         return f"Complexity density {fan_out / lines:.2f} ({fan_out} calls in {lines} lines)"
 
@@ -204,6 +205,7 @@ class ComplexityPerLineRule(_ComplexityRule):
 
     def verdict(self, symbol: SymbolInfo, graph: CodeGraph, config: HealthConfig) -> str | None:
         branches, lines = symbol.cyclomatic_complexity, _lines(symbol)
-        if lines < 3 or branches < 3 or branches / lines <= 0.5:
+        big_enough = min(lines, branches) >= 3
+        if not big_enough or branches / lines <= 0.5:
             return None
         return f"CC/LOC ratio is {branches / lines:.2f} ({branches} branches in {lines} lines)"

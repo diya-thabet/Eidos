@@ -25,6 +25,9 @@ Phases are in the [redesign plan](../04-phases/redesign-plan.md). Next in line:
 - **Score history keeps old numbers**: `/health-history` serves stored rows, so a snapshot not asked for since
   2026-12-14 still shows the score of an older formula.
 - **The score is computed on every request**, running all rules and clone detection; nothing is cached.
+- **Code health below 9** (local CodeScene scores, 2026-12-16): the parsers, `answer_builder.py`,
+  `llm_providers.py`, the diagram and blame endpoints, and `frontend-lite` (no tests, due to be replaced).
+- **Document generators take 5 to 7 arguments**, which CodeScene counts against them.
 - **"Has tests" is a substring match**: any path with those four letters, "latest" included, counts.
 - **Export leaves out dependencies and git history**, so an imported snapshot reports neither.
 - **Gate evaluation** runs every rule and clone detection on each call, with no cache.
