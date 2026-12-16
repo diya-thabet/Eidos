@@ -24,8 +24,6 @@ Phases are in the [redesign plan](../04-phases/redesign-plan.md). Next in line:
 - **The score's points per finding** were chosen for plain counts and not recalibrated for rates.
 - **Score history keeps old numbers**: `/health-history` serves stored rows, so a snapshot not asked for since
   2026-12-14 still shows the score of an older formula.
-- **Two category tables with the same names**: the health page shows findings-free shares per rule category, the
-  overview shows the score's categories. Only the overall score is shared.
 - **The score is computed on every request**, running all rules and clone detection; nothing is cached.
 - **"Has tests" is a substring match**: any path with those four letters, "latest" included, counts.
 - **Export leaves out dependencies and git history**, so an imported snapshot reports neither.

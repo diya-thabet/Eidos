@@ -1126,19 +1126,17 @@ function pgHealth() {
         h += '<div class="stat-row"><div class="stat-item"><div class="score-ring" style="border-color:' + col + '"><span class="v" style="color:' + col + '">' + s.toFixed(1) + '</span><span class="g" style="color:' + col + '">' + grade(s) + '</span></div><div class="stat-txt">Score</div></div><div class="stat-item"><div class="stat-num" style="color:var(--red)">' + (d.summary && d.summary.error || 0) + '</div><div class="stat-txt">Errors</div></div><div class="stat-item"><div class="stat-num" style="color:var(--yellow)">' + (d.summary && d.summary.warning || 0) + '</div><div class="stat-txt">Warnings</div></div><div class="stat-item"><div class="stat-num" style="color:var(--blue)">' + (d.summary && d.summary.info || 0) + '</div><div class="stat-txt">Info</div></div></div>';
 
         if (d.category_scores) {
-
-            h += '<div class="card"><div class="card-hd">Categories</div><table class="tbl"><thead><tr><th>Category</th><th>Findings-free</th><th style="width:40%"></th></tr></thead><tbody>';
-
-            Object.keys(d.category_scores).sort(function(a, b) { return d.category_scores[a] - d.category_scores[b]; }).forEach(function(c) {
-
-                var v = d.category_scores[c], cl = scoreCol(v);
-
-                h += '<tr><td style="text-transform:capitalize">' + c.replace(/_/g, ' ') + '</td><td style="color:' + cl + ';font-weight:600">' + v.toFixed(1) + '</td><td><div class="prog"><div class="prog-fill" style="width:' + v + '%;background:' + cl + '"></div></div></td></tr>';
-
+            // counts, not 0-100 figures: only the score's own categories are scored (see Overview)
+            var counts = {};
+            Object.keys(d.category_scores).forEach(function(c) { counts[c] = 0; });
+            (d.findings || []).forEach(function(f) { counts[f.category] = (counts[f.category] || 0) + 1; });
+            var names = Object.keys(counts).sort(function(a, b) { return counts[b] - counts[a]; });
+            var most = counts[names[0]] || 1;
+            h += '<div class="card"><div class="card-hd">Findings by category</div><table class="tbl"><thead><tr><th>Category</th><th>Findings</th><th style="width:40%"></th></tr></thead><tbody>';
+            names.forEach(function(c) {
+                h += '<tr><td style="text-transform:capitalize">' + c.replace(/_/g, ' ') + '</td><td style="font-weight:600">' + counts[c].toLocaleString('en-US') + '</td><td><div class="prog"><div class="prog-fill" style="width:' + (100 * counts[c] / most) + '%;background:var(--blue)"></div></div></td></tr>';
             });
-
             h += '</tbody></table></div>';
-
         }
 
         var findings = d.findings || [];
