@@ -16,6 +16,7 @@ Provides:
 from __future__ import annotations
 
 import hashlib
+import logging
 import secrets
 import uuid
 from collections.abc import Awaitable
@@ -48,6 +49,7 @@ from eidos.core.config import settings
 from eidos.storage.database import get_db
 from eidos.storage.models import ApiKey, User, UserRole
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
 _Answer = TypeVar("_Answer")
@@ -80,7 +82,9 @@ async def _ask_provider(request: Awaitable[_Answer], failure: str) -> _Answer:
     try:
         return await request
     except Exception as exc:
-        raise HTTPException(status_code=400, detail=f"{failure}: {exc}")
+        # the reason can name internal hosts or secrets: it is for the log only
+        logger.warning("%s", failure, exc_info=True)
+        raise HTTPException(status_code=400, detail=failure) from exc
 
 
 async def _user_by_login(db: AsyncSession, login: str) -> User | None:
