@@ -1,24 +1,8 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { screen } from "@/lib/links";
-
 import { EmptyState, Loading } from "./kit";
+import { RepoNav } from "./repo-nav";
 import { problem } from "./ui";
-
-const SCREENS = [
-  ["", "Report"],
-  ["files", "Files"],
-  ["symbols", "Symbols"],
-  ["analysis", "Analysis"],
-  ["graph", "Graph"],
-  ["risk", "Risk"],
-  ["trends", "Trends"],
-  ["ask", "Ask"],
-  ["review", "Review"],
-  ["docs", "Documents"],
-  ["snapshots", "Snapshots"],
-] as const;
 
 type Props = {
   repoId: string;
@@ -31,28 +15,24 @@ type Props = {
 
 /** What every screen of one repository has around its content. */
 export function RepoScreen({ repoId, title, wanted, snapshot, failure, children }: Props) {
-  const at = { snapshot: wanted };
   return (
-    <main className="mx-auto flex max-w-4xl flex-col gap-4 p-4">
-      <nav className="flex flex-wrap gap-4">
-        <Link href="/" className="underline">
-          All repositories
-        </Link>
-        {SCREENS.map(([name, label]) => (
-          <Link key={label} href={screen(repoId, name, name === "snapshots" ? {} : at)} className="underline">
-            {label}
-          </Link>
-        ))}
-      </nav>
-      <h1 className="text-2xl font-bold break-all">{title}</h1>
-      {failure && (
-        <p role="alert" className={problem}>
-          {failure}
-        </p>
-      )}
-      {snapshot === undefined && !failure && <Loading />}
-      {snapshot === null && <EmptyState title="No finished analysis yet">Start one from the list of repositories.</EmptyState>}
-      {children}
-    </main>
+    <div className="mx-auto grid w-full max-w-7xl gap-4 p-4 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8">
+      <aside className="min-w-0 lg:sticky lg:top-20 lg:self-start">
+        <RepoNav repoId={repoId} wanted={wanted} />
+      </aside>
+      <main className="flex min-w-0 flex-col gap-4">
+        <h1 className="text-3xl font-bold tracking-tight break-all">{title}</h1>
+        {failure && (
+          <p role="alert" className={problem}>
+            {failure}
+          </p>
+        )}
+        {snapshot === undefined && !failure && <Loading />}
+        {snapshot === null && (
+          <EmptyState title="No finished analysis yet">Start one from the list of repositories.</EmptyState>
+        )}
+        {children}
+      </main>
+    </div>
   );
 }

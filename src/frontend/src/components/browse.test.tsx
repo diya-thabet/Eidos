@@ -7,7 +7,7 @@ import { SymbolList } from "./symbol-list";
 import { SymbolView } from "./symbol-view";
 
 const router = { replace: vi.fn() };
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => router }));
 
 afterEach(() => {
   cleanup();

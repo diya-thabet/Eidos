@@ -17,10 +17,10 @@ export function ThemeSwitch({ initial }: { initial: Theme }) {
   }
 
   return (
-    <label className="mx-auto flex max-w-4xl items-center justify-end gap-2 p-4 text-sm">
+    <label className="flex items-center gap-2 text-sm">
       Theme
       <select
-        className="rounded-md border border-ink/50 bg-transparent px-2 py-1"
+        className="rounded-lg border border-ink/50 bg-surface px-2 py-1"
         value={theme}
         onChange={(event) => choose(asTheme(event.target.value))}
       >
