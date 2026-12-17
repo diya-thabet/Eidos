@@ -91,6 +91,12 @@ The order is in [the backlog](../07-management/backlog.md).
 
 ## 8. Session log (newest first)
 
+### 2026-12-17: the stack check runs an analysis; sign-in errors fixed
+
+- `tools/ci/stack_smoke.py` now analyses `pallets/markupsafe` through the web app, so CI proves the worker
+  container works. It needs the internet.
+- Failed GitHub and Google sign-ins no longer answer with the exception's text (PR 49).
+
 ### 2026-12-17: analyses are a queue in PostgreSQL
 
 - `POST /repos/{id}/ingest` and webhooks only create a `pending` snapshot. `python -m eidos.worker` runs it

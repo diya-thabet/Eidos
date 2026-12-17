@@ -72,6 +72,7 @@ Phases are in the [redesign plan](../04-phases/redesign-plan.md). Next in line:
 - Server-side logout.
 - Replace `require_repo_access`, unused by routes, with the functions in `eidos/auth/access.py`.
 
+- A worker whose machine vanishes keeps its lock until PostgreSQL's TCP keepalive gives up: set keepalives.
 - `/metrics` no longer counts analyses: they happen in the worker. Count them from the database.
 
 ## Built but not connected

@@ -30,6 +30,10 @@ kubectl -n eidos get pods -w
 |---|---|---|---|
 | postgres | 5432 | 2 Gi | 500m, 512Mi |
 | eidos-api | 8000, NodePort 30080 | 5 Gi for clones | 1000m, 1Gi |
+| eidos-worker | none | the API's volume | 1000m, 1Gi |
+
+The worker shares the API's `ReadWriteOnce` volume, so on a cluster with several nodes both must run on the
+same one.
 
 kind: `curl http://localhost:30080/health`. minikube:
 `minikube -p eidos-dev service eidos-api-nodeport -n eidos --url`.
