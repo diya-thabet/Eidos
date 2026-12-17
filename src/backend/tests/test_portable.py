@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import gzip
 import json
-from unittest.mock import AsyncMock, patch
 
 import pytest
 import pytest_asyncio
@@ -145,10 +144,9 @@ async def setup_db():
 
 @pytest_asyncio.fixture
 async def client():
-    with patch("eidos.api.repos.run_ingestion", new_callable=AsyncMock):
-        transport = ASGITransport(app=app)
-        async with AsyncClient(transport=transport, base_url="http://test") as ac:
-            yield ac
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        yield ac
 
 
 # ===================================================================

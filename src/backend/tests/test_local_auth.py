@@ -7,7 +7,7 @@ Run with: pytest src/backend/tests/test_local_auth.py -v
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
 import pytest
 import pytest_asyncio
@@ -36,7 +36,6 @@ async def client():
     with (
         patch("eidos.auth.dependencies.settings") as dep_settings,
         patch("eidos.api.auth.settings") as api_settings,
-        patch("eidos.api.repos.run_ingestion", new_callable=AsyncMock),
     ):
         # Enable auth in the dependencies used by the endpoints under test
         dep_settings.auth_enabled = True

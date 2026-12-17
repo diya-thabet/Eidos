@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import textwrap
 from pathlib import Path
-from unittest.mock import AsyncMock, patch
 
 import pytest
 import pytest_asyncio
@@ -822,10 +821,9 @@ class TestComplexityAPI:
 
     @pytest_asyncio.fixture
     async def client(self):
-        with patch("eidos.api.repos.run_ingestion", new_callable=AsyncMock):
-            transport = ASGITransport(app=app)
-            async with AsyncClient(transport=transport, base_url="http://test") as ac:
-                yield ac
+        transport = ASGITransport(app=app)
+        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+            yield ac
 
     @pytest.mark.asyncio
     async def test_complexity_endpoint_returns_all(self, client):

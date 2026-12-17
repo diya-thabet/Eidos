@@ -91,6 +91,12 @@ The order is in [the backlog](../07-management/backlog.md).
 
 ## 8. Session log (newest first)
 
+### 2026-12-17: analyses are a queue in PostgreSQL
+
+- `POST /repos/{id}/ingest` and webhooks only create a `pending` snapshot. `python -m eidos.worker` runs it
+  (`eidos/core/queue.py`, advisory locks, migration `004_queue`). Running the API alone leaves analyses pending.
+- Open: the ingestion counters in `/metrics` are per process, so the API no longer sees what the worker did.
+
 ### 2026-12-17: the Eidos logo stays
 
 - The owner wants the Eidos **eye** logo (the old `logo.svg`), not Althabet's mark and not the crystal in

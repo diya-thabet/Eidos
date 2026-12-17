@@ -23,6 +23,9 @@ docker compose --profile internal up -d --build   # the same with a development 
 docker compose --profile client logs -f api web
 ```
 
+The `worker` service runs the analyses; without it they stay `pending`. `docker compose --profile client up -d
+--scale worker=3` runs three at once.
+
 Name a profile: without one, only PostgreSQL starts. `tools/ci/stack_smoke.py` checks a started
 stack from the outside; CI runs it when anything deployed changes.
 

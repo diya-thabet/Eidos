@@ -26,7 +26,15 @@ def test_compose_starts_only_the_database_and_eidos() -> None:
     compose = (ROOT / "deploy" / "docker-compose.yml").read_text(encoding="utf-8")
     services = re.findall(r"^  ([a-z-]+):$", compose.split("\nvolumes:")[0], re.MULTILINE)
 
-    assert sorted(services) == ["api", "api-internal", "migrate", "postgres", "web"]
+    assert sorted(services) == [
+        "api",
+        "api-internal",
+        "migrate",
+        "postgres",
+        "web",
+        "worker",
+        "worker-internal",
+    ]
 
 
 def test_there_are_no_plans_quotas_or_usage_records() -> None:

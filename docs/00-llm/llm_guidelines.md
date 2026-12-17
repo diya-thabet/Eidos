@@ -41,6 +41,7 @@ ruff check .
 mypy eidos
 pytest --cov=eidos
 uvicorn eidos.main:app --reload
+python -m eidos.worker        # second terminal; without it analyses stay pending
 ```
 
 Run from `src/frontend/`:

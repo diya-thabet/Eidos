@@ -41,7 +41,6 @@ from collections import defaultdict
 from io import BytesIO
 from pathlib import Path
 from typing import Any
-from unittest.mock import AsyncMock, patch
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -671,97 +670,96 @@ async def _run_api_pipeline(lang: str, data: dict) -> None:
         await db.commit()
 
     # -- Run API tests --
-    with patch("eidos.api.repos.run_ingestion", new_callable=AsyncMock):
-        transport = ASGITransport(app=app)
-        async with AsyncClient(transport=transport, base_url="http://test") as c:
-            base = f"/repos/{repo_id}/snapshots/{snapshot_id}"
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as c:
+        base = f"/repos/{repo_id}/snapshots/{snapshot_id}"
 
-            # Symbols
-            r = await c.get(f"{base}/symbols")
-            assert r.status_code == 200
-            sym_data = r.json()
-            print(f"\n  [{lang}] API symbols: {sym_data['total']}")
-            assert sym_data["total"] > 0
+        # Symbols
+        r = await c.get(f"{base}/symbols")
+        assert r.status_code == 200
+        sym_data = r.json()
+        print(f"\n  [{lang}] API symbols: {sym_data['total']}")
+        assert sym_data["total"] > 0
 
-            # Edges
-            r = await c.get(f"{base}/edges")
-            assert r.status_code == 200
-            edge_data = r.json()
-            print(f"  [{lang}] API edges: {edge_data['total']}")
+        # Edges
+        r = await c.get(f"{base}/edges")
+        assert r.status_code == 200
+        edge_data = r.json()
+        print(f"  [{lang}] API edges: {edge_data['total']}")
 
-            # Overview
-            r = await c.get(f"{base}/overview")
-            assert r.status_code == 200
-            ov = r.json()
-            print(f"  [{lang}] Overview: symbols={ov['total_symbols']}, edges={ov['total_edges']}")
+        # Overview
+        r = await c.get(f"{base}/overview")
+        assert r.status_code == 200
+        ov = r.json()
+        print(f"  [{lang}] Overview: symbols={ov['total_symbols']}, edges={ov['total_edges']}")
 
-            # Search (use first symbol name)
-            first = sym_data["items"][0]["name"][:8]
-            r = await c.get(f"{base}/search", params={"q": first})
-            assert r.status_code == 200
-            sr = r.json()
-            print(f"  [{lang}] Search '{first}': {sr['total']} results")
-            assert sr["total"] > 0
+        # Search (use first symbol name)
+        first = sym_data["items"][0]["name"][:8]
+        r = await c.get(f"{base}/search", params={"q": first})
+        assert r.status_code == 200
+        sr = r.json()
+        print(f"  [{lang}] Search '{first}': {sr['total']} results")
+        assert sr["total"] > 0
 
-            # Health
-            r = await c.post(f"{base}/health")
-            assert r.status_code == 200
-            h = r.json()
-            score = h.get("overall_score", 0)
-            findings = h.get("findings", [])
-            print(f"  [{lang}] Health: {score}/100, {len(findings)} findings")
-            # Show top findings by severity
-            sevs: dict[str, int] = defaultdict(int)
-            for f in findings:
-                sevs[f["severity"]] += 1
-            for sev, cnt in sorted(sevs.items()):
-                print(f"    {sev}: {cnt}")
+        # Health
+        r = await c.post(f"{base}/health")
+        assert r.status_code == 200
+        h = r.json()
+        score = h.get("overall_score", 0)
+        findings = h.get("findings", [])
+        print(f"  [{lang}] Health: {score}/100, {len(findings)} findings")
+        # Show top findings by severity
+        sevs: dict[str, int] = defaultdict(int)
+        for f in findings:
+            sevs[f["severity"]] += 1
+        for sev, cnt in sorted(sevs.items()):
+            print(f"    {sev}: {cnt}")
 
-            # Diagram
-            r = await c.get(f"{base}/diagram", params={"diagram_type": "class"})
-            assert r.status_code == 200
-            diag = r.json().get("mermaid", "")
-            print(f"  [{lang}] Diagram: {len(diag)} chars")
+        # Diagram
+        r = await c.get(f"{base}/diagram", params={"diagram_type": "class"})
+        assert r.status_code == 200
+        diag = r.json().get("mermaid", "")
+        print(f"  [{lang}] Diagram: {len(diag)} chars")
 
-            # Export JSON
-            r = await c.get(f"{base}/export")
-            assert r.status_code == 200
-            exp = r.json()
-            print(f"  [{lang}] Export: {len(exp['symbols'])} syms, {len(exp['edges'])} edges")
+        # Export JSON
+        r = await c.get(f"{base}/export")
+        assert r.status_code == 200
+        exp = r.json()
+        print(f"  [{lang}] Export: {len(exp['symbols'])} syms, {len(exp['edges'])} edges")
 
-            # Portable round-trip
-            r = await c.get(f"{base}/portable")
-            assert r.status_code == 200
-            eidos = r.content
-            payload = json.loads(gzip.decompress(eidos))
-            orig_s = len(payload["symbols"])
-            orig_e = len(payload["edges"])
+        # Portable round-trip
+        r = await c.get(f"{base}/portable")
+        assert r.status_code == 200
+        eidos = r.content
+        payload = json.loads(gzip.decompress(eidos))
+        orig_s = len(payload["symbols"])
+        orig_e = len(payload["edges"])
 
-            r2 = await c.post(
-                f"/repos/{repo_id}/import",
-                files={"file": ("t.eidos", BytesIO(eidos), "application/gzip")},
-            )
-            assert r2.status_code == 201
-            imp = r2.json()
-            assert imp["symbols_imported"] == orig_s
-            assert imp["edges_imported"] == orig_e
-            print(f"  [{lang}] Portable: {orig_s} syms, {orig_e} edges (round-trip OK)")
+        r2 = await c.post(
+            f"/repos/{repo_id}/import",
+            files={"file": ("t.eidos", BytesIO(eidos), "application/gzip")},
+        )
+        assert r2.status_code == 201
+        imp = r2.json()
+        assert imp["symbols_imported"] == orig_s
+        assert imp["edges_imported"] == orig_e
+        print(f"  [{lang}] Portable: {orig_s} syms, {orig_e} edges (round-trip OK)")
 
-            # Fulltext
-            r = await c.get(f"{base}/fulltext", params={"q": first})
-            assert r.status_code == 200
-            print(f"  [{lang}] Fulltext '{first}': {r.json()['total']} results")
+        # Fulltext
+        r = await c.get(f"{base}/fulltext", params={"q": first})
+        assert r.status_code == 200
+        print(f"  [{lang}] Fulltext '{first}': {r.json()['total']} results")
 
-            # Ask
-            r = await c.post(
-                f"{base}/ask",
-                json={"question": "What is the main purpose of this code?"},
-            )
-            assert r.status_code == 200
+        # Ask
+        r = await c.post(
+            f"{base}/ask",
+            json={"question": "What is the main purpose of this code?"},
+        )
+        assert r.status_code == 200
 
-            # Metrics
-            r = await c.get("/metrics")
-            assert r.status_code == 200
-            assert "eidos_requests_total" in r.text
+        # Metrics
+        r = await c.get("/metrics")
+        assert r.status_code == 200
+        assert "eidos_requests_total" in r.text
 
     print(f"  [{lang}] FULL API PIPELINE: ALL PASSED")

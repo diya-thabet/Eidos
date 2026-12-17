@@ -66,7 +66,7 @@ Server modules: identity, repositories, analysis, knowledge, documentation, revi
 | Database | PostgreSQL or SQLite or in memory | PostgreSQL only | test what runs |
 | Vectors | in memory | pgvector | one thing to run and back up |
 | Text search | `ILIKE` fallback | PostgreSQL full-text | same |
-| Jobs | inside the web process | queue in PostgreSQL and a worker | survives restarts, scales out |
+| Jobs | queue in PostgreSQL and a worker (done) | queue in PostgreSQL and a worker | survives restarts, scales out |
 | Embeddings | hashes | a local model by default, providers optional | search that works without a paid service |
 | API | unversioned | `/api/v1`, OpenAPI as the contract | others can build on it |
 | Web client | hand-written types | generated from OpenAPI, checked in CI | cannot drift |

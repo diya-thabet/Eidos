@@ -16,7 +16,8 @@ last_updated: 2026-12-12
 | "Could not run migrations on startup" | known: the migration fails and tables are created from the models |
 | Server stops with "the database is at ..." | run `alembic upgrade head` in `src/backend/` |
 | Server stops with "cannot reach the database" | start PostgreSQL, or fix `EIDOS_DATABASE_URL` |
-| Snapshot stays `running` | the server restarted during ingestion: ingest again |
+| Snapshot stays `pending` | no worker is running: start `python -m eidos.worker` |
+| Snapshot stays `running` | its worker is busy, or died and none is running to take over |
 | Answers are plain lists | no model configured, which is expected |
 | Search by meaning is poor | hash embeddings, not semantic ones |
 | Vector search empty after restart | vectors are held in memory: index again |

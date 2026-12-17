@@ -6,8 +6,6 @@ Verifies that the combined scope + role + repo ownership check works.
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, patch
-
 import pytest
 import pytest_asyncio
 
@@ -125,10 +123,9 @@ def _jwt(user_id: str) -> dict:
 async def client():
     original = settings.auth_enabled
     settings.auth_enabled = True
-    with patch("eidos.api.repos.run_ingestion", new_callable=AsyncMock):
-        transport = ASGITransport(app=_app)
-        async with AsyncClient(transport=transport, base_url="http://test") as ac:
-            yield ac
+    transport = ASGITransport(app=_app)
+    async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        yield ac
     settings.auth_enabled = original
 
 

@@ -6,8 +6,6 @@ Verifies that permission denials and permission changes are logged.
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, patch
-
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
@@ -79,10 +77,9 @@ def _jwt(uid: str) -> dict:
 async def client():
     original = settings.auth_enabled
     settings.auth_enabled = True
-    with patch("eidos.api.repos.run_ingestion", new_callable=AsyncMock):
-        transport = ASGITransport(app=app)
-        async with AsyncClient(transport=transport, base_url="http://test") as ac:
-            yield ac
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        yield ac
     settings.auth_enabled = original
 
 

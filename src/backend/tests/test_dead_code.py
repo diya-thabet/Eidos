@@ -7,8 +7,6 @@ and the API endpoint.
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, patch
-
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
@@ -401,10 +399,9 @@ class TestDeadCodeAPI:
 
     @pytest_asyncio.fixture
     async def client(self):
-        with patch("eidos.api.repos.run_ingestion", new_callable=AsyncMock):
-            transport = ASGITransport(app=app)
-            async with AsyncClient(transport=transport, base_url="http://test") as ac:
-                yield ac
+        transport = ASGITransport(app=app)
+        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+            yield ac
 
     @pytest.mark.asyncio
     async def test_dead_code_endpoint(self, client):

@@ -57,6 +57,57 @@ services:
       - client
       - default
 
+  # Runs the analyses the API queues. Without it they stay "pending".
+  worker:
+    build:
+      context: ../src/backend
+      dockerfile: Dockerfile
+      target: client
+    command: ["python", "-m", "eidos.worker"]
+    healthcheck:
+      disable: true  # it serves nothing
+    restart: unless-stopped
+    env_file:
+      - ../src/backend/.env
+    environment:
+      EIDOS_DATABASE_URL: postgresql+asyncpg://eidos:eidos@postgres:5432/eidos
+      EIDOS_REPOS_DATA_DIR: /data/repos
+      EIDOS_EDITION: client
+    volumes:
+      - repos_data:/data/repos
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    profiles:
+      - client
+      - default
+
+  worker-internal:
+    build:
+      context: ../src/backend
+      dockerfile: Dockerfile
+      target: internal
+    command: ["python", "-m", "eidos.worker"]
+    healthcheck:
+      disable: true
+    restart: unless-stopped
+    environment:
+      EIDOS_DATABASE_URL: postgresql+asyncpg://eidos:eidos@postgres:5432/eidos
+      EIDOS_REPOS_DATA_DIR: /data/repos
+      EIDOS_EDITION: internal
+    volumes:
+      - repos_data:/data/repos
+      - ../src/backend/eidos:/app/eidos
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    profiles:
+      - internal
+
   # The web interface. The browser talks only to it; it passes requests on to the API.
   web:
     build:
