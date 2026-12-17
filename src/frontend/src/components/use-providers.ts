@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { ask } from "@/lib/ask";
 import { api } from "@/lib/api";
 
 import { useFailure } from "./use-failure";
@@ -58,7 +59,9 @@ export function useProviders() {
     save: (provider: Provider, values: NewProvider) => change(`${AT}/${provider.id}`, "PATCH", values),
     useByDefault: (provider: Provider) => change(`${AT}/${provider.id}/set-default`, "POST"),
     remove: (provider: Provider) => {
-      if (confirm(`Delete the provider ${provider.name}?`)) void change(`${AT}/${provider.id}`, "DELETE");
+      void ask(`Delete the provider ${provider.name}?`, "Delete").then((yes) => {
+        if (yes) void change(`${AT}/${provider.id}`, "DELETE");
+      });
     },
     test: (provider: Provider) => {
       say(provider.id, "Testing…");

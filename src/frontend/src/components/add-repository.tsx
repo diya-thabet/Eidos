@@ -4,44 +4,13 @@ import { type FormEvent, useState } from "react";
 
 import { api, type NewRepo } from "@/lib/api";
 
-import { card, field, primary, problem, secondary } from "./ui";
+import { BranchPicker, useBranches } from "./branch-picker";
 
-/** The branch box, which can be filled from the remote's own list. */
-function BranchPicker() {
-  const [branches, setBranches] = useState<string[]>();
-
-  async function list(button: HTMLButtonElement) {
-    const address = button.form?.elements.namedItem("url") as HTMLInputElement;
-    if (!address.value || !address.reportValidity()) return;
-    const found = await api<{ branches: string[] }>("repos/branches", "POST", { url: address.value }).catch(
-      () => ({ branches: [] }),
-    );
-    setBranches(found.branches);
-  }
-
-  return (
-    <div className="flex flex-col gap-1">
-      <label className="flex flex-col gap-1">
-        Branch
-        <input className={field} name="default_branch" defaultValue="main" list="branches" required />
-      </label>
-      <datalist id="branches">
-        {branches?.map((branch) => (
-          <option key={branch} value={branch} />
-        ))}
-      </datalist>
-      <button type="button" className={secondary} onClick={(event) => void list(event.currentTarget)}>
-        List branches
-      </button>
-      <p role="status" className="text-sm opacity-80">
-        {branches && (branches.length ? `${branches.length} branches found` : "No branches found at that address")}
-      </p>
-    </div>
-  );
-}
+import { card, field, primary, problem } from "./ui";
 
 export function AddRepository({ onAdded }: { onAdded: () => void }) {
   const [failure, setFailure] = useState("");
+  const { found, look, forget } = useBranches();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -51,6 +20,7 @@ export function AddRepository({ onAdded }: { onAdded: () => void }) {
     try {
       await api("repos", "POST", values);
       form.reset();
+      forget();
       onAdded();
     } catch (error) {
       setFailure((error as Error).message);
@@ -58,17 +28,24 @@ export function AddRepository({ onAdded }: { onAdded: () => void }) {
   }
 
   return (
-    <form onSubmit={submit} className={`${card} grid gap-3 sm:grid-cols-[1fr_2fr_1fr_auto] sm:items-end`}>
+    <form onSubmit={submit} className={`${card} grid gap-3 sm:grid-cols-[1fr_2fr_1fr_auto] sm:items-start`}>
       <label className="flex flex-col gap-1">
         Name
-        <input className={field} name="name" maxLength={256} required />
+        <input className={field} name="name" maxLength={256} placeholder="My project" required />
       </label>
       <label className="flex flex-col gap-1">
         Git URL
-        <input className={field} name="url" type="url" required />
+        <input
+          className={field}
+          name="url"
+          type="url"
+          placeholder="https://github.com/owner/project"
+          onBlur={(event) => void look(event.target.value)}
+          required
+        />
       </label>
-      <BranchPicker />
-      <button className={primary}>Add repository</button>
+      <BranchPicker found={found} />
+      <button className={`${primary} sm:mt-7`}>Add repository</button>
       {failure && (
         <p role="alert" className={`${problem} sm:col-span-4`}>
           {failure}
