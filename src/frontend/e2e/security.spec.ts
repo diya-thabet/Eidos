@@ -25,6 +25,23 @@ async function signIn(page: Page) {
   await expect(page.getByRole("heading", { name: "Repositories" })).toBeVisible();
 }
 
+/** Fails on any accessibility violation. */
+async function audit(page: Page) {
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+}
+
+async function openReport(page: Page) {
+  await signIn(page);
+  await page.getByRole("link", { name: /Report for/ }).click();
+}
+
+/** Nothing hostile became an element, and nothing ran or was blocked. */
+async function expectHarmless(page: Page, problems: string[]) {
+  await expect(page.locator("img[src=x]")).toHaveCount(0);
+  await expect(page.locator('a[href^="javascript"]')).toHaveCount(0);
+  expect(problems).toEqual([]);
+}
+
 test("a visitor without a session is sent to sign in", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveURL(/\/login$/);
@@ -46,69 +63,78 @@ test("hostile repository data is shown as text and runs nothing", async ({ page 
   await signIn(page);
 
   await expect(page.getByRole("heading", { name: HOSTILE })).toBeVisible();
-  await expect(page.locator("img[src=x]")).toHaveCount(0);
-  await expect(page.locator('a[href^="javascript"]')).toHaveCount(0);
-  expect(problems).toEqual([]);
+  await expectHarmless(page, problems);
 });
 
 test("a hostile report is shown as text and runs nothing", async ({ page }) => {
   const problems = watch(page);
-  await signIn(page);
-  await page.getByRole("link", { name: /Report for/ }).click();
+  await openReport(page);
 
   await expect(page.getByText("71.5")).toBeVisible();
   await expect(page.getByRole("list", { name: "Findings" })).toContainText(HOSTILE);
-  await expect(page.locator("img[src=x]")).toHaveCount(0);
-  await expect(page.locator('a[href^="javascript"]')).toHaveCount(0);
-  expect(problems).toEqual([]);
+  await expectHarmless(page, problems);
 });
 
 test("a hostile comparison is shown as text and runs nothing", async ({ page }) => {
   const problems = watch(page);
-  await signIn(page);
-  await page.getByRole("link", { name: /Report for/ }).click();
+  await openReport(page);
   await page.getByRole("link", { name: "Snapshots" }).click();
   await page.getByRole("button", { name: "Compare" }).click();
 
   await expect(page.getByRole("list", { name: "Added" })).toContainText(HOSTILE);
-  await expect(page.locator("img[src=x]")).toHaveCount(0);
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  expect(problems).toEqual([]);
+  await audit(page);
+  await expectHarmless(page, problems);
 });
 
 test("hostile code and names are shown as text on the file and symbol screens", async ({ page }) => {
   const problems = watch(page);
-  const audit = async () => expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await signIn(page);
-  await page.getByRole("link", { name: /Report for/ }).click();
+  await openReport(page);
 
   await page.getByRole("link", { name: "Files", exact: true }).click();
   await page.getByRole("link", { name: "src/" }).click();
   await page.getByRole("link", { name: "app.py" }).click();
   await expect(page.getByRole("region", { name: "Code of a.b/c" })).toHaveText(HOSTILE);
-  await audit();
+  await audit(page);
 
   await page.getByRole("link", { name: "Symbols", exact: true }).click();
   await page.getByRole("link", { name: "a.b/c" }).click();
   await expect(page.getByRole("region", { name: "Code of a.b/c" })).toHaveText(HOSTILE);
   await expect(page.getByRole("list", { name: "Callers" })).toContainText("a.b/c");
-  await audit();
+  await audit(page);
 
-  await expect(page.locator("img[src=x]")).toHaveCount(0);
-  expect(problems).toEqual([]);
+  await expectHarmless(page, problems);
 });
 
 test("an analysis of hostile code is shown as text", async ({ page }) => {
   const problems = watch(page);
-  await signIn(page);
-  await page.getByRole("link", { name: /Report for/ }).click();
+  await openReport(page);
   await page.getByRole("link", { name: "Analysis" }).click();
 
   await expect(page.getByRole("table", { name: "Imports" })).toContainText(HOSTILE);
-  await expect(page.locator("img[src=x]")).toHaveCount(0);
-  await expect(page.locator('a[href^="javascript"]')).toHaveCount(0);
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  expect(problems).toEqual([]);
+  await audit(page);
+  await expectHarmless(page, problems);
+});
+
+test("hostile answers and documents are shown as text", async ({ page }) => {
+  const problems = watch(page);
+  await openReport(page);
+
+  await page.getByRole("link", { name: "Ask", exact: true }).click();
+  await page.getByLabel("Question").fill("what?");
+  await page.getByRole("button", { name: "Ask" }).click();
+  await expect(page.getByRole("region", { name: "Answer" })).toContainText(HOSTILE);
+  await audit(page);
+
+  await page.getByRole("link", { name: "Documents", exact: true }).click();
+  await page.getByLabel("Document").selectOption({ label: HOSTILE });
+  await expect(page.getByRole("region", { name: HOSTILE })).toHaveText(HOSTILE);
+  await audit(page);
+
+  await page.getByRole("link", { name: "Review", exact: true }).click();
+  await expect(page.getByLabel("Unified diff")).toBeVisible();
+  await audit(page);
+
+  await expectHarmless(page, problems);
 });
 
 test("sign out ends the session", async ({ page, context }) => {
@@ -148,13 +174,13 @@ for (const colorScheme of ["light", "dark"] as const) {
     const page = await context.newPage();
     await page.goto("/login");
     await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await audit(page);
     await signIn(page);
     await expect(page.getByRole("link", { name: /Report for/ })).toBeVisible();
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await audit(page);
     await page.getByRole("link", { name: /Report for/ }).click();
     await expect(page.getByRole("list", { name: "Findings" })).toBeVisible();
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await audit(page);
     await context.close();
   });
 }

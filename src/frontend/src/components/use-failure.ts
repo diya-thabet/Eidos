@@ -16,5 +16,6 @@ export function useFailure() {
     },
     [router],
   );
-  return { failure, fail };
+  const clear = useCallback(() => setFailure(""), []);
+  return { failure, fail, clear };
 }
