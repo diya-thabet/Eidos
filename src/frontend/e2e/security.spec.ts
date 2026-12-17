@@ -180,6 +180,7 @@ test("a graph of hostile names is drawn, searched and accessible", async ({ page
   await openReport(page);
 
   await page.getByRole("link", { name: "Graph", exact: true }).click();
+  await page.getByRole("radio", { name: "Types" }).check();
   const drawing = page.getByRole("img", { name: "2 symbols in circles" });
   await expect(drawing).toBeVisible();
   await page.getByRole("searchbox", { name: "Find a symbol" }).fill("onerror");
@@ -193,6 +194,31 @@ test("a graph of hostile names is drawn, searched and accessible", async ({ page
   await page.locator('[data-node="a.b/c"]').click();
   await expect(page.getByRole("region", { name: "Selected symbol" })).toContainText("a.b/c");
   await expectHarmless(page, problems);
+});
+
+test("the code map is zoomed with the wheel and moved by dragging", async ({ page }) => {
+  await openReport(page);
+  await page.getByRole("link", { name: "Graph", exact: true }).click();
+  const map = page.getByRole("img", { name: /symbols in circles/ });
+  await expect(map).toBeVisible();
+  const box = async () => (await map.getAttribute("viewBox"))!.split(" ").map(Number);
+  const scrolled = () => page.evaluate(() => window.scrollY);
+  const before = await box();
+
+  const around = (await map.boundingBox())!;
+  await page.mouse.move(around.x + around.width / 2, around.y + around.height / 2);
+  await page.mouse.wheel(0, -600);
+  await expect.poll(async () => (await box())[2]).toBeLessThan(before[2]);
+  expect(await scrolled()).toBe(0);
+
+  const zoomed = await box();
+  await page.mouse.down();
+  await page.mouse.move(around.x + around.width / 2 + 120, around.y + around.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(async () => (await box())[0]).toBeLessThan(zoomed[0]);
+
+  await page.getByRole("button", { name: "Show all" }).click();
+  await expect.poll(box).toEqual(before);
 });
 
 test("signing in with a provider keeps the token from scripts", async ({ page, context }) => {

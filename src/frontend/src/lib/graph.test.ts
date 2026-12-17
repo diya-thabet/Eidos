@@ -190,3 +190,22 @@ describe("loadGraph", () => {
     expect(graph.links).toEqual([{ from: "app.api", to: "app.db", type: "depends on" }]);
   });
 });
+
+describe("layout by folder", () => {
+  const at = (file: string) => ({ file, start: 1, end: 2 });
+  const drawn = layout([
+    { ...node("a"), at: at("src/app/core/queue.py") },
+    { ...node("b"), at: at("src/app/core/logs.py") },
+    { ...node("c"), at: at("src/app/main.py") },
+  ]);
+
+  it("nests folders and files, joining a folder that only holds a folder", () => {
+    expect(drawn.groups.map((g) => [g.id, g.label, g.parent]).sort()).toEqual([
+      ["src/app", "src/app", ""],
+      ["src/app/core", "core", "src/app"],
+      ["src/app/core/logs.py", "logs.py", "src/app/core"],
+      ["src/app/core/queue.py", "queue.py", "src/app/core"],
+      ["src/app/main.py", "main.py", "src/app"],
+    ]);
+  });
+});

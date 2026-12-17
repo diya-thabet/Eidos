@@ -1,131 +1,145 @@
 "use client";
 
-import type { MouseEvent } from "react";
+import { type KeyboardEvent, type MouseEvent, type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
 
-import { heatColour, kindColour, NO_FIGURE } from "@/lib/graph-heat";
-import type { Circle, Drawing, NodeCircle } from "@/lib/graph-layout";
-import type { GraphLink } from "@/lib/graph-model";
+import type { Drawing } from "@/lib/graph-layout";
+import { fit, viewBox, whole } from "@/lib/graph-view";
 
-export type Look = {
-  /** Circles to keep bright; all of them when there is no choice to show. */
-  bright?: Set<string>;
-  shares?: Map<string, number>;
-  lines: GraphLink[];
-};
+import { type Look, Shapes } from "./graph-shapes";
+import { useCamera } from "./use-camera";
+
+export type { Look };
 
 type Props = {
   drawing: Drawing;
   look: Look;
-  focus?: Circle;
+  /** A node to fly to, as when it was picked by name. */
+  goto?: string;
   onNode: (id: string) => void;
-  onGroup: (id: string) => void;
 };
 
-/** A name is written only where its circle is large enough to hold some of it. */
-const NAMED = 0.035;
-const NAMED_GROUP = 0.06;
+const KEYS = new Map<string, [number, number]>([
+  ["ArrowLeft", [-0.2, 0]],
+  ["ArrowRight", [0.2, 0]],
+  ["ArrowUp", [0, -0.2]],
+  ["ArrowDown", [0, 0.2]],
+]);
 
-/** The last part of a namespace or a file path: the whole of it would cover its neighbours. */
-const lastPart = (group: string) => group.split(group.includes("/") ? "/" : ".").at(-1);
-
-/** Text in the theme's own colour, outlined in the page's, reads over any circle. */
-const halo = (view: number) => ({ fill: "currentColor", stroke: "var(--paper)", strokeWidth: view / 300, paintOrder: "stroke" });
-
-function fill(node: NodeCircle, shares?: Map<string, number>): string {
-  if (!shares) return kindColour(node.kind);
-  const share = shares.get(node.id);
-  return share === undefined ? NO_FIGURE : heatColour(share);
+/** The folders holding the one in view, outermost first. */
+function trail(drawing: Drawing, focus: string) {
+  const groups = new Map(drawing.groups.map((group) => [group.id, group]));
+  const way = [];
+  for (let at = groups.get(focus); at; at = groups.get(at.parent)) way.unshift(at);
+  return way;
 }
 
-function Lines({ lines, nodes, width }: { lines: GraphLink[]; nodes: NodeCircle[]; width: number }) {
-  const at = new Map(nodes.map((node) => [node.id, node]));
-  return lines.map((link) => {
-    const from = at.get(link.from);
-    const to = at.get(link.to);
-    if (!from || !to) return null;
-    return (
-      <line
-        key={`${link.from} ${link.type} ${link.to}`}
-        x1={from.x}
-        y1={from.y}
-        x2={to.x}
-        y2={to.y}
-        stroke="currentColor"
-        strokeWidth={width}
-        opacity={0.8}
-      />
-    );
-  });
-}
+const tool =
+  "grid size-9 place-items-center rounded-lg border border-line bg-surface text-lg shadow-sm motion-safe:transition hover:border-accent focus-visible:outline-2 focus-visible:outline-accent";
 
-export function GraphCanvas({ drawing, look, focus, onNode, onGroup }: Props) {
-  const view = focus ? focus.r * 2 : drawing.size;
-  const corner = focus ? `${focus.x - focus.r} ${focus.y - focus.r}` : "0 0";
-  const named = (circle: Circle, share = NAMED) => circle.r > view * share;
+/** A map of the code to move around in: click a circle to go into it, scroll to zoom, drag to move. */
+export function GraphCanvas({ drawing, look, goto, onNode }: Props) {
+  const { svg, view, pixels, fly, zoom, pan, drag, dragged } = useCamera(drawing.size);
+  const [focus, setFocus] = useState("");
+  const tip = useRef<HTMLDivElement>(null);
+  const way = useMemo(() => trail(drawing, focus), [drawing, focus]);
+
+  useEffect(() => {
+    const node = drawing.nodes.find((each) => each.id === goto);
+    if (node) fly(fit({ ...node, r: Math.max(node.r * 6, 40) }));
+  }, [goto, drawing, fly]);
+
+  function enter(id: string) {
+    const group = drawing.groups.find((each) => each.id === id);
+    setFocus(group?.id ?? "");
+    fly(group ? fit(group) : whole(drawing.size));
+  }
 
   function clicked(event: MouseEvent<SVGSVGElement>) {
+    if (dragged()) return;
     const { node, group } = (event.target as SVGElement).dataset;
     if (node !== undefined) onNode(node);
-    if (group !== undefined) onGroup(group);
+    else enter(group ?? "");
+  }
+
+  /** The name of what is under the pointer, beside it. */
+  function hover(event: PointerEvent<SVGSVGElement>) {
+    drag.onPointerMove(event);
+    const { node, group } = (event.target as SVGElement).dataset;
+    const box = tip.current!;
+    const name = node ?? group;
+    box.hidden = name === undefined;
+    if (box.hidden) return;
+    const around = event.currentTarget.getBoundingClientRect();
+    box.textContent = name!;
+    box.style.left = `${Math.min(event.clientX - around.left + 12, around.width / 2)}px`;
+    box.style.top = `${event.clientY - around.top + 16}px`;
+  }
+
+  function keyed(event: KeyboardEvent) {
+    const move = KEYS.get(event.key);
+    if (move) pan(...move);
+    else if (event.key === "+" || event.key === "=") zoom(0.6);
+    else if (event.key === "-") zoom(1 / 0.6);
+    else if (event.key === "Escape") enter(way.at(-2)?.id ?? "");
+    else return;
+    event.preventDefault();
   }
 
   return (
-    <svg
-      role="img"
-      aria-label={`${drawing.nodes.length} symbols in circles`}
-      viewBox={`${corner} ${view} ${view}`}
-      className="max-h-[70vh] w-full cursor-pointer rounded-xl border border-line bg-surface shadow-sm"
-      onClick={clicked}
-    >
-      {drawing.groups.map((group) => (
-        <circle
-          key={group.id}
-          data-group={group.id}
-          cx={group.x}
-          cy={group.y}
-          r={group.r}
-          fill="currentColor"
-          fillOpacity={0.06}
-          stroke="currentColor"
-          strokeOpacity={0.25}
-          strokeWidth={view / 800}
-        >
-          <title>{group.id}</title>
-        </circle>
-      ))}
-      {drawing.nodes.map((node) => (
-        <circle
-          key={node.id}
-          data-node={node.id}
-          cx={node.x}
-          cy={node.y}
-          r={node.r}
-          fill={fill(node, look.shares)}
-          opacity={!look.bright || look.bright.has(node.id) ? 1 : 0.15}
-        >
-          <title>{node.id}</title>
-        </circle>
-      ))}
-      <g pointerEvents="none">
-        <Lines lines={look.lines} nodes={drawing.nodes} width={view / 500} />
-        {drawing.nodes.filter((node) => named(node)).map((node) => (
-          <text key={node.id} x={node.x} y={node.y} fontSize={view / 70} textAnchor="middle" {...halo(view)}>
-            {node.name}
-          </text>
+    <div className="flex flex-col gap-2">
+      <nav aria-label="Zoomed into" className="flex min-h-7 flex-wrap items-center gap-1 text-sm">
+        <button type="button" className="rounded px-2 py-0.5 hover:bg-accent/15" onClick={() => enter("")}>
+          Everything
+        </button>
+        {way.map((group) => (
+          <span key={group.id} className="flex items-center gap-1">
+            <span aria-hidden="true" className="text-muted">
+              /
+            </span>
+            <button type="button" className="rounded px-2 py-0.5 hover:bg-accent/15" onClick={() => enter(group.id)}>
+              {group.label}
+            </button>
+          </span>
         ))}
-        {drawing.groups.filter((group) => named(group, NAMED_GROUP)).map((group) => (
-          <text
-            key={group.id}
-            x={group.x}
-            y={group.y - group.r + view / 50}
-            fontSize={view / 60}
-            textAnchor="middle"
-            {...halo(view)}
-          >
-            {lastPart(group.id)}
-          </text>
-        ))}
-      </g>
-    </svg>
+      </nav>
+      <div
+        role="group"
+        aria-label="Code map. Arrow keys move, plus and minus zoom, Escape goes out."
+        tabIndex={0}
+        onKeyDown={keyed}
+        className="relative overflow-hidden rounded-xl border border-line bg-surface shadow-sm focus-visible:outline-2 focus-visible:outline-accent"
+      >
+        <svg
+          ref={svg}
+          role="img"
+          aria-label={`${drawing.nodes.length} symbols in circles`}
+          viewBox={viewBox(view)}
+          className="h-[calc(100vh-24rem)] min-h-96 w-full cursor-grab touch-none select-none active:cursor-grabbing"
+          onClick={clicked}
+          onPointerDown={drag.onPointerDown}
+          onPointerMove={hover}
+          onPointerLeave={() => (tip.current!.hidden = true)}
+        >
+          <Shapes drawing={drawing} look={look} view={view} pixels={pixels} />
+        </svg>
+        <div
+          ref={tip}
+          role="tooltip"
+          hidden
+          className="pointer-events-none absolute max-w-[50%] rounded-lg bg-ink px-2.5 py-1 text-xs break-all text-paper shadow-lg"
+        />
+        <div className="absolute right-3 bottom-3 flex flex-col gap-1.5">
+          <button type="button" className={tool} aria-label="Zoom in" onClick={() => zoom(0.6)}>
+            +
+          </button>
+          <button type="button" className={tool} aria-label="Zoom out" onClick={() => zoom(1 / 0.6)}>
+            −
+          </button>
+          <button type="button" className={tool} aria-label="Show all" onClick={() => enter("")}>
+            ⤢
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }

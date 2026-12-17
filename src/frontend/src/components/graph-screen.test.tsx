@@ -39,7 +39,11 @@ const ANSWERS = new Map<string, unknown>([
   ["coupling", { modules: [{ name: "app.User", symbol_count: 2, depends_on: [] }] }],
 ]);
 
+/** A reader who asks for less motion gets there at once, which is also what a test wants. */
+const noMotion = () => vi.stubGlobal("matchMedia", () => ({ matches: false }));
+
 function api() {
+  noMotion();
   vi.stubGlobal("fetch", async (path: string) => {
     const url = new URL(path, "http://x");
     const asked = url.searchParams.get("kind") ?? url.searchParams.get("edge_type");
@@ -52,12 +56,31 @@ const show = () => render(<GraphScreen repoId="r1" />);
 const drawing = () => screen.findByRole("img", { name: /symbols in circles/ });
 const circle = (container: HTMLElement, id: string) => container.querySelector(`[data-node="${id}"]`)!;
 
+/** The screen with the types view chosen: the map of functions is what it opens on. */
+async function types() {
+  const shown = show();
+  await drawing();
+  await userEvent.click(screen.getByRole("radio", { name: "Types" }));
+  await screen.findByText("2 symbols, 1 connection");
+  return shown;
+}
+
 describe("GraphScreen", () => {
-  it("draws the types and how many there are", async () => {
+  it("opens on a map of the functions, coloured by risk", async () => {
     api();
     const { container } = show();
 
     await drawing();
+
+    expect(circle(container, "app.save")).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Map" })).toHaveProperty("checked", true);
+    expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "Colour by" }).value).toBe("risk");
+  });
+
+  it("draws the types and how many there are", async () => {
+    api();
+    const { container } = await types();
+
 
     expect(circle(container, "app.User")).toBeTruthy();
     expect(screen.getByText("2 symbols, 1 connection")).toBeTruthy();
@@ -65,8 +88,7 @@ describe("GraphScreen", () => {
 
   it("tells about a clicked symbol and draws its connections", async () => {
     api();
-    const { container } = show();
-    await drawing();
+    const { container } = await types();
 
     await userEvent.click(circle(container, "app.User"));
 
@@ -81,8 +103,7 @@ describe("GraphScreen", () => {
 
   it("finds symbols by name and picks one from the matches", async () => {
     api();
-    const { container } = show();
-    await drawing();
+    const { container } = await types();
 
     await userEvent.type(screen.getByRole("searchbox", { name: "Find a symbol" }), "bas");
 
@@ -108,8 +129,7 @@ describe("GraphScreen", () => {
 
   it("says when two symbols are not connected", async () => {
     api();
-    show();
-    await drawing();
+    await types();
 
     await userEvent.type(screen.getByRole("combobox", { name: "From" }), "app.Base");
     await userEvent.type(screen.getByRole("combobox", { name: "To" }), "app.Base");
@@ -123,8 +143,8 @@ describe("GraphScreen", () => {
 
   it("colours by risk and marks what has no figure", async () => {
     api();
-    const { container } = show();
-    await drawing();
+    const { container } = await types();
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Colour by" }), "kind");
     const plain = circle(container, "app.User").getAttribute("fill");
 
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Colour by" }), "risk");
@@ -147,26 +167,43 @@ describe("GraphScreen", () => {
     expect(circle(container, "app.User").getAttribute("fill")).toMatch(/^hsl/);
   });
 
-  it("zooms into a group and back out", async () => {
+  it("goes into a circle that is clicked and back out", async () => {
     api();
     const { container } = show();
     const image = await drawing();
     const whole = image.getAttribute("viewBox");
 
-    await userEvent.click(container.querySelector('[data-group="src.app"]') ?? container.querySelector("[data-group]")!);
+    await userEvent.click(container.querySelector('[data-group="a.py"]')!);
     expect(image.getAttribute("viewBox")).not.toBe(whole);
+    expect(within(screen.getByRole("navigation", { name: "Zoomed into" })).getByRole("button", { name: "a.py" })).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Show all" }));
 
     expect(image.getAttribute("viewBox")).toBe(whole);
   });
 
-  it("writes the last part of a group's name, and keeps the whole of it on hover", async () => {
+  it("zooms with its buttons and the keyboard", async () => {
+    api();
+    show();
+    const image = await drawing();
+    const side = () => Number(image.getAttribute("viewBox")!.split(" ")[2]);
+
+    await userEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+    expect(side()).toBeLessThan(1000);
+    screen.getByRole("group", { name: /Code map/ }).focus();
+    await userEvent.keyboard("--");
+
+    expect(side()).toBeGreaterThan(1000);
+  });
+
+  it("names the files, and tells the whole path of what is under the pointer", async () => {
     api();
     const { container } = show();
     await drawing();
 
-    expect(screen.getByText("app", { selector: "text" })).toBeTruthy();
-    expect(container.querySelector('[data-group="src.app"] title')!.textContent).toBe("src.app");
+    expect(screen.getByText("a.py", { selector: "text" })).toBeTruthy();
+    await userEvent.hover(container.querySelector('[data-node="app.save"]')!);
+
+    expect(screen.getByRole("tooltip").textContent).toBe("app.save");
   });
 
   it("counts modules as modules", async () => {

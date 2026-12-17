@@ -12,7 +12,7 @@ export function GraphNotices({ waiting, graph, coloured }: Props) {
       {waiting && <Loading label="Working…" />}
       {coloured && (
         <p className="text-sm text-muted">
-          Green is low, red is high. A class or module takes its hottest method&apos;s figure. Grey: no figure, or not
+          Redder is higher. A class or module takes its hottest method&apos;s figure. Grey: no figure, or not
           among the {HOTSPOT_PAGE} riskiest methods.
         </p>
       )}

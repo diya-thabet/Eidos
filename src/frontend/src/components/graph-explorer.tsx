@@ -12,7 +12,7 @@ import { GraphCanvas } from "./graph-canvas";
 import { GraphDetails } from "./graph-details";
 import { GraphFind } from "./graph-find";
 import { GraphRoute, type Ends } from "./graph-route";
-import { card, secondary } from "./ui";
+import { card } from "./ui";
 
 type Props = {
   repoId: string;
@@ -47,7 +47,7 @@ function looking(links: GraphLink[], way: string[], found: string[] | undefined,
 
 export function GraphExplorer({ repoId, wanted, graph, noun, shares }: Props) {
   const [picked, setPicked] = useState("");
-  const [zoomed, setZoomed] = useState("");
+  const [goto, setGoto] = useState("");
   const [text, setText] = useState("");
   const [ends, setEnds] = useState<Ends>({ from: "", to: "" });
   const drawing = useMemo(() => layout(graph.nodes), [graph]);
@@ -56,6 +56,7 @@ export function GraphExplorer({ repoId, wanted, graph, noun, shares }: Props) {
   // a pick ends the search, or the search's highlight would hide what was picked
   function pick(id: string) {
     setPicked(id);
+    setGoto(id);
     setText("");
   }
 
@@ -64,29 +65,15 @@ export function GraphExplorer({ repoId, wanted, graph, noun, shares }: Props) {
   const way = shown.has(ends.from) && shown.has(ends.to) ? route(graph.links, ends.from, ends.to) : [];
   const matches = matching(graph, text);
   const look = looking(graph.links, way, text ? matches.map((match) => match.id) : undefined, node ? picked : "");
-  const focus = drawing.groups.find((group) => group.id === zoomed);
 
   return (
     // the drawing first, so it is on screen with the controls; what asks about it stands beside it
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="flex min-w-0 flex-col gap-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm text-muted">
-            {plural(graph.nodes.length, noun)}, {plural(graph.links.length, "connection")}
-          </p>
-          {focus && (
-            <button type="button" className={secondary} onClick={() => setZoomed("")}>
-              Show all
-            </button>
-          )}
-        </div>
-        <GraphCanvas
-          drawing={drawing}
-          look={{ ...look, shares: coloured }}
-          focus={focus}
-          onNode={setPicked}
-          onGroup={setZoomed}
-        />
+        <p className="text-sm text-muted">
+          {plural(graph.nodes.length, noun)}, {plural(graph.links.length, "connection")}
+        </p>
+        <GraphCanvas drawing={drawing} look={{ ...look, shares: coloured }} goto={goto} onNode={setPicked} />
       </div>
       <aside aria-label="About the graph" className="flex min-w-0 flex-col gap-4">
         <div className={card}>
