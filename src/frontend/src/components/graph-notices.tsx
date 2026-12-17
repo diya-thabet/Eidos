@@ -11,13 +11,13 @@ export function GraphNotices({ waiting, graph, coloured }: Props) {
     <>
       {waiting && <Loading label="Working…" />}
       {coloured && (
-        <p>
+        <p className="text-sm text-muted">
           Green is low, red is high. A class or module takes its hottest method&apos;s figure. Grey: no figure, or not
           among the {HOTSPOT_PAGE} riskiest methods.
         </p>
       )}
-      {graph?.notes.map((note) => <p key={note}>Too large to draw in full: {note}.</p>)}
-      {graph?.nodes.length === 0 && <p>Nothing to draw in this view.</p>}
+      {graph?.notes.map((note) => <p key={note} className="text-sm text-muted">Too large to draw in full: {note}.</p>)}
+      {graph?.nodes.length === 0 && <p className="text-sm text-muted">Nothing to draw in this view.</p>}
     </>
   );
 }

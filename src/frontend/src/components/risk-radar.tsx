@@ -25,6 +25,7 @@ export function RiskRadar({ risks }: { risks: Risk[] }) {
         <polygon key={ring} points={outline(risks.map(() => ring))} fill="none" stroke="currentColor" opacity="0.25" />
       ))}
       <polygon
+        className="origin-center motion-safe:transition motion-safe:duration-700 motion-safe:ease-out motion-safe:starting:scale-0"
         points={outline(risks.map((risk) => risk.value))}
         fill="currentColor"
         fillOpacity="0.2"

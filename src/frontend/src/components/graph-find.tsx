@@ -16,7 +16,7 @@ type Props = {
 export function GraphFind({ text, matches, onText, onPick }: Props) {
   return (
     <div className="flex flex-col gap-1">
-      <label className="flex items-center gap-2">
+      <label className="flex flex-col gap-1">
         Find a symbol
         <input type="search" className={field} value={text} onChange={(event) => onText(event.target.value)} />
       </label>

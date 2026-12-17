@@ -30,8 +30,8 @@ What is wrong today: [analysis](analysis.md).
 | 3. Home and sign-in | repository cards in a grid, add-repository panel, live progress, empty state | a first visitor knows what to do without reading docs | done |
 | 4. Report and analysis | score ring, category bars, stat tiles, readable tables | the state of a repository is clear at a glance | done |
 | 5. Explore | files, symbols, symbol page and source in one consistent layout | moving from a list to the code keeps the reader's place | done |
-| 6. Graph, risk and trends | full-width graph with a toolbar and side panel, animated radar and trend lines | the graph is usable without scrolling past its controls | next |
-| 7. Ask, review and documents | answer and review layouts with evidence cards; providers and snapshots | waiting states are visible; nothing jumps when it arrives | planned |
+| 6. Graph, risk and trends | full-width graph with a toolbar and side panel, animated radar and trend lines | the graph is usable without scrolling past its controls | done |
+| 7. Ask, review and documents | answer and review layouts with evidence cards; providers and snapshots | waiting states are visible; nothing jumps when it arrives | next |
 | 8. Polish | responsive and accessibility sweep, reduced motion, before-and-after pictures | no axe violations in either theme on any screen | planned |
 
 Each phase is one pull request and passes unit tests, browser tests, accessibility checks in light and dark, the

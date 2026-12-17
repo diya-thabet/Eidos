@@ -53,6 +53,8 @@ describe("RiskScreen", () => {
     const list = await screen.findByRole("list", { name: "Risk measures" });
     expect(within(list).getAllByRole("listitem")).toHaveLength(5);
     expect(list.textContent).toContain("Hotspots: 20 of 100 (warn), 1 high-risk functions");
+    // each measure also as a bar of that length
+    expect(list.querySelector<HTMLElement>("[style]")!.style.width).toBe("20%");
     expect(screen.getByRole("img", { name: "Risk radar; the same numbers are listed below" })).toBeTruthy();
   });
 
