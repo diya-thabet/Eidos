@@ -11,6 +11,7 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import func, select
 
 from eidos.core import queue
+from eidos.core.config import settings
 from eidos.main import app
 from eidos.storage.database import get_db
 from eidos.storage.models import File, Repo, RepoSnapshot, SnapshotStatus, Symbol
@@ -20,7 +21,8 @@ app.dependency_overrides[get_db] = override_get_db
 
 
 @pytest_asyncio.fixture(autouse=True)
-async def setup_db():
+async def setup_db(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "repos_data_dir", str(tmp_path))  # the default is /data
     await drop_tables()
     await create_tables()
     async with test_sessionmaker() as db:
