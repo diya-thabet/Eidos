@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { Loading } from "./kit";
 import { ProviderForm } from "./provider-form";
 import { TestPrompt } from "./test-prompt";
 import { card, problem, secondary } from "./ui";
@@ -83,7 +84,7 @@ export function ProvidersScreen() {
           {failure}
         </p>
       )}
-      {!providers && !failure && <p>Loading…</p>}
+      {!providers && !failure && <Loading />}
       {providers && <ProviderForm label="New provider" action="Add provider" onSubmit={add} />}
       {providers?.length === 0 && <p>No providers yet. Questions are answered without a model.</p>}
       <ul aria-label="Providers" className="flex flex-col gap-3">

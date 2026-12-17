@@ -1,5 +1,6 @@
 import type { Finding, HealthReport, HealthScore } from "@/lib/api";
 
+import { Loading } from "./kit";
 import { card, cell } from "./ui";
 
 const SHOWN = 50;
@@ -91,7 +92,7 @@ export function HealthSection({ score, report, waiting }: Props) {
       </h2>
       {score && <Score score={score} />}
       {report && <Report report={report} />}
-      {!report && waiting && <p>Running the health rules…</p>}
+      {!report && waiting && <Loading label="Running the health rules…" />}
     </section>
   );
 }

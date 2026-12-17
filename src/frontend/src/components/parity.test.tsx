@@ -77,7 +77,7 @@ describe("Sign-in switched off", () => {
     api(home({ id: "anonymous" }));
     render(<Repositories />);
 
-    await screen.findByText("No repositories yet. Add one above.");
+    await screen.findByText("No repositories yet");
     expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
   });
 

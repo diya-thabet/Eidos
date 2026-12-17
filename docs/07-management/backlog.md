@@ -71,6 +71,21 @@ Phases are in the [redesign plan](../04-phases/redesign-plan.md). Next in line:
 - A worker whose machine vanishes keeps its lock until PostgreSQL's TCP keepalive gives up: set keepalives.
 - `/metrics` no longer counts analyses: they happen in the worker. Count them from the database.
 
+## Search by meaning: tested, passes, not built
+
+Tested on 2026-12-17 with 20 questions on this repository (2,039 non-test symbols), pass mark set first: 11.
+
+| Method | Right code in top 5 | Time to embed here (CPU) |
+|---|---|---|
+| Today's search | 5 | none |
+| Words split into parts, any may match | 7 | none |
+| `BAAI/bge-small-en-v1.5` | 10 | 2 minutes |
+| `jinaai/jina-embeddings-v2-base-code`, exact names first | 11, all 5 exact names kept | 6 minutes |
+
+The code model passes, only just: 8 of 13 plain-language questions still miss. A full analysis embeds about
+5,800 symbols, so expect about 17 more minutes on this machine. Build after the front-end phases, with pgvector,
+in the worker; consider embedding in the background so that the report is not held up.
+
 ## Built but not connected
 
 To be replaced: placeholder summaries and hash embeddings.

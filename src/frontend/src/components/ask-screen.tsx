@@ -4,6 +4,7 @@ import { type FormEvent, useState } from "react";
 
 import { type Answer, api } from "@/lib/api";
 
+import { Loading } from "./kit";
 import { RepoScreen } from "./repo-screen";
 import { SymbolLink } from "./symbol-link";
 import { card, field, primary, problem } from "./ui";
@@ -60,7 +61,7 @@ export function AskScreen({ repoId, wanted }: Where) {
           Ask
         </button>
       </form>
-      {answer.busy && <p>Looking…</p>}
+      {answer.busy && <Loading label="Looking…" />}
       {answer.failure && (
         <p role="alert" className={problem}>
           {answer.failure}

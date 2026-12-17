@@ -25,8 +25,8 @@ What is wrong today: [analysis](analysis.md).
 
 | Phase | What it delivers | Done when | Status |
 |---|---|---|---|
-| 1. Foundation | surfaces, depth and type tokens; `ui/` components (button, card, field, badge, stat, skeleton, empty state); icons | screens use the components; old class strings are gone | next |
-| 2. Shell | top bar, repository sidebar with the current screen marked, tabs on phones, page heading | every screen is reached in one click and works at 390 px | planned |
+| 1. Foundation | surfaces, depth and type tokens; `ui/` components (button, card, field, badge, stat, skeleton, empty state); icons | every screen takes its looks from the shared parts | done |
+| 2. Shell | top bar, repository sidebar with the current screen marked, tabs on phones, page heading | every screen is reached in one click and works at 390 px | next |
 | 3. Home and sign-in | repository cards in a grid, add-repository panel, live progress, empty state | a first visitor knows what to do without reading docs | planned |
 | 4. Report and analysis | score ring, category bars, stat tiles, readable tables | the state of a repository is clear at a glance | planned |
 | 5. Explore | files, symbols, symbol page and source in one consistent layout | moving from a list to the code keeps the reader's place | planned |

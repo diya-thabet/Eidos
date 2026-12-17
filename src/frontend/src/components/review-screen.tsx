@@ -4,6 +4,7 @@ import { type FormEvent, useState } from "react";
 
 import { api, type Review } from "@/lib/api";
 
+import { Loading } from "./kit";
 import { RepoScreen } from "./repo-screen";
 import { SymbolLink } from "./symbol-link";
 import { card, field, primary, problem } from "./ui";
@@ -73,7 +74,7 @@ export function ReviewScreen({ repoId, wanted }: Where) {
           Review
         </button>
       </form>
-      {review.busy && <p>Reviewing…</p>}
+      {review.busy && <Loading label="Reviewing…" />}
       {review.failure && (
         <p role="alert" className={problem}>
           {review.failure}

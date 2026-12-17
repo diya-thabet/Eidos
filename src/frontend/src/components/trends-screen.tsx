@@ -2,6 +2,7 @@
 
 import { when } from "@/lib/api";
 
+import { Loading } from "./kit";
 import { RepoScreen } from "./repo-screen";
 import { cell } from "./ui";
 import { useSnapshot } from "./use-snapshot";
@@ -85,7 +86,7 @@ export function TrendsScreen({ repoId }: { repoId: string }) {
 
   return (
     <RepoScreen repoId={repoId} snapshot={snapshot} failure={failure || trendFailure} title="Trends">
-      {!points && !trendFailure && <p>Working…</p>}
+      {!points && !trendFailure && <Loading label="Working…" />}
       {points && <Trend points={points} />}
     </RepoScreen>
   );
