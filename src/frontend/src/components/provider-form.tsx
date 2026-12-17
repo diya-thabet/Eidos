@@ -48,11 +48,11 @@ export function ProviderForm({ provider, label, action, onSubmit }: Props) {
     <form aria-label={label} onSubmit={submit} className={`${card} grid gap-3 sm:grid-cols-2`}>
       <label className="flex flex-col gap-1">
         Name
-        <input className={field} name="name" defaultValue={provider?.name} required />
+        <input className={field} name="name" placeholder="Local model" defaultValue={provider?.name} required />
       </label>
       <label className="flex flex-col gap-1">
         Base URL
-        <input className={field} name="base_url" type="url" defaultValue={provider?.base_url} required />
+        <input className={field} name="base_url" type="url" placeholder="http://localhost:11434/v1" defaultValue={provider?.base_url} required />
       </label>
       <label className="flex flex-col gap-1">
         API key
@@ -60,7 +60,7 @@ export function ProviderForm({ provider, label, action, onSubmit }: Props) {
       </label>
       <label className="flex flex-col gap-1">
         Default model
-        <input className={field} name="default_model" defaultValue={provider?.default_model} />
+        <input className={field} name="default_model" placeholder="llama3" defaultValue={provider?.default_model} />
       </label>
       {provider && <StoredKeyHelp provider={provider} />}
       <label className="flex items-center gap-2 sm:col-span-2">

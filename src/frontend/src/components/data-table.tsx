@@ -39,7 +39,8 @@ export function DataTable({ data, repoId, wanted }: Where & { data: TableData })
             {data.rows.slice(0, SHOWN).map((row, position) => (
               <tr key={position} className={hoverRow}>
                 {row.map((value, column) => (
-                  <td key={column} className={`${cell} ${typeof value === "object" ? "break-all" : "break-words"}`}>
+                  // names and paths stay whole: the table scrolls sideways instead
+                  <td key={column} className={`${cell} pr-4 whitespace-nowrap`}>
                     <Value value={value} repoId={repoId} wanted={wanted} />
                   </td>
                 ))}
