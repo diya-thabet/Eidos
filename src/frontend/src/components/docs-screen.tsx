@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, type Document } from "@/lib/api";
 
 import { EmptyState, Loading } from "./kit";
+import { Markdown } from "./markdown";
 import { RepoScreen } from "./repo-screen";
 import { card, enter, field, primary, problem } from "./ui";
 import { useFailure } from "./use-failure";
@@ -30,16 +31,11 @@ function useDocuments(at: string | undefined) {
   return { documents, busy, failure, generate };
 }
 
-/** A document is written from the analysed code, so its source is shown, not turned into a page. */
+/** A document is written from the analysed code: formatted, but never turned into live HTML. */
 function Text({ document }: { document: Document }) {
   return (
-    <div
-      role="region"
-      aria-label={document.title}
-      tabIndex={0}
-      className={`${card} ${enter} overflow-x-auto text-sm leading-relaxed whitespace-pre-wrap`}
-    >
-      {document.markdown}
+    <div role="region" aria-label={document.title} tabIndex={0} className={`${card} ${enter} overflow-x-auto`}>
+      <Markdown text={document.markdown} />
     </div>
   );
 }

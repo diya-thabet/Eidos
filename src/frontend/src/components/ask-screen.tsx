@@ -5,6 +5,7 @@ import { type FormEvent, useState } from "react";
 import { type Answer, api } from "@/lib/api";
 
 import { Loading } from "./kit";
+import { Markdown } from "./markdown";
 import { RepoScreen } from "./repo-screen";
 import { SymbolLink } from "./symbol-link";
 import { card, enter, field, primary, problem } from "./ui";
@@ -18,7 +19,7 @@ function Reply({ repoId, wanted, answer }: Where & { answer: Answer }) {
   return (
     <section aria-label="Answer" className={`${enter} flex flex-col gap-3`}>
       <div className={`${card} flex flex-col gap-3 border-l-4 border-l-accent`}>
-        <p className="whitespace-pre-wrap break-words">{answer.answer_text}</p>
+        <Markdown text={answer.answer_text} />
         <p className="text-sm text-muted">Confidence: {answer.confidence}</p>
       </div>
       <ul aria-label="Evidence" className="grid gap-2 md:grid-cols-2">

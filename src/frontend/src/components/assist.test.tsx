@@ -114,9 +114,9 @@ describe("DocsScreen", () => {
     expect(screen.queryByRole("region")).toBeNull();
 
     await userEvent.selectOptions(list, "Readme");
-    expect(screen.getByRole("region", { name: "Readme" }).textContent).toBe(`# ${HOSTILE}`);
+    expect(screen.getByRole("region", { name: "Readme" }).textContent).toBe(HOSTILE);
     await userEvent.selectOptions(list, "Modules");
-    expect(screen.getByRole("region", { name: "Modules" }).textContent).toBe("## Modules");
+    expect(screen.getByRole("region", { name: "Modules" }).textContent).toBe("Modules");
     expect(container.querySelector("img")).toBeNull();
   });
 
