@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import { Loading } from "./kit";
+import { EmptyState, Loading } from "./kit";
 import { ProviderForm } from "./provider-form";
 import { TestPrompt } from "./test-prompt";
-import { card, problem, secondary } from "./ui";
+import { card, enter, problem, secondary } from "./ui";
 import { type Provider, useProviders } from "./use-providers";
 
 type Actions = Pick<ReturnType<typeof useProviders>, "test" | "save" | "useByDefault" | "remove">;
@@ -15,9 +15,9 @@ function Row({ provider, tested, actions }: { provider: Provider; tested?: strin
   const { name } = provider;
   const [editing, setEditing] = useState(false);
   return (
-    <li className={`${card} flex flex-col gap-2`}>
+    <li className={`${card} ${enter} flex flex-col gap-2`}>
       <h2 className="font-semibold break-all">{name}</h2>
-      <p className="text-sm break-all opacity-80">
+      <p className="text-sm break-all text-muted">
         {provider.base_url} · {provider.default_model || "no default model"} ·{" "}
         {provider.has_api_key ? "key stored" : "no key"}
         {provider.skip_tls_verify && " · certificate not checked"}
@@ -74,11 +74,11 @@ export function ProvidersScreen() {
   const { providers, tests, failure, add, ...actions } = useProviders();
 
   return (
-    <main className="mx-auto flex max-w-4xl flex-col gap-4 p-4">
+    <main className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-4 pt-8">
       <Link href="/" className="underline">
         All repositories
       </Link>
-      <h1 className="text-2xl font-bold">Model providers</h1>
+      <h1 className="text-3xl font-bold tracking-tight">Model providers</h1>
       {failure && (
         <p role="alert" className={problem}>
           {failure}
@@ -86,7 +86,9 @@ export function ProvidersScreen() {
       )}
       {!providers && !failure && <Loading />}
       {providers && <ProviderForm label="New provider" action="Add provider" onSubmit={add} />}
-      {providers?.length === 0 && <p>No providers yet. Questions are answered without a model.</p>}
+      {providers?.length === 0 && (
+        <EmptyState title="No providers yet">Questions are answered without a model.</EmptyState>
+      )}
       <ul aria-label="Providers" className="flex flex-col gap-3">
         {providers?.map((provider) => (
           <Row key={provider.id} provider={provider} tested={tests.get(provider.id)} actions={actions} />

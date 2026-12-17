@@ -49,6 +49,15 @@ describe("SnapshotList", () => {
     expect(within(rows[1]).getByRole("link").getAttribute("href")).toBe("/repos/r1?snapshot=new");
   });
 
+  it("keeps the repository's side bar, like every other screen of it", async () => {
+    api(listed);
+    render(<SnapshotList repoId="r1" />);
+
+    await items();
+    expect(screen.getByRole("navigation", { name: "Repository" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Snapshots of demo" })).toBeTruthy();
+  });
+
   it("deletes a snapshot only after the reader confirms", async () => {
     const fetched = api({ ...listed, "DELETE /api/repos/r1/snapshots/old": [204, null] });
     const answers = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);

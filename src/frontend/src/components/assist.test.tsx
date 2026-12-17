@@ -130,7 +130,7 @@ describe("DocsScreen", () => {
     vi.stubGlobal("fetch", fetched);
     render(<DocsScreen repoId="r1" />);
 
-    expect(await screen.findByText("No documents yet.")).toBeTruthy();
+    expect(await screen.findByText("No documents yet")).toBeTruthy();
     await press("Generate documents");
     expect(await screen.findByRole("option", { name: "Readme" })).toBeTruthy();
   });
