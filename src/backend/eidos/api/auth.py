@@ -88,17 +88,37 @@ async def _user_by_login(db: AsyncSession, login: str) -> User | None:
     return result.scalar_one_or_none()
 
 
+async def _account_of(db: AsyncSession, profile: _Profile) -> User | None:
+    """The account of this person, by the number the provider never changes or gives away."""
+    if profile.github_id is None:
+        return await db.get(User, profile.user_id)
+    result = await db.execute(select(User).where(User.github_id == profile.github_id))
+    return result.scalar_one_or_none()
+
+
+async def _free_login(db: AsyncSession, login: str, owner: User | None) -> None:
+    """Take the login from whoever held it before: the provider has since given it away."""
+    holder = await _user_by_login(db, login)
+    if holder is not None and holder is not owner:
+        holder.github_login = f"{holder.github_login}#{holder.id}"
+        await db.flush()  # before the new holder is saved: no two users may have one login
+
+
 async def _save_oauth_user(db: AsyncSession, profile: _Profile, provider_token: str) -> User:
-    """Add the user, or bring the one with this login up to date."""
-    user = await _user_by_login(db, profile.login)
+    """Add the user, or bring theirs up to date.
+
+    A login or an address can change hands, so neither says who a person is.
+    """
+    user = await _account_of(db, profile)
+    await _free_login(db, profile.login, user)
     if user is None:
         user = User(
             id=profile.user_id,
             auth_provider=profile.provider,
             github_id=profile.github_id,
-            github_login=profile.login,
         )
         db.add(user)
+    user.github_login = profile.login
     user.name = profile.name
     user.email = profile.email
     user.avatar_url = profile.avatar_url

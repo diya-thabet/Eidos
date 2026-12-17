@@ -23,8 +23,12 @@ export type Offered = { id: ProviderId; name: string };
 /** The cookie in which the API remembers which browser started a sign-in. */
 const stateCookie = (provider: ProviderId) => `eidos_oauth_state_${provider}`;
 
-const ask = (url: URL, headers: Record<string, string> = {}) =>
-  fetch(url, { headers, redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(15_000) });
+/** How long to wait for the API: less when the sign-in page is only asking which buttons to show. */
+const SIGNING_IN = 15_000;
+const PROBING = 3_000;
+
+const ask = (url: URL, wait: number, headers: Record<string, string> = {}) =>
+  fetch(url, { headers, redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(wait) });
 
 function go(location: string, cookies: string[] = []): Response {
   const headers = new Headers({ location, "cache-control": "no-store" });
@@ -38,8 +42,8 @@ const again = (error: Problem, cookies: string[] = []) => go(`/login?error=${err
 const unknown = () => new Response("Not found", { status: 404 });
 
 /** The API's redirect to the provider, or nothing when it is not set up. */
-async function authorization(provider: Provider): Promise<Response | undefined> {
-  const answer = await ask(targetUrl(apiBase(), provider.start, ""));
+async function authorization(provider: Provider, wait: number): Promise<Response | undefined> {
+  const answer = await ask(targetUrl(apiBase(), provider.start, ""), wait);
   return answer.status === 302 && answer.headers.has("location") ? answer : undefined;
 }
 
@@ -47,7 +51,7 @@ export async function start(id: ProviderId): Promise<Response> {
   const provider = PROVIDERS.get(id);
   if (!provider) return unknown();
   try {
-    const answer = await authorization(provider);
+    const answer = await authorization(provider, SIGNING_IN);
     if (!answer) return again("unavailable");
     const state = answer.headers.getSetCookie().filter((cookie) => cookie.startsWith(`${stateCookie(id)}=`));
     return go(answer.headers.get("location")!, state);
@@ -63,7 +67,7 @@ async function exchange(request: Request, id: ProviderId, provider: Provider): P
   const search = new URLSearchParams({ code: given.get("code")!, state: given.get("state") ?? "" });
   const state = cookieValue(request, stateCookie(id));
   const headers: Record<string, string> = state ? { cookie: `${stateCookie(id)}=${state}` } : {};
-  const answer = await ask(targetUrl(apiBase(), provider.finish, `?${search}`), headers);
+  const answer = await ask(targetUrl(apiBase(), provider.finish, `?${search}`), SIGNING_IN, headers);
   return answer.ok ? (await answer.json()).access_token : undefined;
 }
 
@@ -85,7 +89,7 @@ export async function finish(request: Request, id: ProviderId): Promise<Response
 export async function offered(): Promise<Offered[]> {
   const found = await Promise.all(
     [...PROVIDERS].map(async ([id, provider]) => {
-      const ready = await authorization(provider).catch(() => undefined);
+      const ready = await authorization(provider, PROBING).catch(() => undefined);
       return ready ? [{ id, name: provider.name }] : [];
     }),
   );
