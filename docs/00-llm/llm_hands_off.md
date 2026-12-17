@@ -88,6 +88,12 @@ The order is in [the backlog](../07-management/backlog.md).
 
 ## 8. Session log (newest first)
 
+### 2026-12-17: names stay within their language
+
+- Done: a call, import or base class is only matched to a symbol of the same language (JavaScript with TypeScript,
+  C with C++), and an import of one word is never matched. On this repository: 74 cross-language links and 55 false
+  "unused imports" gone, 86 more calls resolved. Stored analyses keep old links until analysed again.
+
 ### 2026-12-17: analysis screens in the web app
 
 - Done: `/repos/{id}/analysis` with dead code, coupling, dependencies, duplication, call cycles and hotspots. A new

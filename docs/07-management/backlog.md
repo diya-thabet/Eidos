@@ -25,8 +25,6 @@ Phases are in the [redesign plan](../04-phases/redesign-plan.md). Next in line:
 - **Score history keeps old numbers**: `/health-history` serves stored rows, so a snapshot not asked for since
   2026-12-14 still shows the score of an older formula.
 - **The score is computed on every request**, running all rules and clone detection; nothing is cached.
-- **Imports resolve across languages** (accuracy): Python's `import json` is linked to a symbol named `json` in a
-  TypeScript test, so 53 of 55 "unused imports" on this repository were wrong (2026-12-17). Coupling counts them too.
 - **Sign-in errors echo the exception text** to the caller.
 - **The health comparison is empty for a normal analysis**: `/health/diff` compares only findings a client uploaded
   to `/health/findings`, so without that it reports nothing new and nothing fixed.
