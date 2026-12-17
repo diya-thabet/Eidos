@@ -28,6 +28,8 @@ const symbol = {
 };
 const dead = { fq_name: HOSTILE, file_path: HOSTILE, start_line: 1 };
 const report = {
+  [`${AT}/docs`]: [{ id: 1, doc_type: "readme", title: HOSTILE, markdown: HOSTILE }],
+  [`${AT}/ask`]: { answer_text: HOSTILE, confidence: "low", evidence: [], verification: [] },
   [`${AT}/dead-code`]: {
     unreachable_count: 1,
     total_symbols: 1,

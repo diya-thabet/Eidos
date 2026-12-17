@@ -25,7 +25,7 @@ What the old page (`frontend-lite`) does. The new app (`src/frontend`) must do e
 | Duplicated code | yes | `analysis-screen.test.tsx` |
 | Circular calls | yes | `analysis-screen.test.tsx` |
 | Hotspots and contributors | yes | `analysis-screen.test.tsx` |
-| Ask a question about the code | no | |
-| Review a change | no | |
-| Generate and read documents | no | |
+| Ask a question about the code | yes | `assist.test.tsx`, `e2e/security.spec.ts` |
+| Review a change | yes | `assist.test.tsx`, `e2e/security.spec.ts` |
+| Generate and read documents | yes | `assist.test.tsx`, `e2e/security.spec.ts` |
 | Model providers (administration) | no | |

@@ -88,6 +88,12 @@ The order is in [the backlog](../07-management/backlog.md).
 
 ## 8. Session log (newest first)
 
+### 2026-12-17: questions, review and documents in the web app
+
+- Done: `/repos/{id}/ask`, `/review`, `/docs`. Fixed: a plain unified diff was read as no change (risk 0).
+- Next: the graph, then light and dark switch, sign-in variants, branch list and model providers
+  ([web parity](../02-architecture/web-parity.md)). `frontend-lite` can be deleted only after all of them.
+
 ### 2026-12-17: names stay within their language
 
 - Done: a call, import or base class is only matched to a symbol of the same language (JavaScript with TypeScript,

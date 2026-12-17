@@ -18,6 +18,9 @@ export type Clones = Schemas["ClonesResponse"];
 export type CallCycles = Schemas["CallCycleReportOut"];
 export type Hotspots = Schemas["HotspotsReport"];
 export type Contributors = Schemas["ContributorsReport"];
+export type Answer = Schemas["AskResponse"];
+export type Review = Schemas["ReviewReportOut"];
+export type Document = Schemas["GeneratedDocOut"];
 export type SymbolPage = Omit<Schemas["PaginatedResponse"], "items"> & { items: SymbolDetail[] };
 
 /** The API declares the health report as a free-form object, so it cannot be generated. */

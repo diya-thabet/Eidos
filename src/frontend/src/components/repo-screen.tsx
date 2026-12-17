@@ -5,6 +5,17 @@ import { screen } from "@/lib/links";
 
 import { problem } from "./ui";
 
+const SCREENS = [
+  ["", "Report"],
+  ["files", "Files"],
+  ["symbols", "Symbols"],
+  ["analysis", "Analysis"],
+  ["ask", "Ask"],
+  ["review", "Review"],
+  ["docs", "Documents"],
+  ["snapshots", "Snapshots"],
+] as const;
+
 type Props = {
   repoId: string;
   title: string;
@@ -23,21 +34,11 @@ export function RepoScreen({ repoId, title, wanted, snapshot, failure, children 
         <Link href="/" className="underline">
           All repositories
         </Link>
-        <Link href={screen(repoId, "", at)} className="underline">
-          Report
-        </Link>
-        <Link href={screen(repoId, "files", at)} className="underline">
-          Files
-        </Link>
-        <Link href={screen(repoId, "symbols", at)} className="underline">
-          Symbols
-        </Link>
-        <Link href={screen(repoId, "analysis", at)} className="underline">
-          Analysis
-        </Link>
-        <Link href={screen(repoId, "snapshots")} className="underline">
-          Snapshots
-        </Link>
+        {SCREENS.map(([name, label]) => (
+          <Link key={label} href={screen(repoId, name, name === "snapshots" ? {} : at)} className="underline">
+            {label}
+          </Link>
+        ))}
       </nav>
       <h1 className="text-2xl font-bold break-all">{title}</h1>
       {failure && (

@@ -24,6 +24,8 @@ _DELETED_FILE = re.compile(r"^deleted file mode")
 _RENAME_FROM = re.compile(r"^rename from (.+)")
 _RENAME_TO = re.compile(r"^rename to (.+)")
 _SIMILARITY = re.compile(r"^similarity index")
+# the two file lines of a plain diff, told apart from changed lines by the hunk that follows
+_PLAIN_HEADER = re.compile(r"^--- ([^\t\n]+)[^\n]*\n\+\+\+ ([^\t\n]+)[^\n]*\n(?=@@ )", re.MULTILINE)
 
 
 def parse_unified_diff(diff_text: str) -> list[FileDiff]:
@@ -33,75 +35,73 @@ def parse_unified_diff(diff_text: str) -> list[FileDiff]:
     Handles standard modifications, new/deleted/renamed files,
     multiple hunks per file, and binary files (skipped).
     """
-    files: list[FileDiff] = []
-    current_file: FileDiff | None = None
-    current_hunk: DiffHunk | None = None
-    old_line = 0
-    new_line = 0
+    reader = _Reader()
+    for raw_line in _as_git(diff_text).splitlines():
+        reader.read(raw_line)
+    reader.close_file()
 
-    for raw_line in diff_text.splitlines():
-        # New file diff header
-        header_match = _DIFF_HEADER.match(raw_line)
-        if header_match:
-            current_file, current_hunk = _finalize_file(
-                files,
-                current_file,
-                current_hunk,
+    logger.info("Parsed diff: %d files", len(reader.files))
+    return reader.files
+
+
+class _Reader:
+    """Takes a Git diff line by line and collects its files."""
+
+    def __init__(self) -> None:
+        self.files: list[FileDiff] = []
+        self._file: FileDiff | None = None
+        self._hunk: DiffHunk | None = None
+        self._old_line = 0
+        self._new_line = 0
+
+    def read(self, raw_line: str) -> None:
+        header = _DIFF_HEADER.match(raw_line)
+        if header:
+            self.close_file()
+            self._file = FileDiff(path=header.group(2), old_path=header.group(1))
+        elif self._file is not None:
+            self._read_within(self._file, raw_line)
+
+    def _read_within(self, file: FileDiff, raw_line: str) -> None:
+        # metadata, then the index, --- and +++ lines, say nothing about the changed lines
+        if _handle_metadata(raw_line, file) or _is_skip_line(raw_line):
+            return
+        hunk_header = _HUNK_HEADER.match(raw_line)
+        if hunk_header:
+            self._close_hunk()
+            self._hunk, self._old_line, self._new_line = _parse_hunk_header(hunk_header)
+        elif self._hunk is not None:
+            self._old_line, self._new_line = _parse_content_line(
+                raw_line, self._hunk, self._old_line, self._new_line
             )
-            current_file = FileDiff(
-                path=header_match.group(2),
-                old_path=header_match.group(1),
-            )
-            current_hunk = None
-            continue
 
-        if current_file is None:
-            continue
+    def _close_hunk(self) -> None:
+        if self._file is not None and self._hunk is not None:
+            self._file.hunks.append(self._hunk)
+        self._hunk = None
 
-        # Metadata lines
-        if _handle_metadata(raw_line, current_file):
-            continue
-
-        # Skip index, ---, +++ lines
-        if _is_skip_line(raw_line):
-            continue
-
-        # Hunk header
-        hunk_match = _HUNK_HEADER.match(raw_line)
-        if hunk_match:
-            if current_hunk is not None:
-                current_file.hunks.append(current_hunk)
-            current_hunk, old_line, new_line = _parse_hunk_header(hunk_match)
-            continue
-
-        # Diff content lines
-        if current_hunk is None:
-            continue
-        old_line, new_line = _parse_content_line(
-            raw_line,
-            current_hunk,
-            old_line,
-            new_line,
-        )
-
-    # Finalize last file
-    _finalize_file(files, current_file, current_hunk)
-
-    logger.info("Parsed diff: %d files", len(files))
-    return files
+    def close_file(self) -> None:
+        self._close_hunk()
+        if self._file is not None:
+            self.files.append(self._file)
+        self._file = None
 
 
-def _finalize_file(
-    files: list[FileDiff],
-    current_file: FileDiff | None,
-    current_hunk: DiffHunk | None,
-) -> tuple[FileDiff | None, DiffHunk | None]:
-    """Append current file/hunk to results and reset."""
-    if current_file is not None:
-        if current_hunk is not None:
-            current_file.hunks.append(current_hunk)
-        files.append(current_file)
-    return None, None
+def _as_git(diff_text: str) -> str:
+    """Give a plain unified diff the header lines Git writes, so both are read the same way."""
+    if any(_DIFF_HEADER.match(line) for line in diff_text.splitlines()):
+        return diff_text
+    text = "\n".join(diff_text.splitlines()) + "\n"
+    return _PLAIN_HEADER.sub(_git_header, text)
+
+
+def _git_header(match: re.Match[str]) -> str:
+    old, new = match.group(1).strip(), match.group(2).strip()
+    path = old.removeprefix("a/") if new == "/dev/null" else new.removeprefix("b/")
+    before = path if old == "/dev/null" else old.removeprefix("a/")
+    state = "new file mode\n" if old == "/dev/null" else ""
+    state = "deleted file mode\n" if new == "/dev/null" else state
+    return f"diff --git a/{before} b/{path}\n{state}"
 
 
 def _handle_metadata(raw_line: str, current_file: FileDiff) -> bool:

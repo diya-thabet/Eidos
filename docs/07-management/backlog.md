@@ -25,6 +25,10 @@ Phases are in the [redesign plan](../04-phases/redesign-plan.md). Next in line:
 - **Score history keeps old numbers**: `/health-history` serves stored rows, so a snapshot not asked for since
   2026-12-14 still shows the score of an older formula.
 - **The score is computed on every request**, running all rules and clone detection; nothing is cached.
+- **Questions without a model often miss the point**: "Who calls redirect_to_provider?" got a general description,
+  not the callers (2026-12-17).
+- **The web app shows Markdown as source** (answers and documents). Rendering it needs a new dependency.
+- **The web app cannot choose a model provider** for questions, reviews or documents; it uses the default.
 - **Sign-in errors echo the exception text** to the caller.
 - **The health comparison is empty for a normal analysis**: `/health/diff` compares only findings a client uploaded
   to `/health/findings`, so without that it reports nothing new and nothing fixed.
