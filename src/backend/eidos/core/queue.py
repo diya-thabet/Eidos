@@ -22,6 +22,7 @@ from eidos.storage.models import (
     Dependency,
     Edge,
     File,
+    HealthFindingPersisted,
     RepoSnapshot,
     SnapshotStatus,
     Summary,
@@ -37,7 +38,7 @@ _WAITING = (SnapshotStatus.pending, SnapshotStatus.running)
 _LOCK = text("SELECT pg_try_advisory_lock(hashtextextended(:job, 0))")
 _UNLOCK = text("SELECT pg_advisory_unlock(hashtextextended(:job, 0))")
 # what an analysis writes, children first
-_OUTPUT = (Edge, Summary, Dependency, Symbol, File)
+_OUTPUT = (Edge, Summary, Dependency, HealthFindingPersisted, Symbol, File)
 
 Process = Callable[[str], Awaitable[None]]
 

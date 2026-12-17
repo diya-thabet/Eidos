@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -9,6 +10,7 @@ from typing import Any
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from eidos.analysis.incremental_health import persist_findings
 from eidos.analysis.persistence import persist_graph
 from eidos.api.metrics import record_ingestion
 from eidos.auth.crypto import decrypt
@@ -16,6 +18,7 @@ from eidos.core.ingestion import clone_repo, count_repo_commits, repo_clone_path
 from eidos.core.retention import cleanup_clone
 from eidos.engine.analyze import analyze_snapshot_files
 from eidos.engine.files import scan_files
+from eidos.engine.rules.code_health import run_health_check
 from eidos.indexing.indexer import run_indexing
 from eidos.storage.database import async_session
 from eidos.storage.models import File, Repo, RepoSnapshot, SnapshotStatus, Symbol
@@ -65,6 +68,7 @@ async def _ingest(db: AsyncSession, repo: Repo, snapshot: RepoSnapshot, progress
     await db.commit()
     file_entries = await _scan_phase(progress, db, snapshot.id, snapshot, dest)
     graph = await _analyze_phase(progress, db, snapshot.id, dest, file_entries)
+    await _findings_phase(db, snapshot.id, graph)
     await _blame_phase(db, snapshot.id, dest, graph)
     summaries = await _summary_phase(progress, db, snapshot.id, graph)
 
@@ -169,6 +173,12 @@ async def _analyze_phase(
     await persist_graph(db, snapshot_id, graph, dest)
     await progress(65, "Graph persisted. Extracting blame data...")
     return graph
+
+
+async def _findings_phase(db: AsyncSession, snapshot_id: str, graph: Any) -> None:
+    """Keep what the health rules found, so that two analyses can be compared."""
+    report = await asyncio.to_thread(run_health_check, graph)
+    await persist_findings(db, snapshot_id, [asdict(finding) for finding in report.findings])
 
 
 async def _blame_phase(
