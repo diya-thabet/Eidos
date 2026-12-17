@@ -11,6 +11,13 @@ export type SnapshotDiff = Schemas["SnapshotDiffResponse"];
 export type SourceFile = Schemas["FileOut"];
 export type SymbolDetail = Schemas["SymbolOut"];
 export type Callers = Schemas["CallersResponse"];
+export type DeadCode = Schemas["DeadCodeResponse"];
+export type Coupling = Schemas["CouplingResponse"];
+export type Dependencies = Schemas["DependencyReport"];
+export type Clones = Schemas["ClonesResponse"];
+export type CallCycles = Schemas["CallCycleReportOut"];
+export type Hotspots = Schemas["HotspotsReport"];
+export type Contributors = Schemas["ContributorsReport"];
 export type SymbolPage = Omit<Schemas["PaginatedResponse"], "items"> & { items: SymbolDetail[] };
 
 /** The API declares the health report as a free-form object, so it cannot be generated. */

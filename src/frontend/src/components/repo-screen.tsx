@@ -32,6 +32,9 @@ export function RepoScreen({ repoId, title, wanted, snapshot, failure, children 
         <Link href={screen(repoId, "symbols", at)} className="underline">
           Symbols
         </Link>
+        <Link href={screen(repoId, "analysis", at)} className="underline">
+          Analysis
+        </Link>
         <Link href={screen(repoId, "snapshots")} className="underline">
           Snapshots
         </Link>

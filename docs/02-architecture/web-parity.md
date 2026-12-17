@@ -19,12 +19,12 @@ What the old page (`frontend-lite`) does. The new app (`src/frontend`) must do e
 | Symbols with their code and callers | yes | `browse.test.tsx`, `e2e/security.spec.ts` |
 | Code health with finding counts | yes | `repository-report.test.tsx`, `e2e/security.spec.ts` |
 | Graph: views, search, heat, path between two symbols | no | |
-| Dead code | no | |
-| Coupling | no | |
-| Dependencies | no | |
-| Duplicated code | no | |
-| Circular calls | no | |
-| Hotspots and contributors | no | |
+| Dead code | yes | `analysis-screen.test.tsx` |
+| Coupling | yes | `analysis-screen.test.tsx` |
+| Dependencies | yes | `analysis-screen.test.tsx` |
+| Duplicated code | yes | `analysis-screen.test.tsx` |
+| Circular calls | yes | `analysis-screen.test.tsx` |
+| Hotspots and contributors | yes | `analysis-screen.test.tsx` |
 | Ask a question about the code | no | |
 | Review a change | no | |
 | Generate and read documents | no | |

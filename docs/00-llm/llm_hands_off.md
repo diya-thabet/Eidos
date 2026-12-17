@@ -88,6 +88,12 @@ The order is in [the backlog](../07-management/backlog.md).
 
 ## 8. Session log (newest first)
 
+### 2026-12-17: analysis screens in the web app
+
+- Done: `/repos/{id}/analysis` with dead code, coupling, dependencies, duplication, call cycles and hotspots. A new
+  analysis is one function in `src/frontend/src/lib/analyses.ts`.
+- Next: fix imports resolving across languages (backlog), then the graph, questions, review and documents.
+
 ### 2026-12-17: files and symbols in the web app
 
 - Done: `/repos/{id}/files`, `/symbols` and `/symbol?name=`, tried on the real API. Fixed: asking for an

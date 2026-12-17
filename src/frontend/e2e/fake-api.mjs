@@ -26,7 +26,14 @@ const symbol = {
   end_line: 2,
   source_code: HOSTILE,
 };
+const dead = { fq_name: HOSTILE, file_path: HOSTILE, start_line: 1 };
 const report = {
+  [`${AT}/dead-code`]: {
+    unreachable_count: 1,
+    total_symbols: 1,
+    unreachable_functions: [dead],
+    dead_imports: [{ source_file: HOSTILE, target: HOSTILE, line: 1 }],
+  },
   [`${AT}/files`]: [{ path: "src/app.py" }],
   [`${AT}/symbols?limit=50&offset=0`]: { items: [symbol], total: 1, offset: 0, has_more: false },
   [`${AT}/symbols?file_path=src%2Fapp.py&limit=500`]: { items: [symbol], total: 1, offset: 0, has_more: false },
