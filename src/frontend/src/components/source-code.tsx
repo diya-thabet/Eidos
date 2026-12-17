@@ -5,7 +5,7 @@ export function SourceCode({ name, code }: { name: string; code: string }) {
       tabIndex={0}
       aria-label={`Code of ${name}`}
       role="region"
-      className="overflow-x-auto rounded-md border border-line p-3 text-sm"
+      className="overflow-x-auto rounded-xl border border-line bg-surface p-4 text-sm leading-relaxed shadow-sm"
     >
       <code>{code}</code>
     </pre>

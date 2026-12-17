@@ -7,12 +7,17 @@ import { SymbolList } from "./symbol-list";
 import { SymbolView } from "./symbol-view";
 
 const router = { replace: vi.fn() };
-vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => router }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useRouter: () => router,
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   router.replace.mockReset();
+  window.history.replaceState(null, "", "/");
 });
 
 function api(routes: Record<string, [number, unknown]>) {
@@ -126,6 +131,34 @@ describe("SymbolList", () => {
 
     await waitFor(async () => expect(await names("Symbols")).toEqual(["app.Cart"]));
     expect(fetched.mock.calls.at(-1)?.[0]).toBe(`${AT}/symbols?limit=50&offset=0&kind=class`);
+  });
+});
+
+describe("SymbolList keeps the reader's place", () => {
+  const routes = {
+    "/api/repos/r1/status": status,
+    [`${AT}/symbols?limit=50&offset=50&kind=class`]: page([symbol("Late", 4, { kind: "class" })], 51, 50),
+    [`${AT}/symbols?limit=50&offset=0&kind=class`]: page([symbol("Early", 3, { kind: "class" })], 51),
+  };
+
+  it("starts where the address says", async () => {
+    api(routes);
+    window.history.replaceState(null, "", "/repos/r1/symbols?kind=class&offset=50");
+    render(<SymbolList repoId="r1" />);
+
+    expect(await names("Symbols")).toEqual(["app.Late"]);
+    expect(screen.getByLabelText<HTMLSelectElement>("Kind").value).toBe("class");
+  });
+
+  it("writes the place into the address as the reader moves", async () => {
+    api(routes);
+    window.history.replaceState(null, "", "/repos/r1/symbols?kind=class&offset=50");
+    render(<SymbolList repoId="r1" />);
+    await screen.findByRole("list", { name: "Symbols" });
+
+    await userEvent.click(screen.getByRole("button", { name: "Previous" }));
+
+    expect(window.location.search).toBe("?kind=class");
   });
 });
 

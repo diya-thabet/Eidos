@@ -1,5 +1,6 @@
 /** Our own line icons: 24 units square, drawn in the text's colour, always beside words. */
 const PATHS = {
+  folder: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z",
   files: "M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M9 13h6M9 17h4",
   symbols: "M8 4 4 12l4 8M16 4l4 8-4 8M13 8l-2 8",
   connections: "M6 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM6 8v4a6 6 0 0 0 6 6h4",
