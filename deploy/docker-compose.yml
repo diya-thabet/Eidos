@@ -29,7 +29,6 @@ services:
         condition: service_healthy
     profiles:
       - client
-      - default
       - internal
 
   api:
@@ -55,7 +54,6 @@ services:
         condition: service_healthy
     profiles:
       - client
-      - default
 
   # Runs the analyses the API queues. Without it they stay "pending".
   worker:
@@ -82,7 +80,6 @@ services:
         condition: service_healthy
     profiles:
       - client
-      - default
 
   worker-internal:
     build:
@@ -118,7 +115,6 @@ services:
       EIDOS_API_URL: http://api:8000
     profiles:
       - client
-      - default
       - internal
 
   api-internal:
