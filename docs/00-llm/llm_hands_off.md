@@ -88,6 +88,12 @@ The order is in [the backlog](../07-management/backlog.md).
 
 ## 8. Session log (newest first)
 
+### 2026-12-17: risk, trends, model providers
+
+- Done: `/repos/{id}/risk`, `/repos/{id}/trends`, `/admin/providers`. Left: GitHub and Google sign-in, the graph,
+  provider editing and test prompt.
+- The old radar always showed 0 duplication (it read a field the API does not send).
+
 ### 2026-12-17: theme, branch list, sign-in off
 
 - Done: three more rows of [web parity](../02-architecture/web-parity.md). Left: GitHub and Google sign-in, risk

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
@@ -40,20 +41,20 @@ function useRepositories() {
   return { repos, failure, load, remove, signOut };
 }
 
-/** With sign-in switched off the API answers everyone as "anonymous", and there is nothing to leave. */
-function useCanSignOut() {
-  const [can, setCan] = useState(false);
+type Me = { id: string; role?: string };
+const ADMINS = new Set(["admin", "superadmin"]);
+
+/** What the reader may do. With sign-in off the API calls everyone "anonymous": there is nothing to leave. */
+function useReader() {
+  const [me, setMe] = useState<Me>();
   useEffect(() => {
-    api<{ id: string }>("auth/me").then(
-      (me) => setCan(me.id !== "anonymous"),
-      () => undefined,
-    );
+    api<Me>("auth/me").then(setMe, () => undefined);
   }, []);
-  return can;
+  return { canSignOut: !!me && me.id !== "anonymous", isAdmin: ADMINS.has(me?.role ?? "") };
 }
 
 export function Repositories() {
-  const canSignOut = useCanSignOut();
+  const { canSignOut, isAdmin } = useReader();
   const { repos, failure, load, remove, signOut } = useRepositories();
 
   return (
@@ -66,6 +67,11 @@ export function Repositories() {
           </button>
         )}
       </header>
+      {isAdmin && (
+        <Link href="/admin/providers" className="self-start underline">
+          Model providers
+        </Link>
+      )}
       <AddRepository onAdded={load} />
       {failure && (
         <p role="alert" className={problem}>

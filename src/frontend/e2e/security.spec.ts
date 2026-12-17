@@ -137,6 +137,27 @@ test("hostile answers and documents are shown as text", async ({ page }) => {
   await expectHarmless(page, problems);
 });
 
+test("risk, trends and providers are accessible and harmless", async ({ page }) => {
+  const problems = watch(page);
+  await openReport(page);
+
+  await page.getByRole("link", { name: "Risk", exact: true }).click();
+  await expect(page.getByRole("list", { name: "Risk measures" })).toContainText("Cycles: 25 of 100");
+  await audit(page);
+
+  await page.getByRole("link", { name: "Trends", exact: true }).click();
+  await expect(page.getByRole("img", { name: "Symbols: 5 to 9" })).toBeVisible();
+  await audit(page);
+
+  await page.goto("/");
+  await page.getByRole("link", { name: "Model providers" }).click();
+  await page.getByRole("button", { name: /^Test / }).click();
+  await expect(page.getByRole("status")).toContainText(HOSTILE);
+  await audit(page);
+
+  await expectHarmless(page, problems);
+});
+
 test("sign out ends the session", async ({ page, context }) => {
   await signIn(page);
   await page.getByRole("button", { name: "Sign out" }).click();

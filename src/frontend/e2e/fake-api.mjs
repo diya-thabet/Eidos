@@ -27,7 +27,16 @@ const symbol = {
   source_code: HOSTILE,
 };
 const dead = { fq_name: HOSTILE, file_path: HOSTILE, start_line: 1 };
+const provider = { id: "p1", name: HOSTILE, base_url: HOSTILE, default_model: HOSTILE, has_api_key: true };
 const report = {
+  "/admin/llm-providers": [provider],
+  "/admin/llm-providers/p1/test": { status: "error", detail: HOSTILE },
+  [`${AT}/hotspots?limit=500`]: { items: [{ fq_name: HOSTILE, risk_score: 20 }] },
+  [`${AT}/coupling`]: { avg_instability: 0.4, modules: [] },
+  [`${AT}/clones`]: { total_functions_analyzed: 4, exact_clone_groups: [], near_clone_pairs: [] },
+  [`${AT}/call-cycles`]: { total_cycles: 1, cycles: [] },
+  "/repos/r1/snapshots/s0/overview": { total_symbols: 5, total_edges: 2, total_modules: 1 },
+  "/repos/r1/snapshots/s0/health-score": { overall: 80, grade: "B" },
   [`${AT}/docs`]: [{ id: 1, doc_type: "readme", title: HOSTILE, markdown: HOSTILE }],
   [`${AT}/ask`]: { answer_text: HOSTILE, confidence: "low", evidence: [], verification: [] },
   [`${AT}/dead-code`]: {
@@ -57,7 +66,7 @@ createServer((request, response) => {
   };
   if (request.url === "/auth/login") return answer(200, { access_token: TOKEN, user: { name: "E2E" } });
   if (request.headers.authorization !== `Bearer ${TOKEN}`) return answer(401, { detail: "Not authenticated" });
-  if (request.url === "/auth/me") return answer(200, { id: "u1" });
+  if (request.url === "/auth/me") return answer(200, { id: "u1", role: "admin" });
   if (request.url === "/repos") return answer(200, [repo]);
   if (request.url === "/repos/r1/status") return answer(200, { repo_id: "r1", name: HOSTILE, snapshots: [older, snapshot] });
   if (Object.hasOwn(report, request.url)) return answer(200, report[request.url]);

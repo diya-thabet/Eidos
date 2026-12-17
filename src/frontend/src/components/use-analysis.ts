@@ -2,14 +2,16 @@
 
 import { useEffect, useState } from "react";
 
-import type { Analysis, Summary } from "@/lib/analyses";
+import type { Analysis } from "@/lib/analyses";
 import { api } from "@/lib/api";
 
 import { useFailure } from "./use-failure";
 
+type Asked<T> = Pick<Analysis, "view" | "paths"> & { describe: (answers: unknown[]) => T };
+
 /** One analysis of one snapshot, once all of its answers are in. */
-export function useAnalysis(at: string | undefined, analysis: Analysis) {
-  const [loaded, setLoaded] = useState<{ of: string; summary: Summary }>();
+export function useAnalysis<T>(at: string | undefined, analysis: Asked<T>) {
+  const [loaded, setLoaded] = useState<{ of: string; summary: T }>();
   const { failure, fail } = useFailure();
   const of = at && `${at}/${analysis.view}`;
 
