@@ -213,8 +213,8 @@ for (const [query, said] of [
 test("the pages carry the Althabet identity", async ({ page, request }) => {
   await page.goto("/login");
 
-  await expect(page.getByRole("link", { name: "Eidos by Althabet" })).toBeVisible();
-  await expect(page).toHaveTitle("Eidos by Althabet");
+  await expect(page.getByRole("link", { name: "Eidos developed by Althabet" })).toBeVisible();
+  await expect(page).toHaveTitle("Eidos, developed by Althabet");
   // zitouna green on the main action
   const button = page.getByRole("button", { name: "Sign in" });
   expect(await button.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(74, 100, 80)");

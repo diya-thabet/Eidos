@@ -91,6 +91,11 @@ The order is in [the backlog](../07-management/backlog.md).
 
 ## 8. Session log (newest first)
 
+### 2026-12-17: the Eidos logo stays
+
+- The owner wants the Eidos logo (crystal in an oval), not Althabet's mark, in Althabet's colours, with
+  "developed by Althabet". Redrawn as vectors from the old `images/Eidos.png`.
+
 ### 2026-12-17: Redis, Qdrant, plans and quotas removed (D6 done)
 
 - Eidos needs PostgreSQL only. Migration `003_drop_plans` drops `plans`, `user_subscriptions` and `usage_records`;

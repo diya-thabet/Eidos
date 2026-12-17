@@ -6,13 +6,14 @@ import { BrandHeader } from "./brand-header";
 afterEach(cleanup);
 
 describe("BrandHeader", () => {
-  it("names the product and the company, and leads home", () => {
+  it("shows the Eidos emblem, says who develops it, and leads home", () => {
     const { container } = render(<BrandHeader />);
 
-    const home = screen.getByRole("link", { name: "Eidos by Althabet" });
+    const home = screen.getByRole("link", { name: "Eidos developed by Althabet" });
 
     expect(home.getAttribute("href")).toBe("/");
-    // the mark is decoration: the words already say who
+    // the crystal and both sides of the oval; decoration, since the words already say who
+    expect(container.querySelectorAll("svg path")).toHaveLength(3);
     expect(container.querySelector("svg")!.getAttribute("aria-hidden")).toBe("true");
   });
 });
