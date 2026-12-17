@@ -5,7 +5,9 @@ export default defineConfig({
   testDir: "e2e",
   forbidOnly: !!process.env.CI,
   workers: 1,
-  use: { baseURL: "http://127.0.0.1:3199" },
+  // a page halfway through fading in would be judged on the wrong colours
+  // reduced motion: a page halfway through fading in would be judged on the wrong colours
+  use: { baseURL: "http://127.0.0.1:3199", contextOptions: { reducedMotion: "reduce" } },
   projects: [{ name: "chromium", use: devices["Desktop Chrome"] }],
   webServer: [
     { command: "node e2e/fake-api.mjs", port: 8799 },

@@ -6,6 +6,7 @@ import { ANALYSES } from "@/lib/analyses";
 import { screen } from "@/lib/links";
 
 import { DataTable } from "./data-table";
+import { Loading } from "./kit";
 import { RepoScreen } from "./repo-screen";
 import { useAnalysis } from "./use-analysis";
 import { useSnapshot } from "./use-snapshot";
@@ -39,7 +40,7 @@ export function AnalysisScreen({ repoId, view, wanted }: Props) {
           </li>
         ))}
       </ul>
-      {at && !shown && !result.failure && <p>Working…</p>}
+      {at && !shown && !result.failure && <Loading label="Working…" />}
       {shown && <p>{shown.sentence}</p>}
       {shown?.tables
         .filter((data) => data.rows.length)

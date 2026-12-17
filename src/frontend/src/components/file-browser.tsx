@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { SourceFile, SymbolPage } from "@/lib/api";
 import { screen } from "@/lib/links";
 
+import { Loading } from "./kit";
 import { type Entry, entriesIn } from "./file-entries";
 import { RepoScreen } from "./repo-screen";
 import { SourceCode } from "./source-code";
@@ -36,7 +37,7 @@ function FileCode({ repoId, wanted, at, path }: Where & { at: string; path: stri
   const query = new URLSearchParams({ file_path: path, limit: "500" });
   const { data, failure } = useLoad<SymbolPage>(`${at}/symbols?${query}`);
   if (failure) return <p className={problem}>{failure}</p>;
-  if (!data) return <p>Loading…</p>;
+  if (!data) return <Loading />;
   const withCode = data.items.filter((symbol) => symbol.source_code);
   if (!withCode.length) return <p>No symbols were found in this file, so there is no code to show.</p>;
   return (

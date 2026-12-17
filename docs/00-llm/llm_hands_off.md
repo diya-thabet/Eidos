@@ -91,6 +91,13 @@ The order is in [the backlog](../07-management/backlog.md).
 
 ## 8. Session log (newest first)
 
+### 2026-12-17: front-end refactoring started; search by meaning measured
+
+- Plan and status: [front-end refactoring](../04-phases/front-end-refactoring/README.md). The owner asked for all
+  phases to be built.
+- The jina code model passes the search test (11 of 20); numbers in the backlog. The owner approved downloading
+  both models and their libraries for the test.
+
 ### 2026-12-17: search totals and the health comparison
 
 - Search counts and ranks in the database (PR 51).

@@ -31,6 +31,8 @@
   --brand: #4a6450;
   --accent: #4a6450;
   --line: #cfc9bb;
+  --surface: #faf9f5;
+  --muted: #55564f;
 }
 
 :root[data-theme="dark"] {
@@ -38,6 +40,8 @@
   --ink: #f2f0e9;
   --accent: #a9c1a9;
   --line: #4a4b46;
+  --surface: #22231f;
+  --muted: #b9b8b0;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -46,6 +50,8 @@
     --ink: #f2f0e9;
     --accent: #a9c1a9;
     --line: #4a4b46;
+    --surface: #22231f;
+    --muted: #b9b8b0;
   }
 }
 
@@ -55,6 +61,8 @@
   --color-brand: var(--brand);
   --color-accent: var(--accent);
   --color-line: var(--line);
+  --color-surface: var(--surface);
+  --color-muted: var(--muted);
   --color-ivory: #f2f0e9;
 }
 
@@ -64,6 +72,8 @@ body {
   color: var(--ink);
   accent-color: var(--accent);
   min-height: 100vh;
+  background-image: radial-gradient(70rem 30rem at 50% -12rem, color-mix(in srgb, var(--accent) 16%, transparent), transparent);
+  background-repeat: no-repeat;
 }
 
 @layer base {

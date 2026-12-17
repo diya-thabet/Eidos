@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { screen } from "@/lib/links";
 
+import { EmptyState, Loading } from "./kit";
 import { problem } from "./ui";
 
 const SCREENS = [
@@ -49,8 +50,8 @@ export function RepoScreen({ repoId, title, wanted, snapshot, failure, children 
           {failure}
         </p>
       )}
-      {snapshot === undefined && !failure && <p>Loading…</p>}
-      {snapshot === null && <p>No finished analysis yet. Start one from the list of repositories.</p>}
+      {snapshot === undefined && !failure && <Loading />}
+      {snapshot === null && <EmptyState title="No finished analysis yet">Start one from the list of repositories.</EmptyState>}
       {children}
     </main>
   );

@@ -3,6 +3,7 @@
 import { HOTSPOTS } from "@/lib/hotspot-page";
 import { risks } from "@/lib/risk";
 
+import { Loading } from "./kit";
 import { RepoScreen } from "./repo-screen";
 import { RiskRadar } from "./risk-radar";
 import { card } from "./ui";
@@ -29,7 +30,7 @@ export function RiskScreen({ repoId, wanted }: { repoId: string; wanted?: string
       failure={failure || result.failure}
       title="Risk"
     >
-      {at && !shown && !result.failure && <p>Working…</p>}
+      {at && !shown && !result.failure && <Loading label="Working…" />}
       {shown && (
         <>
           <RiskRadar risks={shown} />

@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, type Repo } from "@/lib/api";
 
 import { AddRepository } from "./add-repository";
+import { EmptyState, Loading } from "./kit";
 import { RepositoryCard } from "./repository-card";
 import { problem, secondary } from "./ui";
 import { useFailure } from "./use-failure";
@@ -78,8 +79,8 @@ export function Repositories() {
           {failure}
         </p>
       )}
-      {!repos && !failure && <p>Loading…</p>}
-      {repos?.length === 0 && <p>No repositories yet. Add one above.</p>}
+      {!repos && !failure && <Loading />}
+      {repos?.length === 0 && <EmptyState title="No repositories yet">Add one above.</EmptyState>}
       <ul className="flex flex-col gap-3">
         {repos?.map((repo) => (
           <RepositoryCard key={repo.id} repo={repo} onDelete={remove} />
