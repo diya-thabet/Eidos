@@ -78,8 +78,6 @@ kubectl apply -f deploy/kubernetes/api.yaml
 # ---------------------------------------------------------------------------
 echo "[4/5] Waiting for pods to be ready..."
 kubectl -n eidos wait --for=condition=ready pod -l app=postgres --timeout=120s
-kubectl -n eidos wait --for=condition=ready pod -l app=redis --timeout=60s
-kubectl -n eidos wait --for=condition=ready pod -l app=qdrant --timeout=60s
 kubectl -n eidos wait --for=condition=ready pod -l app=eidos-api --timeout=120s
 
 # ---------------------------------------------------------------------------

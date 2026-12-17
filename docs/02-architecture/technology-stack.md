@@ -36,7 +36,4 @@ A method or class has a name, a place and edges, so an answer can cite it. Fixed
 
 | Item | State |
 |---|---|
-| Redis (`EIDOS_REDIS_URL`) | started by Compose; no code connects to it |
-| Qdrant (`EIDOS_QDRANT_URL`) | a `QdrantVectorStore` class exists; indexing always uses the in-memory store |
-| `EIDOS_OPENAI_API_KEY` | read and set by the Kubernetes files; the model client uses `EIDOS_LLM_API_KEY` |
 | `bcrypt` | not a declared dependency, so a clean install hashes passwords with PBKDF2 |

@@ -47,6 +47,5 @@ model: everything is derived from the code. A model, when configured, adds prose
 
 ## Editions
 
-`EIDOS_EDITION` is `internal` (default) or `client`. In code it changes the log format and whether the quota
-check would apply. It does **not** turn sign-in on or off: `EIDOS_AUTH_ENABLED` does. Quotas are not attached to
-any route yet (see the [backlog](../07-management/backlog.md)).
+`EIDOS_EDITION` is `internal` (default) or `client`, and changes only the log format. It does **not** turn sign-in
+on or off: `EIDOS_AUTH_ENABLED` does. There are no plans or quotas.

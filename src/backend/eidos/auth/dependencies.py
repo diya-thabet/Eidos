@@ -5,7 +5,6 @@ FastAPI dependency injectors for authentication and authorization.
 - ``get_optional_user``    -- same but returns None if no token
 - ``require_repo_access``  -- verify current user owns the repo
 - ``require_role``         -- verify current user has the required role
-- ``require_quota``        -- verify current user has remaining quota
 """
 
 from __future__ import annotations
@@ -18,7 +17,6 @@ from fastapi import Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from eidos.auth.metering import check_quota
 from eidos.auth.token_service import decode_access_token
 from eidos.core.config import settings
 from eidos.storage.database import get_db
@@ -171,32 +169,6 @@ def require_role(*allowed_roles: str) -> Any:
             return user
         if user.role not in allowed_roles:
             raise HTTPException(status_code=403, detail="Insufficient permissions")
-        return user
-
-    return _check
-
-
-def require_quota(action: str) -> Any:
-    """
-    FastAPI dependency factory: check the user's usage quota before proceeding.
-
-    In ``internal`` edition all quota checks are bypassed.
-    """
-
-    async def _check(
-        user: User = Depends(get_current_user),
-        db: AsyncSession = Depends(get_db),
-    ) -> User:
-        if settings.edition == "internal":
-            return user
-        if not settings.auth_enabled:
-            return user
-        # Internal roles (employee+) have unlimited access
-        if _role_level(user.role) >= _ROLE_HIERARCHY[UserRole.employee]:
-            return user
-        allowed, reason = await check_quota(user.id, action, db)
-        if not allowed:
-            raise HTTPException(status_code=429, detail=reason)
         return user
 
     return _check

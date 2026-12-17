@@ -25,7 +25,7 @@ flowchart LR
 
 ## Containers
 
-`deploy/docker-compose.yml` starts PostgreSQL 17 with pgvector, Redis, Qdrant and the API. A `migrate` service
+`deploy/docker-compose.yml` starts PostgreSQL 17 with pgvector, the API and the web app. A `migrate` service
 creates and updates the tables first. A second compose profile runs the `internal` image with reload. One API
 process does everything: requests and ingestion.
 

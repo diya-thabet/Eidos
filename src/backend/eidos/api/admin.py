@@ -6,8 +6,6 @@ All endpoints require ``superadmin`` or ``admin`` role (except where noted).
 
 from __future__ import annotations
 
-import json
-import uuid
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -19,7 +17,7 @@ from eidos.auth.dependencies import require_role
 from eidos.auth.scopes import require_scope
 from eidos.core.config import settings
 from eidos.storage.database import get_db
-from eidos.storage.models import Plan, UsageRecord, User, UserRole, UserSubscription
+from eidos.storage.models import User, UserRole
 
 router = APIRouter(dependencies=[Depends(require_scope("admin:users"))])
 
@@ -43,34 +41,6 @@ class UserOut(BaseModel):
 
 class RoleUpdate(BaseModel):
     role: str
-
-
-class PlanCreate(BaseModel):
-    name: str
-    description: str = ""
-    limits: dict[str, Any]
-
-
-class PlanOut(BaseModel):
-    id: str
-    name: str
-    description: str
-    limits: str
-    is_active: bool
-
-    model_config = {"from_attributes": True}
-
-
-class SubscriptionAssign(BaseModel):
-    plan_id: str
-    expires_at: str | None = None
-
-
-class UsageOut(BaseModel):
-    user_id: str
-    action: str
-    tokens_used: int
-    created_at: str
 
 
 class SystemInfo(BaseModel):
@@ -171,117 +141,6 @@ async def update_user_role(
         auth_provider=getattr(user, "auth_provider", "local") or "local",
         created_at=user.created_at.isoformat(),
     )
-
-
-# -------------------------------------------------------------------
-# Plan management
-# -------------------------------------------------------------------
-
-
-@router.get(
-    "/plans",
-    response_model=list[PlanOut],
-    dependencies=[Depends(require_role("superadmin", "admin"))],
-)
-async def list_plans(db: AsyncSession = Depends(get_db)) -> Any:
-    result = await db.execute(select(Plan).order_by(Plan.name))
-    return result.scalars().all()
-
-
-@router.post(
-    "/plans",
-    response_model=PlanOut,
-    status_code=201,
-    dependencies=[Depends(require_role("superadmin"))],
-)
-async def create_plan(
-    body: PlanCreate,
-    db: AsyncSession = Depends(get_db),
-) -> Any:
-    plan = Plan(
-        id=uuid.uuid4().hex[:12],
-        name=body.name,
-        description=body.description,
-        limits=json.dumps(body.limits),
-    )
-    db.add(plan)
-    await db.commit()
-    await db.refresh(plan)
-    return plan
-
-
-# -------------------------------------------------------------------
-# Subscription management
-# -------------------------------------------------------------------
-
-
-@router.put(
-    "/users/{user_id}/subscription",
-    dependencies=[Depends(require_role("superadmin", "admin", "support"))],
-)
-async def assign_subscription(
-    user_id: str,
-    body: SubscriptionAssign,
-    db: AsyncSession = Depends(get_db),
-) -> Any:
-    user = await db.get(User, user_id)
-    if user is None:
-        raise HTTPException(status_code=404, detail="User not found")
-    plan = await db.get(Plan, body.plan_id)
-    if plan is None:
-        raise HTTPException(status_code=404, detail="Plan not found")
-
-    # Deactivate existing subscriptions
-    result = await db.execute(
-        select(UserSubscription).where(
-            UserSubscription.user_id == user_id,
-            UserSubscription.is_active.is_(True),
-        )
-    )
-    for sub in result.scalars().all():
-        sub.is_active = False
-
-    from datetime import datetime
-
-    new_sub = UserSubscription(
-        id=uuid.uuid4().hex[:12],
-        user_id=user_id,
-        plan_id=body.plan_id,
-        expires_at=(datetime.fromisoformat(body.expires_at) if body.expires_at else None),
-    )
-    db.add(new_sub)
-    await db.commit()
-    return {"status": "ok", "subscription_id": new_sub.id, "plan": plan.name}
-
-
-# -------------------------------------------------------------------
-# Usage analytics
-# -------------------------------------------------------------------
-
-
-@router.get(
-    "/usage",
-    response_model=list[UsageOut],
-    dependencies=[Depends(require_role("superadmin", "admin", "support"))],
-)
-async def list_usage(
-    user_id: str | None = None,
-    limit: int = 100,
-    db: AsyncSession = Depends(get_db),
-) -> Any:
-    q = select(UsageRecord).order_by(UsageRecord.created_at.desc()).limit(limit)
-    if user_id:
-        q = q.where(UsageRecord.user_id == user_id)
-    result = await db.execute(q)
-    return [
-        UsageOut(
-            user_id=r.user_id,
-            action=r.action,
-            tokens_used=r.tokens_used,
-            created_at=r.created_at.isoformat(),
-        )
-        for r in result.scalars().all()
-    ]
 
 
 # -------------------------------------------------------------------

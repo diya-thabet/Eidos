@@ -63,7 +63,6 @@ class User(Base):
     )
 
     repos: Mapped[list[Repo]] = relationship(back_populates="owner")
-    subscriptions: Mapped[list[UserSubscription]] = relationship(back_populates="user")
 
     __table_args__ = (Index("ix_users_github_login", "github_login"),)
 
@@ -508,67 +507,6 @@ class AuditEvent(Base):
         Index("ix_audit_action_time", "action", "timestamp"),
         Index("ix_audit_resource", "resource_type", "resource_id"),
     )
-
-
-# -------------------------------------------------------------------
-# Plans & Metering
-# -------------------------------------------------------------------
-
-
-class Plan(Base):
-    """A subscription plan with flexible JSONB limits."""
-
-    __tablename__ = "plans"
-
-    id: Mapped[str] = mapped_column(String(24), primary_key=True)
-    name: Mapped[str] = mapped_column(String(128), nullable=False, unique=True)
-    description: Mapped[str] = mapped_column(SafeText, default="")
-    limits: Mapped[str] = mapped_column(SafeText, nullable=False, default="{}")  # JSON string
-    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(UTC)
-    )
-
-
-class UserSubscription(Base):
-    """Links a user to a plan with optional expiry."""
-
-    __tablename__ = "user_subscriptions"
-
-    id: Mapped[str] = mapped_column(String(24), primary_key=True)
-    user_id: Mapped[str] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
-    )
-    plan_id: Mapped[str] = mapped_column(
-        ForeignKey("plans.id", ondelete="CASCADE"), nullable=False, index=True
-    )
-    started_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(UTC)
-    )
-    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
-
-    user: Mapped[User] = relationship(back_populates="subscriptions")
-    plan: Mapped[Plan] = relationship()
-
-
-class UsageRecord(Base):
-    """Tracks individual usage events for metering."""
-
-    __tablename__ = "usage_records"
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
-    action: Mapped[str] = mapped_column(String(64), nullable=False)
-    resource_id: Mapped[str] = mapped_column(String(64), default="")
-    tokens_used: Mapped[int] = mapped_column(Integer, default=0)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(UTC)
-    )
-
-    __table_args__ = (Index("ix_usage_user_date", "user_id", "created_at"),)
-
-    user: Mapped[User] = relationship(foreign_keys=[user_id])
 
 
 class Symbol(Base):

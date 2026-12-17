@@ -206,28 +206,11 @@
     "200": "application/json: any"
    }
   },
-  "GET /admin/plans": {
-   "body": "",
-   "parameters": {},
-   "responses": {
-    "200": "application/json: array of PlanOut"
-   }
-  },
   "GET /admin/system": {
    "body": "",
    "parameters": {},
    "responses": {
     "200": "application/json: SystemInfo"
-   }
-  },
-  "GET /admin/usage": {
-   "body": "",
-   "parameters": {
-    "query limit": "integer",
-    "query user_id": "null or string"
-   },
-   "responses": {
-    "200": "application/json: array of UsageOut"
    }
   },
   "GET /admin/users": {
@@ -1006,13 +989,6 @@
     "200": "application/json: any"
    }
   },
-  "POST /admin/plans": {
-   "body": "application/json: PlanCreate",
-   "parameters": {},
-   "responses": {
-    "201": "application/json: PlanOut"
-   }
-  },
   "POST /auth/api-keys": {
    "body": "",
    "parameters": {
@@ -1299,15 +1275,6 @@
    },
    "responses": {
     "200": "application/json: UserOut"
-   }
-  },
-  "PUT /admin/users/{user_id}/subscription": {
-   "body": "application/json: SubscriptionAssign",
-   "parameters": {
-    "path user_id": "string, required"
-   },
-   "responses": {
-    "200": "application/json: any"
    }
   }
  },
@@ -1920,18 +1887,6 @@
    "persisted": "integer, required",
    "snapshot_id": "string, required"
   },
-  "PlanCreate": {
-   "description": "string",
-   "limits": "object, required",
-   "name": "string, required"
-  },
-  "PlanOut": {
-   "description": "string, required",
-   "id": "string, required",
-   "is_active": "boolean, required",
-   "limits": "string, required",
-   "name": "string, required"
-  },
   "RepoCreate": {
    "default_branch": "string",
    "git_provider": "string",
@@ -2034,10 +1989,6 @@
    "status": "string, required",
    "tags": "array of string, required"
   },
-  "SubscriptionAssign": {
-   "expires_at": "null or string",
-   "plan_id": "string, required"
-  },
   "SummaryOut": {
    "created_at": "string, required",
    "id": "integer, required",
@@ -2137,12 +2088,6 @@
   "TeamUpdate": {
    "description": "null or string",
    "name": "null or string"
-  },
-  "UsageOut": {
-   "action": "string, required",
-   "created_at": "string, required",
-   "tokens_used": "integer, required",
-   "user_id": "string, required"
   },
   "UserOut": {
    "auth_provider": "string",

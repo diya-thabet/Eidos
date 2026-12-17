@@ -38,8 +38,6 @@ _PATH_PATTERNS: list[tuple[re.Pattern[str], str, str]] = [
     (re.compile(r"^/auth/api-keys"), "api_key.create", "api_key"),
     (re.compile(r"^/auth/logout"), "auth.logout", "user"),
     (re.compile(r"^/admin/users/([^/]+)"), "admin.user", "user"),
-    (re.compile(r"^/admin/plans/([^/]+)"), "admin.plan", "plan"),
-    (re.compile(r"^/admin/plans"), "admin.plan.create", "plan"),
     (re.compile(r"^/webhooks/"), "webhook", "webhook"),
 ]
 

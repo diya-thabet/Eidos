@@ -2010,58 +2010,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/admin/plans": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Plans */
-        get: operations["list_plans_admin_plans_get"];
-        put?: never;
-        /** Create Plan */
-        post: operations["create_plan_admin_plans_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/users/{user_id}/subscription": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Assign Subscription */
-        put: operations["assign_subscription_admin_users__user_id__subscription_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/usage": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Usage */
-        get: operations["list_usage_admin_usage_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/admin/users/{user_id}": {
         parameters: {
             query?: never;
@@ -3747,33 +3695,6 @@ export interface components {
             /** Snapshot Id */
             snapshot_id: string;
         };
-        /** PlanCreate */
-        PlanCreate: {
-            /** Name */
-            name: string;
-            /**
-             * Description
-             * @default
-             */
-            description: string;
-            /** Limits */
-            limits: {
-                [key: string]: unknown;
-            };
-        };
-        /** PlanOut */
-        PlanOut: {
-            /** Id */
-            id: string;
-            /** Name */
-            name: string;
-            /** Description */
-            description: string;
-            /** Limits */
-            limits: string;
-            /** Is Active */
-            is_active: boolean;
-        };
         /** RepoCreate */
         RepoCreate: {
             /** Name */
@@ -4018,13 +3939,6 @@ export interface components {
             /** Tags */
             tags: string[];
         };
-        /** SubscriptionAssign */
-        SubscriptionAssign: {
-            /** Plan Id */
-            plan_id: string;
-            /** Expires At */
-            expires_at?: string | null;
-        };
         /**
          * SummaryOut
          * @description A persisted summary record.
@@ -4259,17 +4173,6 @@ export interface components {
             name?: string | null;
             /** Description */
             description?: string | null;
-        };
-        /** UsageOut */
-        UsageOut: {
-            /** User Id */
-            user_id: string;
-            /** Action */
-            action: string;
-            /** Tokens Used */
-            tokens_used: number;
-            /** Created At */
-            created_at: string;
         };
         /** UserOut */
         UserOut: {
@@ -8007,126 +7910,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_plans_admin_plans_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlanOut"][];
-                };
-            };
-        };
-    };
-    create_plan_admin_plans_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PlanCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlanOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    assign_subscription_admin_users__user_id__subscription_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                user_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SubscriptionAssign"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_usage_admin_usage_get: {
-        parameters: {
-            query?: {
-                user_id?: string | null;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UsageOut"][];
                 };
             };
             /** @description Validation Error */

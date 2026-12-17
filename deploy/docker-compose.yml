@@ -15,24 +15,6 @@ services:
       timeout: 3s
       retries: 5
 
-  redis:
-    image: redis:7-alpine
-    ports:
-      - "6379:6379"
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 3s
-      retries: 5
-
-  qdrant:
-    image: qdrant/qdrant:v1.9.7
-    ports:
-      - "6333:6333"
-      - "6334:6334"
-    volumes:
-      - qdrant_data:/qdrant/storage
-
   # Creates and updates the tables, then exits. The API waits for it to succeed.
   migrate:
     build:
@@ -61,8 +43,6 @@ services:
       - ../src/backend/.env
     environment:
       EIDOS_DATABASE_URL: postgresql+asyncpg://eidos:eidos@postgres:5432/eidos
-      EIDOS_REDIS_URL: redis://redis:6379/0
-      EIDOS_QDRANT_URL: http://qdrant:6333
       EIDOS_REPOS_DATA_DIR: /data/repos
       EIDOS_EDITION: client
       EIDOS_AUTH_ENABLED: "true"
@@ -73,10 +53,6 @@ services:
         condition: service_completed_successfully
       postgres:
         condition: service_healthy
-      redis:
-        condition: service_healthy
-      qdrant:
-        condition: service_started
     profiles:
       - client
       - default
@@ -108,8 +84,6 @@ services:
       - "5678:5678"
     environment:
       EIDOS_DATABASE_URL: postgresql+asyncpg://eidos:eidos@postgres:5432/eidos
-      EIDOS_REDIS_URL: redis://redis:6379/0
-      EIDOS_QDRANT_URL: http://qdrant:6333
       EIDOS_REPOS_DATA_DIR: /data/repos
       EIDOS_EDITION: internal
       EIDOS_AUTH_ENABLED: "false"
@@ -121,14 +95,9 @@ services:
         condition: service_completed_successfully
       postgres:
         condition: service_healthy
-      redis:
-        condition: service_healthy
-      qdrant:
-        condition: service_started
     profiles:
       - internal
 
 volumes:
   pgdata17:
-  qdrant_data:
   repos_data:

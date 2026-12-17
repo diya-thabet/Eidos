@@ -33,7 +33,7 @@ Phases are in the [redesign plan](../04-phases/redesign-plan.md). Next in line:
   circle. A very large repository needs one endpoint that returns a ready, limited graph.
 - **A provider's connection test fetches whatever address an administrator enters** and returns part of the answer.
   Deployments that must not let administrators reach the internal network need an allow list.
-- **`docker compose up` alone does not start the product**: the API and web app sit behind profiles, and the
+- **`docker compose up` alone starts only the database**: the API and web app sit behind profiles, and the
   `default` profile listed on them activates nothing.
 - **Kubernetes has no web app**: `deploy/kubernetes/` runs the API (with a migration step) and its services, and
   nothing in CI applies these files.
@@ -74,11 +74,6 @@ Phases are in the [redesign plan](../04-phases/redesign-plan.md). Next in line:
 - Replace `require_repo_access`, unused by routes, with the functions in `eidos/auth/access.py`.
 
 ## Built but not connected
-
-The owner approved deleting these ([plan](../04-phases/redesign-plan.md), phase 4):
-
-- Quotas, plans and usage metering (`require_quota` is on no route).
-- Qdrant vector store, Redis, `EIDOS_OPENAI_API_KEY`.
 
 To be replaced: placeholder summaries and hash embeddings.
 

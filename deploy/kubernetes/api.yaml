@@ -48,12 +48,6 @@ spec:
           envFrom:
             - configMapRef:
                 name: eidos-config
-          env:
-            - name: EIDOS_OPENAI_API_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: eidos-secrets
-                  key: EIDOS_OPENAI_API_KEY
           volumeMounts:
             - name: repos-data
               mountPath: /data/repos

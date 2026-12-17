@@ -15,9 +15,6 @@ Every setting the server reads, from `eidos/core/config.py`.
 | Variable | Default |
 |---|---|
 | `EIDOS_DATABASE_URL` | `'postgresql+asyncpg://eidos:eidos@localhost:5432/eidos'` |
-| `EIDOS_REDIS_URL` | `'redis://localhost:6379/0'` |
-| `EIDOS_QDRANT_URL` | `'http://localhost:6333'` |
-| `EIDOS_OPENAI_API_KEY` | `''` |
 | `EIDOS_REPOS_DATA_DIR` | `'/data/repos'` |
 | `EIDOS_EDITION` | `'internal'` |
 | `EIDOS_VERSION` | `'0.2.0'` |
