@@ -6,11 +6,11 @@ What the old page (`frontend-lite`) does. The new app (`src/frontend`) must do e
 | Job | Done | Proven by |
 |---|---|---|
 | Sign in and sign up with a password, sign out | yes | `sign-in-form.test.tsx`, `e2e/security.spec.ts` |
-| Work with sign-in switched off | no | |
+| Work with sign-in switched off | yes | `parity.test.tsx` |
 | Sign in with GitHub or Google | no | |
-| Light and dark theme | no | |
+| Light and dark theme | yes | `parity.test.tsx`, `e2e/security.spec.ts` |
 | List, add and delete repositories | yes | `repositories.test.tsx` |
-| Pick the branch from the remote's list (the new form takes it as text) | no | |
+| Pick the branch from the remote's list | yes | `parity.test.tsx` |
 | Start an analysis and follow its progress | yes | `repositories.test.tsx` |
 | Overview of the latest analysis | yes | `repository-report.test.tsx`, `e2e/security.spec.ts` |
 | Risk radar and trends over time | no | |

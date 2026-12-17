@@ -1,5 +1,32 @@
 @import "tailwindcss";
 
+/* dark when the reader chose it, or left the choice to a system that is dark */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(html:not([data-theme]), html:not([data-theme]) *) {
+      @slot;
+    }
+  }
+}
+
 :root {
   color-scheme: light dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* painted by the page itself, so that nothing behind it shows through */
+body {
+  background-color: Canvas;
+  color: CanvasText;
+  min-height: 100vh;
 }

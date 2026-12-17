@@ -184,3 +184,31 @@ for (const colorScheme of ["light", "dark"] as const) {
     await context.close();
   });
 }
+
+for (const [system, chosen] of [
+  ["light", "dark"],
+  ["dark", "light"],
+] as const) {
+  test(`choosing ${chosen} on a ${system} system repaints and is kept`, async ({ browser }) => {
+    const context = await browser.newContext({ colorScheme: system });
+    const page = await context.newPage();
+    const problems = watch(page);
+    await signIn(page);
+    const background = () => page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
+    const colour = () => page.locator("p").first().evaluate((el) => getComputedStyle(el).color);
+    const before = await colour();
+
+    await page.getByLabel("Theme").selectOption(chosen);
+    await page.reload();
+
+    await expect(page.getByLabel("Theme")).toHaveValue(chosen);
+    expect(await background()).toBe(chosen);
+    await expect.poll(colour).not.toBe(before);
+    // the page paints its own background: an embedding window's colour must not show through
+    const paper = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    expect(paper).toBe(chosen === "dark" ? "rgb(18, 18, 18)" : "rgb(255, 255, 255)");
+    await audit(page);
+    expect(problems).toEqual([]);
+    await context.close();
+  });
+}

@@ -40,16 +40,31 @@ function useRepositories() {
   return { repos, failure, load, remove, signOut };
 }
 
+/** With sign-in switched off the API answers everyone as "anonymous", and there is nothing to leave. */
+function useCanSignOut() {
+  const [can, setCan] = useState(false);
+  useEffect(() => {
+    api<{ id: string }>("auth/me").then(
+      (me) => setCan(me.id !== "anonymous"),
+      () => undefined,
+    );
+  }, []);
+  return can;
+}
+
 export function Repositories() {
+  const canSignOut = useCanSignOut();
   const { repos, failure, load, remove, signOut } = useRepositories();
 
   return (
     <main className="mx-auto flex max-w-4xl flex-col gap-4 p-4">
       <header className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">Repositories</h1>
-        <button className={secondary} onClick={signOut}>
-          Sign out
-        </button>
+        {canSignOut && (
+          <button className={secondary} onClick={signOut}>
+            Sign out
+          </button>
+        )}
       </header>
       <AddRepository onAdded={load} />
       {failure && (

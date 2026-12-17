@@ -88,6 +88,12 @@ The order is in [the backlog](../07-management/backlog.md).
 
 ## 8. Session log (newest first)
 
+### 2026-12-17: theme, branch list, sign-in off
+
+- Done: three more rows of [web parity](../02-architecture/web-parity.md). Left: GitHub and Google sign-in, risk
+  radar and trends, the graph, model providers.
+- Trap: a page that sets no background of its own looks right in headless tests and unreadable inside a dark window.
+
 ### 2026-12-17: questions, review and documents in the web app
 
 - Done: `/repos/{id}/ask`, `/review`, `/docs`. Fixed: a plain unified diff was read as no change (risk 0).

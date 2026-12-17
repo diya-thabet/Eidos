@@ -57,6 +57,7 @@ createServer((request, response) => {
   };
   if (request.url === "/auth/login") return answer(200, { access_token: TOKEN, user: { name: "E2E" } });
   if (request.headers.authorization !== `Bearer ${TOKEN}`) return answer(401, { detail: "Not authenticated" });
+  if (request.url === "/auth/me") return answer(200, { id: "u1" });
   if (request.url === "/repos") return answer(200, [repo]);
   if (request.url === "/repos/r1/status") return answer(200, { repo_id: "r1", name: HOSTILE, snapshots: [older, snapshot] });
   if (Object.hasOwn(report, request.url)) return answer(200, report[request.url]);
