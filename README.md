@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/althabet-rise-horizontal-reversed.svg">
-    <img src="docs/assets/brand/althabet-rise-horizontal.svg" alt="Althabet" width="220">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/eidos-logo-reversed.svg">
+    <img src="docs/assets/brand/eidos-logo.svg" alt="Eidos, developed by Althabet" width="220">
   </picture>
 </p>
 
@@ -9,7 +9,7 @@
 
 <p align="center"><strong>Facts about your codebase, taken from the code itself.</strong></p>
 
-<p align="center">A product of Althabet (ثابت).</p>
+<p align="center">Developed by Althabet (ثابت).</p>
 
 <p align="center">
   <a href="https://github.com/diya-thabet/Eidos/actions/workflows/ci.yml"><img

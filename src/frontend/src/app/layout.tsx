@@ -10,7 +10,7 @@ import { ThemeSwitch } from "@/components/theme-switch";
 import { asTheme, THEME_COOKIE } from "@/lib/theme";
 
 export const metadata: Metadata = {
-  title: "Eidos by Althabet",
+  title: "Eidos, developed by Althabet",
   description: "Documentation and code health you can trust",
   icons: { icon: "/brand/favicon.svg", apple: "/brand/app-icon.svg" },
 };
