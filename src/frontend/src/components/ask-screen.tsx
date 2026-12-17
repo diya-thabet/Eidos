@@ -7,7 +7,7 @@ import { type Answer, api } from "@/lib/api";
 import { Loading } from "./kit";
 import { RepoScreen } from "./repo-screen";
 import { SymbolLink } from "./symbol-link";
-import { card, field, primary, problem } from "./ui";
+import { card, enter, field, primary, problem } from "./ui";
 import { useAction } from "./use-action";
 import { useSnapshot } from "./use-snapshot";
 
@@ -16,14 +16,16 @@ type Where = { repoId: string; wanted?: string };
 /** The answer quotes the analysed code: all of it is shown as text. */
 function Reply({ repoId, wanted, answer }: Where & { answer: Answer }) {
   return (
-    <section aria-label="Answer" className="flex flex-col gap-3">
-      <p className="whitespace-pre-wrap break-words">{answer.answer_text}</p>
-      <p className="text-sm opacity-80">Confidence: {answer.confidence}</p>
-      <ul aria-label="Evidence" className="flex flex-col gap-1">
+    <section aria-label="Answer" className={`${enter} flex flex-col gap-3`}>
+      <div className={`${card} flex flex-col gap-3 border-l-4 border-l-accent`}>
+        <p className="whitespace-pre-wrap break-words">{answer.answer_text}</p>
+        <p className="text-sm text-muted">Confidence: {answer.confidence}</p>
+      </div>
+      <ul aria-label="Evidence" className="grid gap-2 md:grid-cols-2">
         {answer.evidence.map((each, position) => (
-          <li key={position} className="break-all">
+          <li key={position} className={`${card} py-3 break-all`}>
             {each.symbol_fq_name && <SymbolLink repoId={repoId} wanted={wanted} name={each.symbol_fq_name} />}{" "}
-            <span className="text-sm opacity-80">
+            <span className="text-sm text-muted">
               {each.file_path}:{each.start_line}
             </span>
           </li>
@@ -52,7 +54,7 @@ export function AskScreen({ repoId, wanted }: Where) {
 
   return (
     <RepoScreen repoId={repoId} wanted={wanted} snapshot={snapshot} failure={failure} title="Ask about the code">
-      <form onSubmit={ask} className="flex flex-col items-start gap-2">
+      <form onSubmit={ask} className={`${card} flex flex-col items-start gap-3`}>
         <label className="flex w-full flex-col">
           Question
           <input className={field} value={question} onChange={(event) => setQuestion(event.target.value)} />

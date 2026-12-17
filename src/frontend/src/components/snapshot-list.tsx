@@ -4,9 +4,16 @@ import Link from "next/link";
 
 import { type Snapshot, when } from "@/lib/api";
 
+import { Badge, EmptyState, Loading } from "./kit";
+import { RepoShell } from "./repo-screen";
 import { SnapshotCompare } from "./snapshot-compare";
-import { card, problem, secondary } from "./ui";
+import { card, enter, secondary } from "./ui";
 import { useSnapshots } from "./use-snapshots";
+
+const TONES = new Map<string, "good" | "bad">([
+  ["completed", "good"],
+  ["failed", "bad"],
+]);
 
 type RowProps = {
   repoId: string;
@@ -18,11 +25,11 @@ type RowProps = {
 function Row({ repoId, snapshot, deleting, onDelete }: RowProps) {
   const report = `/repos/${encodeURIComponent(repoId)}?snapshot=${encodeURIComponent(snapshot.id)}`;
   return (
-    <li className={`${card} flex flex-wrap items-center justify-between gap-2`}>
+    <li className={`${card} ${enter} flex flex-wrap items-center justify-between gap-2`}>
       <div>
         <h2 className="font-semibold break-all">{snapshot.id}</h2>
-        <p className="text-sm opacity-80">
-          {snapshot.status} · {snapshot.file_count} files · {when(snapshot.created_at)}
+        <p className="text-sm text-muted">
+          <Badge tone={TONES.get(snapshot.status) ?? "busy"}>{snapshot.status}</Badge> · {snapshot.file_count} files · {when(snapshot.created_at)}
         </p>
       </div>
       <div className="flex items-center gap-3">
@@ -49,23 +56,15 @@ export function SnapshotList({ repoId }: { repoId: string }) {
   const finished = status?.snapshots.filter((snapshot) => snapshot.status === "completed") ?? [];
 
   return (
-    <main className="mx-auto flex max-w-4xl flex-col gap-4 p-4">
-      <Link href="/" className="underline">
-        All repositories
-      </Link>
-      <h1 className="text-2xl font-bold break-all">Snapshots of {status?.name ?? "…"}</h1>
-      {failure && (
-        <p role="alert" className={problem}>
-          {failure}
-        </p>
-      )}
+    <RepoShell repoId={repoId} title={`Snapshots of ${status?.name ?? "…"}`} failure={failure}>
+      {!status && !failure && <Loading />}
       {finished.length > 1 && <SnapshotCompare repo={repo} finished={finished} onFailure={fail} />}
-      {status?.snapshots.length === 0 && <p>No snapshots yet. Start an analysis first.</p>}
+      {status?.snapshots.length === 0 && <EmptyState title="No snapshots yet">Start an analysis first.</EmptyState>}
       <ul aria-label="Snapshots" className="flex flex-col gap-3">
         {status?.snapshots.map((snapshot) => (
           <Row key={snapshot.id} repoId={repoId} snapshot={snapshot} deleting={deleting} onDelete={remove} />
         ))}
       </ul>
-    </main>
+    </RepoShell>
   );
 }

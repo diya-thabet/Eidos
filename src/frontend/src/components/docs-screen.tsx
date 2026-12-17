@@ -4,8 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 
 import { api, type Document } from "@/lib/api";
 
+import { EmptyState, Loading } from "./kit";
 import { RepoScreen } from "./repo-screen";
-import { field, primary, problem } from "./ui";
+import { card, enter, field, primary, problem } from "./ui";
 import { useFailure } from "./use-failure";
 import { useSnapshot } from "./use-snapshot";
 
@@ -36,7 +37,7 @@ function Text({ document }: { document: Document }) {
       role="region"
       aria-label={document.title}
       tabIndex={0}
-      className="overflow-x-auto rounded-md border border-line p-3 text-sm whitespace-pre-wrap"
+      className={`${card} ${enter} overflow-x-auto text-sm leading-relaxed whitespace-pre-wrap`}
     >
       {document.markdown}
     </div>
@@ -82,7 +83,10 @@ export function DocsScreen({ repoId, wanted }: { repoId: string; wanted?: string
           {busy ? "Generating…" : "Generate documents"}
         </button>
       </div>
-      {documents?.length === 0 && <p>No documents yet.</p>}
+      {busy && <Loading label="Writing the documents…" />}
+      {documents?.length === 0 && !busy && (
+        <EmptyState title="No documents yet">Generate them from the analysed code.</EmptyState>
+      )}
       {documents && documents.length > 0 && <Picker documents={documents} chosen={chosen} onChoose={setChosen} />}
       {open && <Text document={open} />}
     </RepoScreen>

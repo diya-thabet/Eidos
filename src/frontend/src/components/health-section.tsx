@@ -1,15 +1,9 @@
 import type { Finding, HealthReport, HealthScore } from "@/lib/api";
 
 import { Badge, Loading } from "./kit";
-import { card, cell, enter, hoverRow } from "./ui";
+import { card, cell, enter, hoverRow, SEVERITY } from "./ui";
 
 const SHOWN = 50;
-
-const SEVERITY = new Map<string, "bad" | "busy">([
-  ["critical", "bad"],
-  ["error", "bad"],
-  ["warning", "busy"],
-]);
 
 const readable = (category: string) => category.replaceAll("_", " ");
 
