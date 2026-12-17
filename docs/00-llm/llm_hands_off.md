@@ -4,7 +4,7 @@ area: llm
 tags: [llm]
 source: "code as of 2026-12-12"
 status: live
-last_updated: 2026-12-17
+last_updated: 2026-12-18
 ---
 
 # Hand-off: Eidos
@@ -90,6 +90,13 @@ See [still wanted](../07-management/still_wanted_from_team.md).
 The order is in [the backlog](../07-management/backlog.md).
 
 ## 8. Session log (newest first)
+
+### 2026-12-18: complete code map; local demo shut down
+
+- PR 69: the code map draws one circle per file, so large repositories are complete.
+- The owner's three local analyses (Karry, Neon Defender, Eidos) were backed up to `E:\eidos-backup-2026-12-18`
+  (restore steps in its `README.md`; row counts matched after a trial restore). No Eidos containers or servers run.
+- Next: search by meaning.
 
 ### 2026-12-17: second front-end pass
 
