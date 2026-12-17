@@ -98,6 +98,19 @@ test("hostile code and names are shown as text on the file and symbol screens", 
   expect(problems).toEqual([]);
 });
 
+test("an analysis of hostile code is shown as text", async ({ page }) => {
+  const problems = watch(page);
+  await signIn(page);
+  await page.getByRole("link", { name: /Report for/ }).click();
+  await page.getByRole("link", { name: "Analysis" }).click();
+
+  await expect(page.getByRole("table", { name: "Imports" })).toContainText(HOSTILE);
+  await expect(page.locator("img[src=x]")).toHaveCount(0);
+  await expect(page.locator('a[href^="javascript"]')).toHaveCount(0);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(problems).toEqual([]);
+});
+
 test("sign out ends the session", async ({ page, context }) => {
   await signIn(page);
   await page.getByRole("button", { name: "Sign out" }).click();
