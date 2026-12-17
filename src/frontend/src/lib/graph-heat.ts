@@ -20,6 +20,21 @@ export function heat(items: Figures[], measure: Measure): Map<string, number> {
   return new Map(items.map((item) => [item.fq_name, read(item) / most]));
 }
 
+/** The name without its last part: "a.b.c" is held by "a.b", "a::b" by "a". */
+const holder = (name: string) => name.slice(0, Math.max(name.lastIndexOf("."), name.lastIndexOf("::"), 0));
+
+/**
+ * Figures exist only for functions, so a class or a module shown takes its hottest member's.
+ * Answers for the names shown that have a figure.
+ */
+export function rollUp(shares: Map<string, number>, shown: string[]): Map<string, number> {
+  const hottest = new Map<string, number>();
+  for (const [name, share] of shares) {
+    for (let at = name; at; at = holder(at)) hottest.set(at, Math.max(share, hottest.get(at) ?? 0));
+  }
+  return new Map(shown.flatMap((id) => (hottest.has(id) ? [[id, hottest.get(id)!] as const] : [])));
+}
+
 export const NO_FIGURE = "#9ca3af";
 
 /** Green for low, through amber, to red for high. */

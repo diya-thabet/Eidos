@@ -35,8 +35,8 @@ const ANSWERS = new Map<string, unknown>([
   ["symbols:method", page([symbol("app.save", "method"), symbol("app.load", "method")])],
   ["edges:inherits", page([link("app.User", "app.Base", "inherits")])],
   ["edges:calls", page([link("app.save", "app.load", "calls")])],
-  ["hotspots", { items: [{ fq_name: "app.User", cyclomatic_complexity: 4, commit_count: 2, risk_score: 8 }] }],
-  ["coupling", { modules: [{ name: "a.b", symbol_count: 2, depends_on: [] }] }],
+  ["hotspots", { items: [{ fq_name: "app.User.save", cyclomatic_complexity: 4, commit_count: 2, risk_score: 8 }] }],
+  ["coupling", { modules: [{ name: "app.User", symbol_count: 2, depends_on: [] }] }],
 ]);
 
 function api() {
@@ -90,6 +90,7 @@ describe("GraphScreen", () => {
     expect(circle(container, "app.User").getAttribute("opacity")).toBe("0.15");
     await userEvent.click(screen.getByRole("button", { name: "app.Base" }));
     expect(screen.getByRole("region", { name: "Selected symbol" })).toBeTruthy();
+    expect(container.querySelectorAll("line")).toHaveLength(1);
   });
 
   it("shows the way between two symbols", async () => {
@@ -131,6 +132,19 @@ describe("GraphScreen", () => {
     expect(await screen.findByText(/Grey: no figure/)).toBeTruthy();
     expect(circle(container, "app.User").getAttribute("fill")).not.toBe(plain);
     expect(circle(container, "app.Base").getAttribute("fill")).toBe("#9ca3af");
+  });
+
+  it("colours a module by the hottest function inside it", async () => {
+    api();
+    const { container } = show();
+    await drawing();
+    await userEvent.click(screen.getByRole("radio", { name: "Modules" }));
+    await screen.findByText("1 module, 0 connections");
+
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Colour by" }), "risk");
+
+    await screen.findByText(/Grey: no figure/);
+    expect(circle(container, "app.User").getAttribute("fill")).toMatch(/^hsl/);
   });
 
   it("zooms into a group and back out", async () => {

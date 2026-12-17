@@ -95,6 +95,7 @@ The order is in [the backlog](../07-management/backlog.md).
 - Fixed: the edge list was paged without an order, so a page could repeat or skip rows.
 - The old page's complexity heat was always empty: it read a field the API does not send.
 - The page reads at most 5,000 symbols of a kind and 25,000 links of a type, and says so when it leaves some out.
+- Heat figures exist only for methods and constructors; a class or module takes its hottest member's.
 
 ### 2026-12-17: provider editing; open `/admin` routes closed
 

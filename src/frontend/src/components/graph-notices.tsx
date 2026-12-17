@@ -9,7 +9,10 @@ export function GraphNotices({ waiting, graph, coloured }: Props) {
     <>
       {waiting && <p>Working…</p>}
       {coloured && (
-        <p>Green is low, red is high. Grey: no figure, or not among the {HOTSPOT_PAGE} riskiest symbols.</p>
+        <p>
+          Green is low, red is high. A class or module takes its hottest method&apos;s figure. Grey: no figure, or not
+          among the {HOTSPOT_PAGE} riskiest methods.
+        </p>
       )}
       {graph?.notes.map((note) => <p key={note}>Too large to draw in full: {note}.</p>)}
       {graph?.nodes.length === 0 && <p>Nothing to draw in this view.</p>}

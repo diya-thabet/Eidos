@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { heat } from "./graph-heat";
+import { heat, rollUp } from "./graph-heat";
 import { layout } from "./graph-layout";
 import { loadGraph, SYMBOL_PAGES } from "./graph-load";
 import { joined, type GraphNode } from "./graph-model";
@@ -55,6 +55,21 @@ describe("heat", () => {
     const still = [{ fq_name: "a", cyclomatic_complexity: 0, commit_count: 0, risk_score: 0 }];
 
     expect([...heat(still, "churn")]).toEqual([["a", 0]]);
+  });
+});
+
+describe("rollUp", () => {
+  const shares = new Map([
+    ["app.User.save", 0.2],
+    ["app.User.load", 0.9],
+    ["app.UserList.add", 1],
+    ["ns::Thing::run", 0.5],
+  ]);
+
+  it("gives a class or a module the figure of its hottest member", () => {
+    const shown = rollUp(shares, ["app", "app.User", "app.User.save", "ns::Thing", "other"]);
+
+    expect([...shown].sort()).toEqual([["app", 1], ["app.User", 0.9], ["app.User.save", 0.2], ["ns::Thing", 0.5]]);
   });
 });
 
