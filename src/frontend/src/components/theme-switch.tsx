@@ -24,13 +24,13 @@ export function ThemeSwitch({ initial }: { initial: Theme }) {
         value={theme}
         onChange={(event) => choose(asTheme(event.target.value))}
       >
-        <option value="" className="text-black">
+        <option value="">
           System
         </option>
-        <option value="light" className="text-black">
+        <option value="light">
           Light
         </option>
-        <option value="dark" className="text-black">
+        <option value="dark">
           Dark
         </option>
       </select>

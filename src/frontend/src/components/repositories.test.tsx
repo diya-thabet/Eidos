@@ -74,7 +74,7 @@ describe("Repositories", () => {
     await userEvent.type(screen.getByLabelText("Git URL"), repo.url);
     await userEvent.click(screen.getByRole("button", { name: "Add repository" }));
 
-    const sent = fetched.mock.calls.find(([, init]) => init?.method === "POST");
+    const sent = fetched.mock.calls.find(([path, init]) => path === "/api/repos" && init?.method === "POST");
     expect(JSON.parse(String(sent?.[1]?.body))).toMatchObject({ name: "demo", url: repo.url });
   });
 
@@ -100,14 +100,15 @@ describe("Repositories", () => {
 
   it("deletes only after confirmation", async () => {
     const fetched = api({ ...listed, "DELETE /api/repos/r1": [204, null] });
-    const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
-    vi.stubGlobal("confirm", confirm);
     render(<Repositories />);
     const button = await screen.findByRole("button", { name: "Delete demo" });
+    const deleted = () => fetched.mock.calls.some(([, init]) => init?.method === "DELETE");
 
     await userEvent.click(button);
-    expect(fetched.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(false);
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(deleted()).toBe(false);
     await userEvent.click(button);
-    expect(fetched.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(true);
+    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await vi.waitFor(() => expect(deleted()).toBe(true));
   });
 });

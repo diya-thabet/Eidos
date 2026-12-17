@@ -28,41 +28,43 @@ function api(answers: Record<string, [number, unknown]>) {
 
 describe("Branch list", () => {
   const listed: Record<string, [number, unknown]> = {
-    "POST /api/repos/branches": [200, { branches: ["main", "dev"] }],
+    "POST /api/repos/branches": [200, { branches: ["dev", "main"] }],
+  };
+  /** Types an address and moves on, as a reader does. */
+  const enter = async (address: string) => {
+    await userEvent.type(screen.getByLabelText("Git URL"), address);
+    await userEvent.tab();
   };
 
-  it("offers the remote's branches for the address typed", async () => {
+  it("offers the remote's branches once the address is given, with main chosen", async () => {
     const fetched = api(listed);
-    const { container } = render(<AddRepository onAdded={() => undefined} />);
+    render(<AddRepository onAdded={() => undefined} />);
 
-    await userEvent.type(screen.getByLabelText("Git URL"), "https://example.com/r.git");
-    await userEvent.click(screen.getByRole("button", { name: "List branches" }));
+    await enter("https://example.com/r.git");
 
-    await vi.waitFor(() =>
-      expect([...container.querySelectorAll("datalist option")].map((o) => o.getAttribute("value"))).toEqual([
-        "main",
-        "dev",
-      ]),
-    );
+    expect(await screen.findByText("2 branches found")).toBeTruthy();
+    const branch = screen.getByRole<HTMLSelectElement>("combobox", { name: "Branch" });
+    expect([...branch.options].map((option) => option.value)).toEqual(["dev", "main"]);
+    expect(branch.value).toBe("main");
     expect(JSON.parse(String(fetched.mock.calls[0][1]?.body))).toEqual({ url: "https://example.com/r.git" });
-    expect(screen.getByLabelText("Branch").getAttribute("list")).toBe(container.querySelector("datalist")?.id);
-    expect(screen.getByText("2 branches found")).toBeTruthy();
   });
 
-  it("says when the address gives none", async () => {
+  it("leaves the branch to be typed when the address gives none", async () => {
     api({ "POST /api/repos/branches": [200, { branches: [] }] });
     render(<AddRepository onAdded={() => undefined} />);
 
-    await userEvent.type(screen.getByLabelText("Git URL"), "https://example.com/r.git");
-    await userEvent.click(screen.getByRole("button", { name: "List branches" }));
+    await enter("https://example.com/r.git");
 
     expect(await screen.findByText("No branches found at that address")).toBeTruthy();
+    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Branch" }).value).toBe("main");
   });
 
-  it("asks nothing without an address", async () => {
+  it("asks nothing for what is not an address", async () => {
     const fetched = api(listed);
     render(<AddRepository onAdded={() => undefined} />);
-    await userEvent.click(screen.getByRole("button", { name: "List branches" }));
+
+    await enter("nonsense");
+
     expect(fetched).not.toHaveBeenCalled();
   });
 });

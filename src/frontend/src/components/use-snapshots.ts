@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { ask } from "@/lib/ask";
 import { api, type RepoStatus, type Snapshot } from "@/lib/api";
 
 import { useFailure } from "./use-failure";
@@ -30,7 +31,7 @@ export function useSnapshots(repoId: string) {
   }, [load]);
 
   async function remove(snapshot: Snapshot) {
-    if (!confirm(`Delete snapshot ${snapshot.id} and everything analysed in it?`)) return;
+    if (!(await ask(`Delete snapshot ${snapshot.id} and everything analysed in it?`, "Delete"))) return;
     setDeleting(snapshot.id);
     try {
       await api(`${repo}/snapshots/${encodeURIComponent(snapshot.id)}`, "DELETE");

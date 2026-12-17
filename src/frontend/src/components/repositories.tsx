@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
+import { ask } from "@/lib/ask";
 import { api, type Repo } from "@/lib/api";
 
 import { AddRepository } from "./add-repository";
@@ -25,7 +26,7 @@ function useRepositories() {
   }, [load]);
 
   async function remove(repo: Repo) {
-    if (!confirm(`Delete ${repo.name} and everything analysed from it?`)) return;
+    if (!(await ask(`Delete ${repo.name} and everything analysed from it?`, "Delete"))) return;
     try {
       await api(`repos/${repo.id}`, "DELETE");
       await load();

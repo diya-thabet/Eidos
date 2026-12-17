@@ -101,11 +101,11 @@ export function SymbolList({ repoId, wanted }: Where) {
           value={kind}
           onChange={(event) => move(event.target.value, 0)}
         >
-          <option value="" className="text-black">
+          <option value="">
             All kinds
           </option>
           {KINDS.map((each) => (
-            <option key={each} value={each} className="text-black">
+            <option key={each} value={each}>
               {each}
             </option>
           ))}

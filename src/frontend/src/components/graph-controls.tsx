@@ -33,8 +33,8 @@ export function GraphControls({ view, colouring, onView, onColouring }: Props) {
       <fieldset className="flex flex-wrap gap-2">
         <legend className="sr-only">View</legend>
         {VIEWS.map((name) => (
-          <label key={name} className={`${tab} has-checked:border-accent has-checked:bg-accent/20`}>
-            <input type="radio" name="view" checked={view === name} onChange={() => onView(name)} />
+          <label key={name} className={`${tab} cursor-pointer has-checked:border-accent has-checked:bg-accent/20 has-checked:font-semibold has-focus-visible:outline-2 has-focus-visible:outline-accent`}>
+            <input type="radio" className="sr-only" name="view" checked={view === name} onChange={() => onView(name)} />
             {VIEW_NAMES.get(name)}
           </label>
         ))}

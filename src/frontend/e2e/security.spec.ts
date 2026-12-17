@@ -168,7 +168,8 @@ test("risk, trends and providers are accessible and harmless", async ({ page }) 
   await expect(page.getByRole("status")).toContainText(HOSTILE);
   await page.getByLabel(/^Test prompt for /).fill("hello");
   await page.getByRole("button", { name: /^Send to / }).click();
-  await expect(page.getByText(`Failed: ${HOSTILE}`)).toBeVisible();
+  // the connection test above says the same words in its status line
+  await expect(page.locator("p:not([role=status])", { hasText: `Failed: ${HOSTILE}` })).toBeVisible();
   await page.getByRole("button", { name: /^Edit / }).click();
   await audit(page);
 
@@ -180,7 +181,8 @@ test("a graph of hostile names is drawn, searched and accessible", async ({ page
   await openReport(page);
 
   await page.getByRole("link", { name: "Graph", exact: true }).click();
-  await page.getByRole("radio", { name: "Types" }).check();
+  // the radio itself is hidden from the eye: a reader presses its pill
+  await page.locator("label", { hasText: "Types" }).click();
   const drawing = page.getByRole("img", { name: "2 symbols in circles" });
   await expect(drawing).toBeVisible();
   await page.getByRole("searchbox", { name: "Find a symbol" }).fill("onerror");

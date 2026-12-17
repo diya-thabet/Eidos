@@ -48,11 +48,11 @@ function Picker({ documents, chosen, onChoose }: PickerProps) {
     <label className="flex max-w-xl flex-col">
       Document
       <select className={field} value={chosen ?? ""} onChange={(event) => onChoose(Number(event.target.value))}>
-        <option value="" disabled className="text-black">
+        <option value="" disabled>
           Choose one of {documents.length}
         </option>
         {documents.map((document) => (
-          <option key={String(document.id)} value={String(document.id)} className="text-black">
+          <option key={String(document.id)} value={String(document.id)}>
             {document.title}
           </option>
         ))}

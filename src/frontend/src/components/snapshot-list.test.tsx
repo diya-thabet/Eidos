@@ -60,15 +60,15 @@ describe("SnapshotList", () => {
 
   it("deletes a snapshot only after the reader confirms", async () => {
     const fetched = api({ ...listed, "DELETE /api/repos/r1/snapshots/old": [204, null] });
-    const answers = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
-    vi.stubGlobal("confirm", answers);
     render(<SnapshotList repoId="r1" />);
     const button = await screen.findByRole("button", { name: "Delete snapshot old" });
 
     await userEvent.click(button);
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(fetched).toHaveBeenCalledTimes(1);
 
     await userEvent.click(button);
+    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(fetched).toHaveBeenCalledTimes(3)); // the delete, then the list again
     expect(fetched.mock.calls[1]).toEqual(["/api/repos/r1/snapshots/old", expect.objectContaining({ method: "DELETE" })]);
   });
@@ -120,11 +120,11 @@ describe("SnapshotList", () => {
         : new Response(JSON.stringify(status(all)[1])),
     );
     vi.stubGlobal("fetch", answer);
-    vi.stubGlobal("confirm", () => true);
     render(<SnapshotList repoId="r1" />);
     const button = await screen.findByRole("button", { name: "Delete snapshot old" });
 
     await userEvent.click(button);
+    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
 
     expect(button.textContent).toBe("Deleting…");
     expect((button as HTMLButtonElement).disabled).toBe(true);
@@ -132,10 +132,10 @@ describe("SnapshotList", () => {
 
   it("shows why a delete was refused", async () => {
     api({ ...listed, "DELETE /api/repos/r1/snapshots/old": [403, { detail: "Not allowed" }] });
-    vi.stubGlobal("confirm", () => true);
     render(<SnapshotList repoId="r1" />);
 
     await userEvent.click(await screen.findByRole("button", { name: "Delete snapshot old" }));
+    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
     expect((await screen.findByRole("alert")).textContent).toBe("Not allowed");
   });
 });

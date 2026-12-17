@@ -49,7 +49,7 @@ function Choice({ label, value, snapshots, onChange }: ChoiceProps) {
       {label}
       <select className={field} value={value} onChange={(event) => onChange(event.target.value)}>
         {snapshots.map((snapshot) => (
-          <option key={snapshot.id} value={snapshot.id} className="text-black">
+          <option key={snapshot.id} value={snapshot.id}>
             {when(snapshot.created_at)} ({snapshot.id})
           </option>
         ))}

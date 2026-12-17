@@ -173,16 +173,15 @@ describe("ProvidersScreen", () => {
 
   it("deletes only after a yes", async () => {
     const fetched = api({ ...listed, "DELETE /api/admin/llm-providers/p1": {} });
-    const confirmed = vi.fn(() => false);
-    vi.stubGlobal("confirm", confirmed);
     render(<ProvidersScreen />);
     const remove = await screen.findByRole("button", { name: "Delete Local" });
 
     await userEvent.click(remove);
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(sent(fetched, "DELETE")).toBeUndefined();
 
-    confirmed.mockReturnValue(true);
     await userEvent.click(remove);
+    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
     await vi.waitFor(() => expect(sent(fetched, "DELETE")?.path).toBe("/api/admin/llm-providers/p1"));
   });
 

@@ -89,7 +89,72 @@ body {
   /* menus take the page's colours, not the system's */
   select,
   option {
-    background-color: var(--paper);
+    background-color: var(--surface);
     color: var(--ink);
   }
+
+  /* one look for every dropdown: our arrow, the page's colours */
+  select {
+    appearance: none;
+    cursor: pointer;
+    padding-right: 2.25rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808a7f' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.6rem center;
+    background-size: 1rem;
+  }
+
+  /* where the browser can, the open list is ours too; elsewhere it stays the system's */
+  @supports (appearance: base-select) {
+    select,
+    ::picker(select) {
+      appearance: base-select;
+    }
+
+    select {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    select::picker-icon {
+      display: none;
+    }
+
+    ::picker(select) {
+      margin-top: 0.3rem;
+      max-height: 18rem;
+      padding: 0.3rem;
+      border: 1px solid var(--line);
+      border-radius: 0.75rem;
+      background: var(--surface);
+      box-shadow: 0 12px 30px rgb(0 0 0 / 0.25);
+    }
+
+    option {
+      padding: 0.4rem 0.75rem;
+      border-radius: 0.5rem;
+      background: transparent;
+    }
+
+    option::checkmark {
+      display: none;
+    }
+
+    option:checked {
+      font-weight: 600;
+      background: color-mix(in srgb, var(--accent) 22%, transparent);
+    }
+
+    option:hover,
+    option:focus-visible {
+      background: color-mix(in srgb, var(--accent) 14%, transparent);
+    }
+  }
+
+}
+
+/* after the utilities, or their side padding would put the text under the arrow */
+select {
+  padding-right: 2.25rem;
 }
