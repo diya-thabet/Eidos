@@ -87,6 +87,13 @@ alembic upgrade head
 uvicorn eidos.main:app
 ```
 
+Or start everything in containers, with the web interface on <http://localhost:3000>, after putting a long random
+`EIDOS_SECRET_KEY` in `src/backend/.env`:
+
+```bash
+docker compose -f deploy/docker-compose.yml --profile client up -d --build   # from the repository's root
+```
+
 Sign-in is off by default. Keep the server on your own machine until you have
 [turned it on](docs/06-operations/run-locally.md). The interactive API is at <http://localhost:8000/docs>:
 
@@ -117,7 +124,6 @@ The order and the reasons are in the [redesign plan](docs/04-phases/redesign-pla
 ```text
 src/backend/     the server and the analysis (Python)
 src/frontend/    the web interface (Next.js)
-frontend-lite/   the old web interface, to be removed
 deploy/          Docker Compose and Kubernetes
 docs/            start at docs/README.md
 tools/           CI and documentation scripts

@@ -24,7 +24,7 @@ last_updated: 2026-12-12
 | Exports | `src/backend/eidos/exports` | CSV, SARIF, Markdown, software bill of materials |
 | Core | `src/backend/eidos/core` | settings, ingestion, tasks, middleware, audit |
 | Storage | `src/backend/eidos/storage` | one set of database models shared by everything |
-| Frontend | `src/frontend/` | Next.js application; its own notes are in `src/frontend/docs/` |
+| Frontend | `src/frontend/` | Next.js application; browsers talk only to it ([ADR 0003](../adr/0003-web-app-security.md)) |
 
 ## Known weaknesses
 
@@ -32,4 +32,3 @@ last_updated: 2026-12-12
 - Routes hold queries and business rules; there is no application layer.
 - One `models.py` holds every table.
 - Background work shares the API process: a restart loses running ingestions.
-- The frontend has no tests although its `package.json` has test scripts, and no lock file.

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Decide whether a change needs the code checks, to keep documentation changes fast.
 
-Reads changed paths from standard input, one per line, and prints ``code=``, ``downloads=`` and ``web=``, each
-true or false. Only paths known to be documentation or the web app may skip the Python checks; anything else, or
+Reads changed paths from standard input, one per line, and prints ``code=``, ``downloads=``, ``web=`` and
+``stack=``, each true or false. Only paths known to be documentation or the web app may skip the Python checks; anything else, or
 nothing at all, runs them.
 """
 
@@ -45,6 +45,21 @@ def needs_web_checks(paths: list[str]) -> bool:
     return not paths or any(path.startswith(triggers) for path in paths)
 
 
+# What decides whether the containers build, start and find each other. Building them takes minutes.
+_STACK_TRIGGERS = (
+    "deploy/",
+    "src/backend/Dockerfile",
+    "src/frontend/Dockerfile",
+    "src/backend/alembic/",
+    "tools/ci/",
+    ".github/workflows/",
+)
+
+
+def needs_stack_check(paths: list[str]) -> bool:
+    return not paths or any(path.startswith(_STACK_TRIGGERS) for path in paths)
+
+
 def needs_download_tests(paths: list[str]) -> bool:
     return not paths or any(path.startswith(_DOWNLOAD_TEST_TRIGGERS) for path in paths)
 
@@ -58,6 +73,7 @@ def main() -> int:
     print(f"code={'true' if needs_code_checks(paths) else 'false'}")
     print(f"downloads={'true' if needs_download_tests(paths) else 'false'}")
     print(f"web={'true' if needs_web_checks(paths) else 'false'}")
+    print(f"stack={'true' if needs_stack_check(paths) else 'false'}")
     return 0
 
 

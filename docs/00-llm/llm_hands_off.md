@@ -88,6 +88,13 @@ The order is in [the backlog](../07-management/backlog.md).
 
 ## 8. Session log (newest first)
 
+### 2026-12-17: old app removed; the web app runs in Compose
+
+- `frontend-lite/` is deleted (history keeps it); its logos are in `docs/assets/brand/`.
+- `docker compose --profile client up` now serves the web app on :3000. CI starts the stack and signs in through it
+  when anything deployed changes (`tools/ci/stack_smoke.py`). It has not been run on the owner's machine.
+- Trap: without a profile, Compose starts only the database, Redis and Qdrant.
+
 ### 2026-12-17: GitHub and Google sign-in in the web app
 
 - Done: the last [parity](../02-architecture/web-parity.md) row. Next: delete `frontend-lite`.

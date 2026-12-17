@@ -19,7 +19,7 @@ last_updated: 2026-12-12
 | Git | GitPython |
 | Security | PyJWT, `cryptography` (Fernet), bcrypt or PBKDF2 |
 | Model client | any OpenAI compatible `/chat/completions` |
-| Frontend | Next.js 14, React 18, TypeScript, Tailwind, TanStack Query, Zustand |
+| Frontend | Next.js 16, React 19, TypeScript, Tailwind, d3-hierarchy; Vitest and Playwright |
 | Checks | pytest, ruff, mypy, GitHub Actions |
 
 ## Why tree-sitter

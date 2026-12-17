@@ -1,7 +1,7 @@
 # Web app parity
 
-What the old page (`frontend-lite`) does. The new app (`src/frontend`) must do each, proven by a test, before
-`frontend-lite` is deleted. Security decisions: [ADR 0003](../adr/0003-web-app-security.md).
+What the old page (`frontend-lite`, removed on 2026-12-17; see the git history) did. The web app (`src/frontend`)
+does each, proven by a test. Security decisions: [ADR 0003](../adr/0003-web-app-security.md).
 
 | Job | Done | Proven by |
 |---|---|---|
@@ -37,5 +37,5 @@ The graph page differs from the old one on purpose:
 - The old page's PNG download and Mermaid text are not offered; the API still gives Mermaid at `/diagram`.
 - Only d3-hierarchy (ISC) is used, to place the circles; the page draws them as SVG.
 
-Every row is done. `frontend-lite` can be deleted. GitHub and Google sign-in have not been tried with real
+Every row is done. GitHub and Google sign-in have not been tried with real
 accounts: that needs an OAuth app registered by whoever runs the installation.
