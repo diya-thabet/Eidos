@@ -1,7 +1,7 @@
 import type { Overview } from "@/lib/api";
 
 import { Stat } from "./kit";
-import { cell } from "./ui";
+import { card, cell, hoverRow } from "./ui";
 
 export function OverviewSection({ overview, files }: { overview: Overview; files: number }) {
   const kinds = Object.entries(overview.symbols_by_kind).sort((a, b) => Number(b[1]) - Number(a[1]));
@@ -16,22 +16,32 @@ export function OverviewSection({ overview, files }: { overview: Overview; files
         <Stat label="Connections" value={overview.total_edges} icon="connections" />
         <Stat label="Modules" value={overview.total_modules} icon="modules" />
       </dl>
-      <table aria-label="Symbols by kind">
-        <thead>
-          <tr>
-            <th className={cell}>Kind</th>
-            <th className={cell}>Count</th>
-          </tr>
-        </thead>
-        <tbody>
-          {kinds.map(([kind, count]) => (
-            <tr key={kind}>
-              <td className={cell}>{kind}</td>
-              <td className={cell}>{String(count)}</td>
+      <div className={`${card} overflow-x-auto`}>
+        <table aria-label="Symbols by kind" className="w-full">
+          <thead>
+            <tr>
+              <th className={cell}>Kind</th>
+              <th className={cell}>Count</th>
+              <th aria-hidden="true" className={`${cell} w-full`} />
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {kinds.map(([kind, count]) => (
+              <tr key={kind} className={hoverRow}>
+                <td className={cell}>{kind}</td>
+                <td className={`${cell} tabular-nums`}>{String(count)}</td>
+                <td aria-hidden="true" className={cell}>
+                  {/* its share of the largest kind */}
+                  <span
+                    className="block h-1.5 rounded-full bg-accent motion-safe:transition-[width] motion-safe:duration-700 motion-safe:starting:!w-0"
+                    style={{ width: `${(100 * Number(count)) / Number(kinds[0][1])}%` }}
+                  />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }
