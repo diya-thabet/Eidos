@@ -37,8 +37,12 @@ export function rollUp(shares: Map<string, number>, shown: string[]): Map<string
 
 export const NO_FIGURE = "#9ca3af";
 
-/** Green for low, through amber, to red for high. */
-export const heatColour = (share: number) => `hsl(${Math.round(120 * (1 - share))} 70% 45%)`;
+/** Pale sand for low, deepening to red for high, so that only the hot spots call out. */
+export const heatColour = (share: number) => {
+  // most figures are far below the largest one; the root spreads them apart
+  const heat = Math.sqrt(share);
+  return `hsl(${Math.round(42 * (1 - heat))} ${Math.round(35 + 45 * heat)}% ${Math.round(72 - 27 * heat)}%)`;
+};
 
 /** Told apart by lightness as well as hue, and readable on ivory and on graphite. */
 const KINDS = new Map([

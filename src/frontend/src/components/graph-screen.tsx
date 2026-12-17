@@ -14,8 +14,8 @@ import { useSnapshot } from "./use-snapshot";
 
 export function GraphScreen({ repoId, wanted }: { repoId: string; wanted?: string }) {
   const { snapshot, at, failure } = useSnapshot(repoId, wanted);
-  const [view, setView] = useState<View>("types");
-  const [colouring, setColouring] = useState<Colouring>("kind");
+  const [view, setView] = useState<View>("map");
+  const [colouring, setColouring] = useState<Colouring>("risk");
   const { graph, failure: graphFailure } = useGraph(at, view);
   const { shares, failure: heatFailure } = useHeat(at, colouring);
   const broke = failure || graphFailure || heatFailure;

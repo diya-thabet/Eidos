@@ -58,3 +58,7 @@ All eight phases were built on 2026-12-17.
 ## Queued after these phases
 
 Search by meaning: see the [backlog](../../07-management/backlog.md).
+
+## Second pass
+
+The owner found it still not modern enough: [what was wrong and what was decided](review-2.md).

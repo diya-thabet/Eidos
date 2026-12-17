@@ -34,6 +34,9 @@ const inherits = { source_fq_name: HOSTILE, target_fq_name: "a.b/c", edge_type: 
 const graph = Object.fromEntries([
   rows("symbols?kind=class", [symbol, { ...symbol, id: 2, fq_name: HOSTILE, start_line: 1, end_line: 40 }]),
   ...["interface", "struct", "enum"].map((kind) => rows(`symbols?kind=${kind}`, [])),
+  rows("symbols?kind=method", [symbol]),
+  ...["function", "constructor"].map((kind) => rows(`symbols?kind=${kind}`, [])),
+  rows("edges?edge_type=calls", []),
   rows("edges?edge_type=inherits", [inherits]),
   ...["implements", "uses"].map((type) => rows(`edges?edge_type=${type}`, [])),
 ]);

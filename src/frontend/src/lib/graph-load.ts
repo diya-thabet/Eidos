@@ -7,12 +7,13 @@ const PAGE = 1000;
 export const SYMBOL_PAGES = 5;
 const LINK_PAGES = 25;
 
-export const VIEWS = ["types", "calls", "modules", "all"] as const;
+export const VIEWS = ["map", "types", "calls", "modules", "all"] as const;
 export type View = (typeof VIEWS)[number];
 
 type Wanted = { kinds: string[]; links: string[]; connectedOnly?: boolean };
 
 const WANTED = new Map<View, Wanted>([
+  ["map", { kinds: ["method", "function", "constructor"], links: ["calls"] }],
   ["types", { kinds: ["class", "interface", "struct", "enum"], links: ["inherits", "implements", "uses"] }],
   ["calls", { kinds: ["method", "function", "constructor"], links: ["calls"], connectedOnly: true }],
   [
