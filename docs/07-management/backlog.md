@@ -13,8 +13,11 @@ In order. One pull request each. The wider plan: [redesign plan](../04-phases/re
 
 ## Now
 
-Phases are in the [redesign plan](../04-phases/redesign-plan.md). Next in line:
+Phases are in the [redesign plan](../04-phases/redesign-plan.md). The
+[front-end refactoring](../04-phases/front-end-refactoring/README.md) is finished (2026-12-17). Next in line:
 
+- **Search by meaning**: measured and passing, see its section below. Without a model, "Where is the job queue?"
+  is answered about database migrations (2026-12-17).
 - **Repeated findings.** `DS001`, `AR001` and `MC005` report the same dependency cycle three ways (83 findings of
   this kind on `click`). Keep one. The cycles also rest on calls matched by name, so some may not exist.
 - **Calls on an object** are resolved only when the receiver names a module or type, or one method could be meant.

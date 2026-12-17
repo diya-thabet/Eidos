@@ -18,13 +18,21 @@ const KINDS = ["class", "interface", "method", "constructor", "property", "struc
 
 type Where = { repoId: string; wanted?: string };
 
+const placeIn = (address: { get: (name: string) => string | null }) => ({
+  kind: address.get("kind") ?? "",
+  offset: Number(address.get("offset")) || 0,
+});
+
 /** The kind and page live in the address, so going back from a symbol returns to them. */
 function usePlace({ repoId, wanted }: Where) {
   const address = useSearchParams();
-  const [place, setPlace] = useState(() => ({
-    kind: address.get("kind") ?? "",
-    offset: Number(address.get("offset")) || 0,
-  }));
+  const [place, setPlace] = useState(() => placeIn(address));
+  const [seen, setSeen] = useState(address.toString());
+  // a link to this same screen changes the address without starting the screen again
+  if (seen !== address.toString()) {
+    setSeen(address.toString());
+    setPlace(placeIn(address));
+  }
   const move = (kind: string, offset: number) => {
     setPlace({ kind, offset });
     const query = { snapshot: wanted, kind, offset: offset ? String(offset) : "" };
