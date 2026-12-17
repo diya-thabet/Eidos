@@ -20,7 +20,7 @@ and questions about the code. FastAPI backend, Next.js frontend. Being brought u
 
 | ID | Date | Decision | Why |
 |---|---|---|---|
-| D1 | 2026-12-12 | `src/frontend/` (Next.js) is the product; `frontend-lite/` will be removed | typed, testable; it holds the worst files. Note: today it is a mock-up and `frontend-lite/` is the working one |
+| D1 | 2026-12-12 | `src/frontend/` (Next.js) is the product; `frontend-lite/` will be removed | typed, testable; it holds the worst files. Done on 2026-12-17. Note: today it is a mock-up and `frontend-lite/` is the working one |
 | D2 | 2026-12-12 | Old flat docs are archived in `docs/archive/`, not rewritten | owner's choice |
 | D3 | 2026-12-12 | The backend moves to feature modules, one per pull request | [ADR 0001](../adr/0001-backend-feature-modules.md) |
 | D4 | 2026-12-12 | The agent merges when CI is green; sensitive paths need the owner's yes | owner's choice |
@@ -42,6 +42,9 @@ and questions about the code. FastAPI backend, Next.js frontend. Being brought u
 | 2026-12-13 | The server rebuilt the graph from the database in several places, each dropping fields; tests passed for months while it reported 0 errors | one loader (`eidos/analysis/loading.py`), with a test that the server finds what the command line finds |
 | 2026-12-13 | Scores and gates filled unmeasured values with 0, so a limit on errors could never fail | never default a measurement; count it or leave it out and say so |
 | 2026-12-12 | A guard broke the intended read-only support role; only the full suite showed it | run the whole suite before opening a security pull request |
+| 2026-12-17 | Compose was documented and never run: its `migrate` service could not import the application, so the API never started | what is deployed is started in CI; "not run" in a document is a fault to fix |
+| 2026-12-17 | Tests ran `python -m alembic`, which finds the code in the current folder; the image runs `alembic`, which does not | test the command a deployment runs, where it runs it |
+| 2026-12-17 | A graph test gave a class a heat figure the server never produces; the colouring was grey for real data | check invented test data against the query that makes the real data |
 
 ## 4. Traps and environment notes
 
