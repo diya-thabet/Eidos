@@ -126,7 +126,7 @@ describe("AnalysisScreen", () => {
 
   it("shows hotspots and contributors together", async () => {
     api({
-      hotspots: { total: 1, items: [{ ...symbol, risk_score: 7.25, commit_count: 4, author_count: 2 }] },
+      "hotspots?limit=500": { total: 1, items: [{ ...symbol, risk_score: 7.25, commit_count: 4, author_count: 2 }] },
       contributors: {
         total_authors: 1,
         contributors: [{ author: "Ada", commit_count: 4, symbol_count: 8, file_count: 2 }],
@@ -137,6 +137,14 @@ describe("AnalysisScreen", () => {
     expect(await screen.findByText("1 hotspots, 1 contributors")).toBeTruthy();
     expect(await rows("Hotspots")).toEqual([["a.f", "7.3", "4", "2"]]);
     expect(await rows("Contributors")).toEqual([["Ada", "4", "8", "2"]]);
+  });
+
+  it("does not take a full page of hotspots for the whole count", async () => {
+    const items = Array.from({ length: 500 }, (_, n) => ({ ...symbol, fq_name: `a.f${n}`, risk_score: 1 }));
+    api({ "hotspots?limit=500": { total: 500, items }, contributors: { contributors: [] } });
+    show("hotspots");
+
+    expect(await screen.findByText("500 or more hotspots, 0 contributors")).toBeTruthy();
   });
 
   it("shows the first 100 rows and says how many more there are", async () => {

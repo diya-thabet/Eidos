@@ -1,5 +1,6 @@
 /** Five measures of where a codebase is fragile, each from 0 (nothing found) to 100. */
 import type { CallCycles, Clones, Coupling, DeadCode, Hotspots } from "./api";
+import { atLeast } from "./hotspot-page";
 
 export type Level = "ok" | "warn" | "bad";
 export type Risk = { label: string; value: number; level: Level; detail: string };
@@ -14,12 +15,9 @@ function rate({ label, value, counted, warn, bad, detail }: Measured): Risk {
   return { label, value: Math.min(100, value), level, detail };
 }
 
-/** The most the hotspots endpoint returns at once: a full page may not be all there is. */
-export const HOTSPOT_PAGE = 500;
-
 function hotspots({ items = [] }: Hotspots): Risk {
   const high = items.filter((item) => item.risk_score > 10).length;
-  const detail = `${high}${high === HOTSPOT_PAGE ? " or more" : ""} high-risk functions`;
+  const detail = `${atLeast(high)} high-risk functions`;
   return rate({ label: "Hotspots", value: high * 20, counted: high, warn: 0, bad: 3, detail });
 }
 

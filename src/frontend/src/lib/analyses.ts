@@ -1,5 +1,6 @@
 /** Each analysis turns the API's answers into a sentence and some tables. */
 import type { CallCycles, Clones, Contributors, Coupling, DeadCode, Dependencies, Hotspots } from "./api";
+import { atLeast, HOTSPOTS } from "./hotspot-page";
 
 /** Text, a number, or the name of a symbol to link to. */
 export type Cell = string | number | { symbol: string };
@@ -109,7 +110,7 @@ function hotspots([risky, people]: unknown[]): Summary {
   const spots = (risky as Hotspots).items ?? [];
   const authors = (people as Contributors).contributors ?? [];
   return {
-    sentence: `${spots.length} hotspots, ${authors.length} contributors`,
+    sentence: `${atLeast(spots.length)} hotspots, ${authors.length} contributors`,
     tables: [
       table(
         "Hotspots",
@@ -131,5 +132,5 @@ export const ANALYSES: Analysis[] = [
   { view: "dependencies", label: "Dependencies", paths: ["dependencies"], describe: dependencies },
   { view: "clones", label: "Duplication", paths: ["clones"], describe: clones },
   { view: "call-cycles", label: "Call cycles", paths: ["call-cycles"], describe: callCycles },
-  { view: "hotspots", label: "Hotspots", paths: ["hotspots", "contributors"], describe: hotspots },
+  { view: "hotspots", label: "Hotspots", paths: [HOTSPOTS, "contributors"], describe: hotspots },
 ];

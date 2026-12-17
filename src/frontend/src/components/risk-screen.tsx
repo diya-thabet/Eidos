@@ -1,6 +1,7 @@
 "use client";
 
-import { HOTSPOT_PAGE, risks } from "@/lib/risk";
+import { HOTSPOTS } from "@/lib/hotspot-page";
+import { risks } from "@/lib/risk";
 
 import { RepoScreen } from "./repo-screen";
 import { RiskRadar } from "./risk-radar";
@@ -11,7 +12,7 @@ import { useSnapshot } from "./use-snapshot";
 // outside the component: a new object on every render would ask again on every render
 const RISK = {
   view: "risk",
-  paths: [`hotspots?limit=${HOTSPOT_PAGE}`, "dead-code", "coupling", "clones", "call-cycles"],
+  paths: [HOTSPOTS, "dead-code", "coupling", "clones", "call-cycles"],
   describe: risks,
 };
 
