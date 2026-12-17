@@ -18,7 +18,7 @@ What the old page (`frontend-lite`) does. The new app (`src/frontend`) must do e
 | Browse files and read code | yes | `browse.test.tsx`, `e2e/security.spec.ts` |
 | Symbols with their code and callers | yes | `browse.test.tsx`, `e2e/security.spec.ts` |
 | Code health with finding counts | yes | `repository-report.test.tsx`, `e2e/security.spec.ts` |
-| Graph: views, search, heat, path between two symbols | no | |
+| Graph: views, search, heat, path between two symbols | yes | `graph-screen.test.tsx`, `graph.test.ts`, `e2e/security.spec.ts` |
 | Dead code | yes | `analysis-screen.test.tsx` |
 | Coupling | yes | `analysis-screen.test.tsx` |
 | Dependencies | yes | `analysis-screen.test.tsx` |
@@ -30,3 +30,9 @@ What the old page (`frontend-lite`) does. The new app (`src/frontend`) must do e
 | Generate and read documents | yes | `assist.test.tsx`, `e2e/security.spec.ts` |
 | Model providers: list, add, test, default, delete | yes | `insight.test.tsx`, `e2e/security.spec.ts` |
 | Model providers: edit, send a test prompt | yes | `insight.test.tsx`, `e2e/security.spec.ts` |
+
+The graph page differs from the old one on purpose:
+
+- Circles are zoomed by clicking a group, not by dragging or the mouse wheel.
+- The old page's PNG download and Mermaid text are not offered; the API still gives Mermaid at `/diagram`.
+- Only d3-hierarchy (ISC) is used, to place the circles; the page draws them as SVG.

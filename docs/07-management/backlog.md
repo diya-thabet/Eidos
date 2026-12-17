@@ -29,6 +29,8 @@ Phases are in the [redesign plan](../04-phases/redesign-plan.md). Next in line:
   not the callers (2026-12-17).
 - **The web app shows Markdown as source** (answers and documents). Rendering it needs a new dependency.
 - **The web app cannot choose a model provider** for questions, reviews or documents; it uses the default.
+- **The graph page reads the graph in pages of 1,000** (about 40 requests on a large repository) and draws every
+  circle. A very large repository needs one endpoint that returns a ready, limited graph.
 - **A provider's connection test fetches whatever address an administrator enters** and returns part of the answer.
   Deployments that must not let administrators reach the internal network need an allow list.
 - **Sign-in errors echo the exception text** to the caller.

@@ -162,6 +162,26 @@ test("risk, trends and providers are accessible and harmless", async ({ page }) 
   await expectHarmless(page, problems);
 });
 
+test("a graph of hostile names is drawn, searched and accessible", async ({ page }) => {
+  const problems = watch(page);
+  await openReport(page);
+
+  await page.getByRole("link", { name: "Graph", exact: true }).click();
+  const drawing = page.getByRole("img", { name: "2 symbols in circles" });
+  await expect(drawing).toBeVisible();
+  await page.getByRole("searchbox", { name: "Find a symbol" }).fill("onerror");
+  await page.getByRole("button", { name: HOSTILE }).click();
+  await expect(page.getByRole("region", { name: "Selected symbol" })).toContainText("1 connection");
+  await page.getByLabel("Colour by").selectOption("risk");
+  await expect(page.getByText(/Grey: no figure/)).toBeVisible();
+  await audit(page);
+
+  // a real click lands on a circle: nothing drawn on top of it takes the pointer
+  await page.locator('[data-node="a.b/c"]').click();
+  await expect(page.getByRole("region", { name: "Selected symbol" })).toContainText("a.b/c");
+  await expectHarmless(page, problems);
+});
+
 test("sign out ends the session", async ({ page, context }) => {
   await signIn(page);
   await page.getByRole("button", { name: "Sign out" }).click();

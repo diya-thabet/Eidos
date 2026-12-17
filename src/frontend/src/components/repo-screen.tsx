@@ -10,6 +10,7 @@ const SCREENS = [
   ["files", "Files"],
   ["symbols", "Symbols"],
   ["analysis", "Analysis"],
+  ["graph", "Graph"],
   ["risk", "Risk"],
   ["trends", "Trends"],
   ["ask", "Ask"],

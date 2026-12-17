@@ -10,6 +10,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import select
 
 from eidos.main import app
 from eidos.storage.database import get_db
@@ -280,6 +281,19 @@ class TestListEdges:
         )
         assert resp.status_code == 200
         assert len(resp.json()["items"]) >= 1
+
+    async def test_pages_of_edges_keep_one_order(self, client):
+        # a changed row moves to the end of a PostgreSQL table, so an unsorted list moves it too
+        async for db in override_get_db():
+            first = (await db.execute(select(Edge).order_by(Edge.id).limit(1))).scalar_one()
+            first.source_fq_name = "zzz.moved"
+            changed = (first.source_fq_name, first.target_fq_name, first.edge_type)
+            await db.commit()
+
+        resp = await client.get("/repos/repo-001/snapshots/snap-001/edges?limit=1")
+
+        row = resp.json()["items"][0]
+        assert (row["source_fq_name"], row["target_fq_name"], row["edge_type"]) == changed
 
 
 class TestGraphNeighborhood:
