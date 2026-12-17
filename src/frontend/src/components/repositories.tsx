@@ -59,33 +59,43 @@ export function Repositories() {
   const { repos, failure, load, remove, signOut } = useRepositories();
 
   return (
-    <main className="mx-auto flex max-w-4xl flex-col gap-4 p-4">
-      <header className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Repositories</h1>
-        {canSignOut && (
-          <button className={secondary} onClick={signOut}>
-            Sign out
-          </button>
-        )}
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 pt-8">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Repositories</h1>
+          <p className="text-muted">Documentation and code health, taken from the code itself.</p>
+        </div>
+        <div className="flex items-center gap-3">
+          {isAdmin && (
+            <Link href="/admin/providers" className="underline">
+              Model providers
+            </Link>
+          )}
+          {canSignOut && (
+            <button className={secondary} onClick={signOut}>
+              Sign out
+            </button>
+          )}
+        </div>
       </header>
-      {isAdmin && (
-        <Link href="/admin/providers" className="self-start underline">
-          Model providers
-        </Link>
-      )}
-      <AddRepository onAdded={load} />
       {failure && (
         <p role="alert" className={problem}>
           {failure}
         </p>
       )}
       {!repos && !failure && <Loading />}
-      {repos?.length === 0 && <EmptyState title="No repositories yet">Add one above.</EmptyState>}
-      <ul className="flex flex-col gap-3">
+      {repos?.length === 0 && <EmptyState title="No repositories yet">Add one below.</EmptyState>}
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {repos?.map((repo) => (
           <RepositoryCard key={repo.id} repo={repo} onDelete={remove} />
         ))}
       </ul>
+      <section aria-labelledby="add" className="flex flex-col gap-3">
+        <h2 id="add" className="text-xl font-semibold">
+          Add a repository
+        </h2>
+        <AddRepository onAdded={load} />
+      </section>
     </main>
   );
 }
