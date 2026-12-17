@@ -24,9 +24,57 @@
   color-scheme: dark;
 }
 
+/* Althabet: ivory and graphite, zitouna green, and its sage for dark backgrounds */
+:root {
+  --paper: #f2f0e9;
+  --ink: #191a17;
+  --brand: #4a6450;
+  --accent: #4a6450;
+  --line: #cfc9bb;
+}
+
+:root[data-theme="dark"] {
+  --paper: #191a17;
+  --ink: #f2f0e9;
+  --accent: #a9c1a9;
+  --line: #4a4b46;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --paper: #191a17;
+    --ink: #f2f0e9;
+    --accent: #a9c1a9;
+    --line: #4a4b46;
+  }
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-brand: var(--brand);
+  --color-accent: var(--accent);
+  --color-line: var(--line);
+  --color-ivory: #f2f0e9;
+}
+
 /* painted by the page itself, so that nothing behind it shows through */
 body {
-  background-color: Canvas;
-  color: CanvasText;
+  background-color: var(--paper);
+  color: var(--ink);
+  accent-color: var(--accent);
   min-height: 100vh;
+}
+
+@layer base {
+  a {
+    color: var(--accent);
+  }
+
+  /* menus take the page's colours, not the system's */
+  select,
+  option {
+    background-color: var(--paper);
+    color: var(--ink);
+  }
 }

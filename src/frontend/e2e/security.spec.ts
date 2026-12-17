@@ -210,6 +210,18 @@ for (const [query, said] of [
   });
 }
 
+test("the pages carry the Althabet identity", async ({ page, request }) => {
+  await page.goto("/login");
+
+  await expect(page.getByRole("link", { name: "Eidos by Althabet" })).toBeVisible();
+  await expect(page).toHaveTitle("Eidos by Althabet");
+  // zitouna green on the main action
+  const button = page.getByRole("button", { name: "Sign in" });
+  expect(await button.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(74, 100, 80)");
+  const icon = await page.locator('link[rel="icon"]').getAttribute("href");
+  expect(await (await request.get(icon!)).text()).toContain("#4A6450");
+});
+
 test("sign out ends the session", async ({ page, context }) => {
   await signIn(page);
   await page.getByRole("button", { name: "Sign out" }).click();
@@ -279,7 +291,8 @@ for (const [system, chosen] of [
     await expect.poll(colour).not.toBe(before);
     // the page paints its own background: an embedding window's colour must not show through
     const paper = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(paper).toBe(chosen === "dark" ? "rgb(18, 18, 18)" : "rgb(255, 255, 255)");
+    // Althabet graphite and ivory
+    expect(paper).toBe(chosen === "dark" ? "rgb(25, 26, 23)" : "rgb(242, 240, 233)");
     await audit(page);
     expect(problems).toEqual([]);
     await context.close();

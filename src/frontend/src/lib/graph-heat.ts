@@ -40,15 +40,16 @@ export const NO_FIGURE = "#9ca3af";
 /** Green for low, through amber, to red for high. */
 export const heatColour = (share: number) => `hsl(${Math.round(120 * (1 - share))} 70% 45%)`;
 
+/** Told apart by lightness as well as hue, and readable on ivory and on graphite. */
 const KINDS = new Map([
-  ["class", "#2563eb"],
-  ["struct", "#2563eb"],
-  ["module", "#2563eb"],
-  ["interface", "#7c3aed"],
-  ["enum", "#dc2626"],
-  ["method", "#15803d"],
-  ["function", "#15803d"],
-  ["constructor", "#a16207"],
+  ["class", "#4a6450"],
+  ["struct", "#4a6450"],
+  ["module", "#4a6450"],
+  ["interface", "#a97b2f"],
+  ["enum", "#a4503c"],
+  ["method", "#6f9273"],
+  ["function", "#6f9273"],
+  ["constructor", "#c2a15c"],
 ]);
 
 export const kindColour = (kind: string) => KINDS.get(kind) ?? "#6b7280";
