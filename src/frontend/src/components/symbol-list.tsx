@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import type { SymbolPage } from "@/lib/api";
 import { screen } from "@/lib/links";
 
+import { Badge } from "./kit";
 import { RepoScreen } from "./repo-screen";
-import { field, secondary } from "./ui";
+import { card, enter, field, hoverRow, secondary } from "./ui";
 import { useLoad } from "./use-load";
 import { useSnapshot } from "./use-snapshot";
 
@@ -16,19 +18,34 @@ const KINDS = ["class", "interface", "method", "constructor", "property", "struc
 
 type Where = { repoId: string; wanted?: string };
 
+/** The kind and page live in the address, so going back from a symbol returns to them. */
+function usePlace({ repoId, wanted }: Where) {
+  const address = useSearchParams();
+  const [place, setPlace] = useState(() => ({
+    kind: address.get("kind") ?? "",
+    offset: Number(address.get("offset")) || 0,
+  }));
+  const move = (kind: string, offset: number) => {
+    setPlace({ kind, offset });
+    const query = { snapshot: wanted, kind, offset: offset ? String(offset) : "" };
+    window.history.replaceState(null, "", screen(repoId, "symbols", query));
+  };
+  return { ...place, move };
+}
+
 function Symbols({ repoId, wanted, page }: Where & { page: SymbolPage }) {
   return (
-    <ul aria-label="Symbols" className="flex flex-col gap-2">
+    <ul aria-label="Symbols" className={`${card} ${enter} flex flex-col divide-y divide-line py-1`}>
       {page.items.map((symbol) => (
-        <li key={symbol.id}>
+        <li key={symbol.id} className={`${hoverRow} -mx-2 flex flex-col gap-1 px-2 py-3`}>
           <Link
             href={screen(repoId, "symbol", { name: symbol.fq_name, snapshot: wanted })}
-            className="break-all underline"
+            className="font-medium break-all underline"
           >
             {symbol.fq_name}
           </Link>
-          <p className="text-sm break-all opacity-80">
-            {symbol.kind} · {symbol.file_path}:{symbol.start_line}
+          <p className="text-sm break-all text-muted">
+            <Badge tone="quiet">{symbol.kind}</Badge> {symbol.file_path}:{symbol.start_line}
           </p>
         </li>
       ))}
@@ -57,8 +74,7 @@ function Pager({ page, onMove }: PagerProps) {
 
 export function SymbolList({ repoId, wanted }: Where) {
   const { snapshot, at, failure } = useSnapshot(repoId, wanted);
-  const [kind, setKind] = useState("");
-  const [offset, setOffset] = useState(0);
+  const { kind, offset, move } = usePlace({ repoId, wanted });
   const query = new URLSearchParams({ limit: String(PAGE), offset: String(offset), ...(kind && { kind }) });
   const symbols = useLoad<SymbolPage>(at && `${at}/symbols?${query}`);
 
@@ -75,10 +91,7 @@ export function SymbolList({ repoId, wanted }: Where) {
         <select
           className={field}
           value={kind}
-          onChange={(event) => {
-            setKind(event.target.value);
-            setOffset(0);
-          }}
+          onChange={(event) => move(event.target.value, 0)}
         >
           <option value="" className="text-black">
             All kinds
@@ -91,7 +104,7 @@ export function SymbolList({ repoId, wanted }: Where) {
         </select>
       </label>
       {symbols.data && <Symbols repoId={repoId} wanted={wanted} page={symbols.data} />}
-      {symbols.data && <Pager page={symbols.data} onMove={setOffset} />}
+      {symbols.data && <Pager page={symbols.data} onMove={(next) => move(kind, next)} />}
     </RepoScreen>
   );
 }

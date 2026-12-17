@@ -58,6 +58,7 @@ const report = {
   },
   [`${AT}/files`]: [{ path: "src/app.py" }],
   [`${AT}/symbols?limit=50&offset=0`]: { items: [symbol], total: 1, offset: 0, has_more: false },
+  [`${AT}/symbols?limit=50&offset=0&kind=method`]: { items: [symbol], total: 1, offset: 0, has_more: false },
   [`${AT}/symbols?file_path=src%2Fapp.py&limit=500`]: { items: [symbol], total: 1, offset: 0, has_more: false },
   [`${AT}/symbols/a.b%2Fc`]: symbol,
   [`${AT}/symbols/a.b%2Fc/callers`]: { callers: [symbol], total: 1 },

@@ -86,6 +86,19 @@ test("a hostile comparison is shown as text and runs nothing", async ({ page }) 
   await expectHarmless(page, problems);
 });
 
+test("going back from a symbol returns to the same filtered list", async ({ page }) => {
+  await openReport(page);
+  await page.getByRole("link", { name: "Symbols", exact: true }).click();
+  await page.getByRole("combobox", { name: "Kind" }).selectOption("method");
+  await expect(page).toHaveURL(/kind=method/);
+
+  await page.getByRole("list", { name: "Symbols" }).getByRole("link", { name: "a.b/c" }).click();
+  await expect(page.getByRole("region", { name: "Code of a.b/c" })).toBeVisible();
+  await page.goBack();
+
+  await expect(page.getByRole("combobox", { name: "Kind" })).toHaveValue("method");
+});
+
 test("hostile code and names are shown as text on the file and symbol screens", async ({ page }) => {
   const problems = watch(page);
   await openReport(page);

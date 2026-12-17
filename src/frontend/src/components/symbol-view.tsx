@@ -7,6 +7,7 @@ import { screen } from "@/lib/links";
 
 import { RepoScreen } from "./repo-screen";
 import { SourceCode } from "./source-code";
+import { card, hoverRow } from "./ui";
 import { useLoad } from "./use-load";
 import { useSnapshot } from "./use-snapshot";
 
@@ -19,16 +20,16 @@ function CalledBy({ repoId, wanted, callers }: Where & { callers: Callers }) {
         Called by
       </h2>
       {!callers.callers.length && <p>Nothing calls it.</p>}
-      <ul aria-label="Callers" className="flex flex-col gap-1">
+      <ul aria-label="Callers" className={`${card} flex flex-col divide-y divide-line py-1`}>
         {callers.callers.map((caller) => (
-          <li key={caller.fq_name}>
+          <li key={caller.fq_name} className={`${hoverRow} -mx-2 px-2 py-2`}>
             <Link
               href={screen(repoId, "symbol", { name: caller.fq_name, snapshot: wanted })}
               className="break-all underline"
             >
               {caller.fq_name}
             </Link>
-            <span className="text-sm break-all opacity-80">
+            <span className="text-sm break-all text-muted">
               {" "}
               {caller.file_path}:{caller.start_line}
             </span>
