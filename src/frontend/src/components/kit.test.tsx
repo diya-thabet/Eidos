@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { EmptyState, Loading, Stat } from "./kit";
+import { Badge, EmptyState, Loading, Stat } from "./kit";
 
 afterEach(cleanup);
 
@@ -34,5 +34,13 @@ describe("EmptyState", () => {
 
     expect(screen.getByText("Nothing here yet")).toBeTruthy();
     expect(screen.getByText("Add one above.")).toBeTruthy();
+  });
+});
+
+describe("Badge", () => {
+  it("says the status in words, the colour only helping", () => {
+    render(<Badge tone="good">Analysed</Badge>);
+
+    expect(screen.getByText("Analysed").className).toContain("green");
   });
 });

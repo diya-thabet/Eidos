@@ -43,3 +43,15 @@ export function EmptyState({ title, children }: { title: string; children: React
     </div>
   );
 }
+
+const TONES = {
+  good: "bg-green-600/15 text-green-800 dark:text-green-300",
+  busy: "bg-amber-500/20 text-amber-900 dark:text-amber-200",
+  bad: "bg-red-600/15 text-red-800 dark:text-red-300",
+  quiet: "bg-ink/8 text-muted",
+} as const;
+
+export function Badge({ tone, children }: { tone: keyof typeof TONES; children: ReactNode }) {
+  // eslint-disable-next-line security/detect-object-injection -- the key is one of the names above
+  return <span className={`${TONES[tone]} inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold`}>{children}</span>;
+}

@@ -81,6 +81,11 @@ body {
     color: var(--accent);
   }
 
+  /* links drawn as buttons keep the button's text colour */
+  a.bg-brand {
+    color: #f2f0e9;
+  }
+
   /* menus take the page's colours, not the system's */
   select,
   option {

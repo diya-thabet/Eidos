@@ -5,7 +5,9 @@ import { useCallback, useEffect, useState } from "react";
 
 import { api, type Repo, type RepoStatus, type Snapshot } from "@/lib/api";
 
-import { card, problem, secondary } from "./ui";
+import { Icon } from "./icons";
+import { Badge } from "./kit";
+import { card, enter, primary, problem, secondary } from "./ui";
 
 const POLL_MS = 2000;
 
@@ -40,6 +42,13 @@ function useLatestSnapshot(repoId: string) {
   return { latest, refresh };
 }
 
+function statusOf(snapshot: Snapshot | undefined) {
+  if (!snapshot) return { tone: "quiet", word: "New" } as const;
+  if (snapshot.status === "failed") return { tone: "bad", word: "Failed" } as const;
+  if (isRunning(snapshot)) return { tone: "busy", word: "Working" } as const;
+  return { tone: "good", word: "Ready" } as const;
+}
+
 function Progress({ snapshot }: { snapshot: Snapshot }) {
   if (snapshot.status === "failed") {
     return <p className={problem}>Analysis failed: {snapshot.error_message}</p>;
@@ -53,9 +62,9 @@ function Progress({ snapshot }: { snapshot: Snapshot }) {
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={snapshot.progress_percent}
-        className="h-2 overflow-hidden rounded bg-line"
+        className="h-2 overflow-hidden rounded-full bg-line"
       >
-        <div className="h-full bg-accent" style={{ width: `${snapshot.progress_percent}%` }} />
+        <div className="h-full rounded-full bg-accent motion-safe:transition-[width] motion-safe:duration-700" style={{ width: `${snapshot.progress_percent}%` }} />
       </div>
       <p className="text-sm">{snapshot.progress_message}</p>
     </div>
@@ -76,25 +85,34 @@ export function RepositoryCard({ repo, onDelete }: { repo: Repo; onDelete: (repo
     }
   }
 
+  const status = statusOf(latest);
   return (
-    <li className={`${card} flex flex-col gap-2`}>
-      <h2 className="text-lg font-semibold break-all">{repo.name}</h2>
+    <li className={`${card} ${enter} flex flex-col gap-3 hover:border-accent hover:shadow-md`}>
+      <div className="flex items-start justify-between gap-3">
+        <h2 className="text-lg font-semibold break-all">{repo.name}</h2>
+        <Badge tone={status.tone}>{status.word}</Badge>
+      </div>
       {/* plain text: an address from the database is never made into a link */}
-      <p className="text-sm break-all opacity-80">
+      <p className="text-sm break-all text-muted">
         {repo.url} ({repo.default_branch})
       </p>
       {latest ? <Progress snapshot={latest} /> : <p>Not analysed yet</p>}
-      {latest?.status === "completed" && (
-        <Link href={`/repos/${encodeURIComponent(repo.id)}`} className="underline" aria-label={`Report for ${repo.name}`}>
-          Report
-        </Link>
-      )}
       {failure && (
         <p role="alert" className={problem}>
           {failure}
         </p>
       )}
-      <div className="flex gap-2">
+      <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
+        {latest?.status === "completed" && (
+          <Link
+            href={`/repos/${encodeURIComponent(repo.id)}`}
+            className={primary}
+            aria-label={`Report for ${repo.name}`}
+          >
+            <Icon name="report" />
+            Report
+          </Link>
+        )}
         <button
           className={secondary}
           onClick={analyse}
@@ -103,7 +121,7 @@ export function RepositoryCard({ repo, onDelete }: { repo: Repo; onDelete: (repo
         >
           Analyse
         </button>
-        <button className={secondary} onClick={() => onDelete(repo)} aria-label={`Delete ${repo.name}`}>
+        <button className={`${secondary} ml-auto`} onClick={() => onDelete(repo)} aria-label={`Delete ${repo.name}`}>
           Delete
         </button>
       </div>
