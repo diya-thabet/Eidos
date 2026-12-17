@@ -40,6 +40,16 @@ _TYPE_KINDS = frozenset(
 
 
 @dataclass
+class _Names:
+    """The ways to look up the symbols of one language."""
+
+    symbols: list[SymbolInfo]
+    suffixes: dict[str, str]  # "Class.method" and "method" -> fq_name
+    free: dict[str, list[SymbolInfo]]  # callable by their name alone
+    members: dict[str, list[SymbolInfo]]
+
+
+@dataclass
 class CodeGraph:
     """
     Complete code graph for a snapshot.
@@ -99,41 +109,37 @@ class CodeGraph:
             self._resolve_within(symbols.get(language, []), unresolved)
 
     def _resolve_within(self, symbols: list[SymbolInfo], edges: list[EdgeInfo]) -> None:
-        """E.g. 'GameEngine.start' -> 'com.galactic.core.GameEngine.start', by matching the
-        symbol table's suffixes. A name without a receiver is resolved by where the call is
-        made from."""
-        # Build suffix lookup: 'ClassName.method' -> 'full.fq.ClassName.method'
-        suffix_map: dict[str, str] = {}
-        for symbol in symbols:
-            parts = symbol.fq_name.rsplit(".", 2)
-            if len(parts) >= 2:
-                short = parts[-2] + "." + parts[-1]  # ClassName.method
-                suffix_map[short] = symbol.fq_name
-            suffix_map[parts[-1]] = symbol.fq_name  # just method name (last resort)
-
-        free_functions = self._free_symbols_by_name(symbols)
-        members = self._members_by_name(symbols)
+        """Resolve the edges of one language against its own symbols."""
+        names = _Names(
+            symbols=symbols,
+            suffixes=_suffixes(symbols),
+            free=self._free_symbols_by_name(symbols),
+            members=self._members_by_name(symbols),
+        )
         for edge in edges:
-            name = edge.target_fq_name
-            if edge.edge_type == EdgeType.CALLS and edge.receiver == "":
-                # a plain call cannot mean a method: unresolved is better than wrong
-                candidates = free_functions.get(name, [])
-                if edge.file_path.endswith(".py") and name in _BUILTINS:
-                    # another file's "open" is not what "open(path)" means here
-                    candidates = [s for s in candidates if s.file_path == edge.file_path]
-                resolved = self._pick_free(candidates, edge.file_path)
-            elif edge.edge_type == EdgeType.CALLS and edge.receiver in _OWN_RECEIVERS:
-                resolved = self._own_member(edge.source_fq_name, name) or suffix_map.get(name)
-            elif edge.edge_type == EdgeType.CALLS:
-                resolved = self._on_receiver(
-                    edge, free_functions.get(name, []), members.get(name, [])
-                )
-            elif edge.edge_type == EdgeType.IMPORTS:
-                resolved = _imported(name, symbols)
-            else:
-                resolved = suffix_map.get(name)
+            resolved = self._target_of(edge, names)
             if resolved:
                 edge.target_fq_name = resolved
+
+    def _target_of(self, edge: EdgeInfo, names: _Names) -> str | None:
+        """The symbol an edge means, or None when that cannot be told."""
+        name = edge.target_fq_name
+        if edge.edge_type == EdgeType.IMPORTS:
+            return _imported(name, names.symbols)
+        if edge.edge_type != EdgeType.CALLS:
+            return names.suffixes.get(name)
+        if edge.receiver == "":
+            return self._plain_call(edge, names.free.get(name, []))
+        if edge.receiver in _OWN_RECEIVERS:
+            return self._own_member(edge.source_fq_name, name) or names.suffixes.get(name)
+        return self._on_receiver(edge, names.free.get(name, []), names.members.get(name, []))
+
+    def _plain_call(self, edge: EdgeInfo, candidates: list[SymbolInfo]) -> str | None:
+        """A plain call cannot mean a method: unresolved is better than wrong."""
+        if edge.file_path.endswith(".py") and edge.target_fq_name in _BUILTINS:
+            # another file's "open" is not what "open(path)" means here
+            candidates = [s for s in candidates if s.file_path == edge.file_path]
+        return self._pick_free(candidates, edge.file_path)
 
     def _is_member(self, symbol: SymbolInfo) -> bool:
         parent = self.symbols.get(symbol.parent_fq_name or "")
@@ -220,16 +226,17 @@ class CodeGraph:
         visited: set[str] = {fq_name}
         frontier: set[str] = {fq_name}
         for _ in range(depth):
-            next_frontier: set[str] = set()
-            for sym in frontier:
-                for neighbor in self.get_callers(sym) + self.get_callees(sym):
-                    if neighbor not in visited:
-                        visited.add(neighbor)
-                        next_frontier.add(neighbor)
-            frontier = next_frontier
+            frontier = self._neighbours(frontier) - visited
+            visited |= frontier
             if not frontier:
                 break
         return visited
+
+    def _neighbours(self, names: set[str]) -> set[str]:
+        """Everything one call away from any of `names`, either way."""
+        return {
+            other for name in names for other in self.get_callers(name) + self.get_callees(name)
+        }
 
     def get_symbols_by_kind(self, kind: SymbolKind) -> list[SymbolInfo]:
         """Return all symbols of a given kind."""
@@ -283,6 +290,17 @@ def _module_names(symbol: SymbolInfo) -> set[str]:
     names = {path[-1].rsplit(".", 1)[0], symbol.namespace.rsplit(".", 1)[-1]}
     names.update(path[-2:-1])
     return names - {""}
+
+
+def _suffixes(symbols: list[SymbolInfo]) -> dict[str, str]:
+    """E.g. "GameEngine.start" and "start" -> "com.galactic.core.GameEngine.start"."""
+    found: dict[str, str] = {}
+    for symbol in symbols:
+        parts = symbol.fq_name.rsplit(".", 2)
+        if len(parts) >= 2:
+            found[f"{parts[-2]}.{parts[-1]}"] = symbol.fq_name
+        found[parts[-1]] = symbol.fq_name  # just the method name (last resort)
+    return found
 
 
 def _language(path: str) -> str:
