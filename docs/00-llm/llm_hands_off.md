@@ -91,6 +91,12 @@ The order is in [the backlog](../07-management/backlog.md).
 
 ## 8. Session log (newest first)
 
+### 2026-12-17: Althabet identity
+
+- Owner: Eidos is a product of their company Althabet; use its logo and colours ([brand](../01-product/brand.md)).
+  The source files are on the owner's machine (`D:/althabet-logos/rise/`); only those in use are in the repository.
+- The old Eidos logos are deleted (history keeps them).
+
 ### 2026-12-17: old app removed; the web app runs in Compose
 
 - `frontend-lite/` is deleted (history keeps it); its logos are in `docs/assets/brand/`.

@@ -53,9 +53,9 @@ function Progress({ snapshot }: { snapshot: Snapshot }) {
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={snapshot.progress_percent}
-        className="h-2 overflow-hidden rounded bg-slate-300 dark:bg-slate-700"
+        className="h-2 overflow-hidden rounded bg-line"
       >
-        <div className="h-full bg-indigo-600" style={{ width: `${snapshot.progress_percent}%` }} />
+        <div className="h-full bg-accent" style={{ width: `${snapshot.progress_percent}%` }} />
       </div>
       <p className="text-sm">{snapshot.progress_message}</p>
     </div>

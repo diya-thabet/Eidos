@@ -1,10 +1,15 @@
 <p align="center">
-  <img src="images/Eidos.png" alt="Eidos" width="160">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/althabet-rise-horizontal-reversed.svg">
+    <img src="docs/assets/brand/althabet-rise-horizontal.svg" alt="Althabet" width="220">
+  </picture>
 </p>
 
 <h1 align="center">Eidos</h1>
 
 <p align="center"><strong>Facts about your codebase, taken from the code itself.</strong></p>
+
+<p align="center">A product of Althabet (ثابت).</p>
 
 <p align="center">
   <a href="https://github.com/diya-thabet/Eidos/actions/workflows/ci.yml"><img

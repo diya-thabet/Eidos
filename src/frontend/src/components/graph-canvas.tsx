@@ -29,7 +29,7 @@ const NAMED_GROUP = 0.06;
 const lastPart = (group: string) => group.split(group.includes("/") ? "/" : ".").at(-1);
 
 /** Text in the theme's own colour, outlined in the page's, reads over any circle. */
-const halo = (view: number) => ({ fill: "currentColor", stroke: "Canvas", strokeWidth: view / 300, paintOrder: "stroke" });
+const halo = (view: number) => ({ fill: "currentColor", stroke: "var(--paper)", strokeWidth: view / 300, paintOrder: "stroke" });
 
 function fill(node: NodeCircle, shares?: Map<string, number>): string {
   if (!shares) return kindColour(node.kind);

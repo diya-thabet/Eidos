@@ -36,7 +36,7 @@ function Text({ document }: { document: Document }) {
       role="region"
       aria-label={document.title}
       tabIndex={0}
-      className="overflow-x-auto rounded-md border border-slate-300 p-3 text-sm whitespace-pre-wrap dark:border-slate-700"
+      className="overflow-x-auto rounded-md border border-line p-3 text-sm whitespace-pre-wrap"
     >
       {document.markdown}
     </div>
