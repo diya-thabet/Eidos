@@ -81,7 +81,7 @@ Server modules: identity, repositories, analysis, knowledge, documentation, revi
 
 ## Delete
 
-`frontend-lite` (after the new web reaches parity), Redis, Qdrant, SQLite and demo modes, `create_all` at
+Redis, Qdrant, SQLite and demo modes, `create_all` at
 startup, the placeholder summariser, hash embeddings, unused settings, quotas, plans and usage metering, archived documents once nobody opens them.
 
 ## Scaling

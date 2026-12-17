@@ -2,9 +2,9 @@
 title: "Docker"
 area: operations
 tags: [operations]
-source: "docs/archive/DOCKER_GUIDE.md, compared with deploy/ on 2026-12-12, not run"
+source: "deploy/, started and checked by CI"
 status: live
-last_updated: 2026-12-12
+last_updated: 2026-12-17
 ---
 
 # Docker
@@ -18,10 +18,13 @@ last_updated: 2026-12-12
 
 ```bash
 cd deploy
-docker compose up -d --build                      # API with PostgreSQL, Redis, Qdrant
-docker compose --profile internal up -d --build   # development API with reload
-docker compose logs -f api
+docker compose --profile client up -d --build     # web interface on :3000, API on :8000
+docker compose --profile internal up -d --build   # the same with a development API that reloads
+docker compose --profile client logs -f api web
 ```
+
+Name a profile: without one, only PostgreSQL, Redis and Qdrant start. `tools/ci/stack_smoke.py` checks a started
+stack from the outside; CI runs it when anything deployed changes.
 
 The API reads `src/backend/.env`, so set `EIDOS_SECRET_KEY` there first. Data lives in the `pgdata17`, `qdrant_data`
 and `repos_data` volumes. The `migrate` service creates and updates the tables before the API starts.

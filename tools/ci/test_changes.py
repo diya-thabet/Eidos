@@ -45,6 +45,26 @@ class WebAppTests(unittest.TestCase):
         self.assertTrue(changes.needs_web_checks([]))
 
 
+class StackTests(unittest.TestCase):
+    def test_what_is_deployed_starts_the_whole_stack(self) -> None:
+        for path in (
+            "deploy/docker-compose.yml",
+            "src/backend/Dockerfile",
+            "src/frontend/Dockerfile",
+            "src/backend/alembic/versions/003_x.py",
+            "tools/ci/stack_smoke.py",
+            ".github/workflows/ci.yml",
+        ):
+            self.assertTrue(changes.needs_stack_check([path]), path)
+
+    def test_ordinary_code_does_not_so_pull_requests_stay_fast(self) -> None:
+        paths = ["src/backend/eidos/main.py", "src/frontend/src/app/page.tsx", "docs/a.md"]
+        self.assertFalse(changes.needs_stack_check(paths))
+
+    def test_an_empty_list_does(self) -> None:
+        self.assertTrue(changes.needs_stack_check([]))
+
+
 class NeedsDownloadTestsTests(unittest.TestCase):
     def test_analysis_code_its_dependencies_and_the_pipeline_run_them(self) -> None:
         for path in (

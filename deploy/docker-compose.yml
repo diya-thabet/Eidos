@@ -81,7 +81,24 @@ services:
       - client
       - default
 
+  # The web interface. The browser talks only to it; it passes requests on to the API.
+  web:
+    build:
+      context: ../src/frontend
+    ports:
+      - "3000:3000"
+    environment:
+      EIDOS_API_URL: http://api:8000
+    profiles:
+      - client
+      - default
+      - internal
+
   api-internal:
+    networks:
+      default:
+        aliases:
+          - api  # the web app asks for "api" in either profile
     build:
       context: ../src/backend
       dockerfile: Dockerfile
