@@ -58,7 +58,7 @@ export function AskScreen({ repoId, wanted }: Where) {
       <form onSubmit={ask} className={`${card} flex flex-col items-start gap-3`}>
         <label className="flex w-full flex-col">
           Question
-          <input className={field} value={question} onChange={(event) => setQuestion(event.target.value)} />
+          <input className={field} placeholder="Where is the job queue?" value={question} onChange={(event) => setQuestion(event.target.value)} />
         </label>
         <button className={primary} disabled={!at || answer.busy}>
           Ask

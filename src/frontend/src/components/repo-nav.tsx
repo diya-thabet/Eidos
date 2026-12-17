@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 
 import { screen } from "@/lib/links";
 
@@ -51,8 +52,13 @@ function useCurrent(): string {
 /** A side bar on a wide screen, one row that scrolls sideways on a phone. */
 export function RepoNav({ repoId, wanted }: { repoId: string; wanted?: string }) {
   const current = useCurrent();
+  const bar = useRef<HTMLElement>(null);
+  // on a phone the tabs scroll sideways, and the one the reader is on must be in sight
+  useEffect(() => {
+    bar.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: "nearest", inline: "center" });
+  }, [current]);
   return (
-    <nav aria-label="Repository" className="flex gap-1 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible">
+    <nav ref={bar} aria-label="Repository" className="flex gap-1 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible">
       <Link href="/" className={item}>
         <Icon name="repositories" />
         All repositories

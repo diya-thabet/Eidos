@@ -67,6 +67,7 @@ export function ReviewScreen({ repoId, wanted }: Where) {
           Unified diff
           <textarea
             className={`${field} h-48 font-mono text-sm`}
+            placeholder="Paste the output of git diff"
             value={diff}
             onChange={(event) => setDiff(event.target.value)}
           />

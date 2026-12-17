@@ -49,3 +49,23 @@ test("no screen scrolls sideways on a phone", async ({ browser }) => {
   expect(wide).toEqual([]);
   await context.close();
 });
+
+test("a wrong address gets our own page, with a way back", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/nothing-here");
+
+  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  await page.getByRole("link", { name: "Back to your repositories" }).click();
+  await expect(page.getByRole("heading", { name: "Repositories" })).toBeVisible();
+});
+
+test("the current tab is in sight on a phone", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  const page = await context.newPage();
+  await signIn(page);
+  await open(page, "/repos/r1/snapshots");
+
+  const current = page.getByRole("navigation", { name: "Repository" }).locator('[aria-current="page"]');
+  await expect(current).toBeInViewport({ ratio: 0.9 });
+  await context.close();
+});

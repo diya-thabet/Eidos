@@ -91,6 +91,14 @@ The order is in [the backlog](../07-management/backlog.md).
 
 ## 8. Session log (newest first)
 
+### 2026-12-17: second front-end pass
+
+- Merged: Markdown as formatted text (`markdown-to-jsx`, approved), the zoomable code map, our own dropdowns,
+  branch list and delete dialog, and the findings in
+  [review-2](../04-phases/front-end-refactoring/review-2.md).
+- Next: search by meaning (backlog).
+- Trap: on this machine vitest workers time out under load; run `npx vitest run --maxWorkers=2`.
+
 ### 2026-12-17: front-end refactoring started; search by meaning measured
 
 - Plan and status: [front-end refactoring](../04-phases/front-end-refactoring/README.md). All eight phases are built

@@ -41,4 +41,15 @@ describe("RepoScreen", () => {
     expect(screen.getByRole("link", { name: "Graph" }).getAttribute("href")).toContain("snapshot=s1");
     expect(screen.getByRole("heading", { level: 1, name: "Demo" })).toBeTruthy();
   });
+
+  it("offers a way on when something went wrong", () => {
+    path.value = "/repos/nope";
+    render(
+      <RepoScreen repoId="nope" title="Report" failure="Repo not found">
+        {null}
+      </RepoScreen>,
+    );
+
+    expect(screen.getByRole("link", { name: "Back to your repositories" }).getAttribute("href")).toBe("/");
+  });
 });

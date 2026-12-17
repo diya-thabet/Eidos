@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { EmptyState, Loading } from "./kit";
@@ -22,9 +23,14 @@ export function RepoShell({ repoId, title, wanted, failure, children }: ShellPro
       <main className="flex min-w-0 flex-col gap-4">
         <h1 className="text-3xl font-bold tracking-tight break-all">{title}</h1>
         {failure && (
-          <p role="alert" className={problem}>
-            {failure}
-          </p>
+          <>
+            <p role="alert" className={problem}>
+              {failure}
+            </p>
+            <Link href="/" className="self-start underline">
+              Back to your repositories
+            </Link>
+          </>
         )}
         {children}
       </main>
