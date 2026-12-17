@@ -36,4 +36,4 @@ curl -X POST http://localhost:8000/admin/llm-providers/<id>/set-default
 
 From inside a container, reach a model on the host at `http://host.docker.internal:11434/v1`.
 
-`/admin/llm-providers/chat`, `status` and `models` need only a sign-in, not an admin role.
+Every `/admin/llm-providers` route needs an admin role. Changing a provider's `base_url` removes its stored key.
