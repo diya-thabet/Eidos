@@ -93,8 +93,10 @@ The order is in [the backlog](../07-management/backlog.md).
 
 ### 2026-12-17: front-end refactoring started; search by meaning measured
 
-- Plan and status: [front-end refactoring](../04-phases/front-end-refactoring/README.md). The owner asked for all
-  phases to be built.
+- Plan and status: [front-end refactoring](../04-phases/front-end-refactoring/README.md). All eight phases are built
+  and merged. `e2e/screens.spec.ts` audits every screen in both themes and at phone width.
+- Next: ask the owner for one package to show Markdown in answers and documents, then search by meaning.
+- Seen while photographing: "Where is the job queue?" without a model answers about database migrations.
 - The jina code model passes the search test (11 of 20); numbers in the backlog. The owner approved downloading
   both models and their libraries for the test.
 
