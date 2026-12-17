@@ -15,8 +15,8 @@ What the old page (`frontend-lite`) does. The new app (`src/frontend`) must do e
 | Overview of the latest analysis | yes | `repository-report.test.tsx`, `e2e/security.spec.ts` |
 | Risk radar and trends over time | no | |
 | Snapshots: list, compare, delete | yes | `snapshot-list.test.tsx`, `e2e/security.spec.ts` |
-| Browse files and read code | no | |
-| Symbols with their code and callers | no | |
+| Browse files and read code | yes | `browse.test.tsx`, `e2e/security.spec.ts` |
+| Symbols with their code and callers | yes | `browse.test.tsx`, `e2e/security.spec.ts` |
 | Code health with finding counts | yes | `repository-report.test.tsx`, `e2e/security.spec.ts` |
 | Graph: views, search, heat, path between two symbols | no | |
 | Dead code | no | |

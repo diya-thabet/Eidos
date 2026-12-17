@@ -16,7 +16,22 @@ const snapshot = { id: "s1", status: "completed", file_count: 3, created_at: "20
 const AT = "/repos/r1/snapshots/s1";
 const older = { ...snapshot, id: "s0", created_at: "2026-01-01T00:00:00Z" };
 const changed = { fq_name: HOSTILE, kind: HOSTILE, file_path: HOSTILE, change: "" };
+const symbol = {
+  id: 1,
+  kind: HOSTILE,
+  name: HOSTILE,
+  fq_name: "a.b/c",
+  file_path: HOSTILE,
+  start_line: 1,
+  end_line: 2,
+  source_code: HOSTILE,
+};
 const report = {
+  [`${AT}/files`]: [{ path: "src/app.py" }],
+  [`${AT}/symbols?limit=50&offset=0`]: { items: [symbol], total: 1, offset: 0, has_more: false },
+  [`${AT}/symbols?file_path=src%2Fapp.py&limit=500`]: { items: [symbol], total: 1, offset: 0, has_more: false },
+  [`${AT}/symbols/a.b%2Fc`]: symbol,
+  [`${AT}/symbols/a.b%2Fc/callers`]: { callers: [symbol], total: 1 },
   "/repos/r1/snapshots/s0/diff/s1": { added: [changed], removed: [], modified: [] },
   [`${AT}/overview`]: { total_symbols: 9, total_edges: 4, total_modules: 1, symbols_by_kind: { [HOSTILE]: 9 } },
   [`${AT}/health-score`]: { overall: 71.5, grade: "C", categories: [{ category: HOSTILE, score: 50 }] },

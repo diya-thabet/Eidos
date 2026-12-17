@@ -76,6 +76,28 @@ test("a hostile comparison is shown as text and runs nothing", async ({ page }) 
   expect(problems).toEqual([]);
 });
 
+test("hostile code and names are shown as text on the file and symbol screens", async ({ page }) => {
+  const problems = watch(page);
+  const audit = async () => expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await signIn(page);
+  await page.getByRole("link", { name: /Report for/ }).click();
+
+  await page.getByRole("link", { name: "Files", exact: true }).click();
+  await page.getByRole("link", { name: "src/" }).click();
+  await page.getByRole("link", { name: "app.py" }).click();
+  await expect(page.getByRole("region", { name: "Code of a.b/c" })).toHaveText(HOSTILE);
+  await audit();
+
+  await page.getByRole("link", { name: "Symbols", exact: true }).click();
+  await page.getByRole("link", { name: "a.b/c" }).click();
+  await expect(page.getByRole("region", { name: "Code of a.b/c" })).toHaveText(HOSTILE);
+  await expect(page.getByRole("list", { name: "Callers" })).toContainText("a.b/c");
+  await audit();
+
+  await expect(page.locator("img[src=x]")).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
 test("sign out ends the session", async ({ page, context }) => {
   await signIn(page);
   await page.getByRole("button", { name: "Sign out" }).click();

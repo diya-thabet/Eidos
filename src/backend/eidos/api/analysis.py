@@ -96,8 +96,12 @@ async def get_symbol(
     db: AsyncSession = Depends(get_db),
     _snap: RepoSnapshot = Depends(verify_snapshot),
 ) -> Any:
+    # overloads share a name: give the first
     result = await db.execute(
-        select(Symbol).where(Symbol.snapshot_id == snapshot_id, Symbol.fq_name == fq_name)
+        select(Symbol)
+        .where(Symbol.snapshot_id == snapshot_id, Symbol.fq_name == fq_name)
+        .order_by(Symbol.file_path, Symbol.start_line)
+        .limit(1)
     )
     sym = result.scalar_one_or_none()
     if sym is None:
