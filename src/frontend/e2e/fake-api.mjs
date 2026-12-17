@@ -28,7 +28,17 @@ const symbol = {
 };
 const dead = { fq_name: HOSTILE, file_path: HOSTILE, start_line: 1 };
 const provider = { id: "p1", name: HOSTILE, base_url: HOSTILE, default_model: HOSTILE, has_api_key: true };
+const rows = (path, items) => [`${AT}/${path}&limit=1000&offset=0`, { items, total: items.length }];
+const inherits = { source_fq_name: HOSTILE, target_fq_name: "a.b/c", edge_type: "inherits" };
+// what the graph's first view asks for
+const graph = Object.fromEntries([
+  rows("symbols?kind=class", [symbol, { ...symbol, id: 2, fq_name: HOSTILE, start_line: 1, end_line: 40 }]),
+  ...["interface", "struct", "enum"].map((kind) => rows(`symbols?kind=${kind}`, [])),
+  rows("edges?edge_type=inherits", [inherits]),
+  ...["implements", "uses"].map((type) => rows(`edges?edge_type=${type}`, [])),
+]);
 const report = {
+  ...graph,
   "/admin/llm-providers": [provider],
   "/admin/llm-providers/chat": { error: HOSTILE },
   "/admin/llm-providers/p1/test": { status: "error", detail: HOSTILE },

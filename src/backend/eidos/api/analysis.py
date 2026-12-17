@@ -80,7 +80,7 @@ async def list_symbols(
         (Symbol.kind, kind),
         (Symbol.file_path, file_path),
     )
-    ordered = stmt.order_by(Symbol.file_path, Symbol.start_line)
+    ordered = stmt.order_by(Symbol.file_path, Symbol.start_line, Symbol.id)
     return await _page(db, ordered, SymbolOut, (limit, offset))
 
 
@@ -131,7 +131,8 @@ async def list_edges(
         (Edge.source_fq_name, source),
         (Edge.target_fq_name, target),
     )
-    return await _page(db, stmt, EdgeOut, (limit, offset))
+    # without an order, one page may repeat or skip the rows of another
+    return await _page(db, stmt.order_by(Edge.id), EdgeOut, (limit, offset))
 
 
 @router.get(
