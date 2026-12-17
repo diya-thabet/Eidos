@@ -182,6 +182,34 @@ test("a graph of hostile names is drawn, searched and accessible", async ({ page
   await expectHarmless(page, problems);
 });
 
+test("signing in with a provider keeps the token from scripts", async ({ page, context }) => {
+  const problems = watch(page);
+  await page.goto("/login");
+  await expect(page.getByRole("link", { name: "Sign in with Google" })).toHaveCount(0);
+  await audit(page);
+
+  await page.getByRole("link", { name: "Sign in with GitHub" }).click();
+
+  await expect(page.getByRole("heading", { name: "Repositories" })).toBeVisible();
+  expect(await page.evaluate(() => document.cookie)).not.toContain("e2e-secret-token");
+  const cookies = await context.cookies();
+  expect(cookies.map((cookie) => cookie.name)).toEqual(["eidos_session"]);
+  expect(cookies[0]).toMatchObject({ httpOnly: true, sameSite: "Lax" });
+  expect(problems).toEqual([]);
+});
+
+for (const [query, said] of [
+  ["code=good&state=someone-elses", "Sign-in was refused"],
+  ["error=access_denied", "Sign-in was cancelled"],
+]) {
+  test(`a provider answer with ${query} signs nobody in`, async ({ page, context }) => {
+    await page.goto(`/auth/github/callback?${query}`);
+
+    await expect(page.getByText(said)).toBeVisible();
+    expect(await context.cookies()).toEqual([]);
+  });
+}
+
 test("sign out ends the session", async ({ page, context }) => {
   await signIn(page);
   await page.getByRole("button", { name: "Sign out" }).click();

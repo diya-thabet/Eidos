@@ -7,7 +7,7 @@ What the old page (`frontend-lite`) does. The new app (`src/frontend`) must do e
 |---|---|---|
 | Sign in and sign up with a password, sign out | yes | `sign-in-form.test.tsx`, `e2e/security.spec.ts` |
 | Work with sign-in switched off | yes | `parity.test.tsx` |
-| Sign in with GitHub or Google | no | |
+| Sign in with GitHub or Google | yes | `oauth.test.ts`, `e2e/security.spec.ts` (against a stand-in provider) |
 | Light and dark theme | yes | `parity.test.tsx`, `e2e/security.spec.ts` |
 | List, add and delete repositories | yes | `repositories.test.tsx` |
 | Pick the branch from the remote's list | yes | `parity.test.tsx` |
@@ -36,3 +36,6 @@ The graph page differs from the old one on purpose:
 - Circles are zoomed by clicking a group, not by dragging or the mouse wheel.
 - The old page's PNG download and Mermaid text are not offered; the API still gives Mermaid at `/diagram`.
 - Only d3-hierarchy (ISC) is used, to place the circles; the page draws them as SVG.
+
+Every row is done. `frontend-lite` can be deleted. GitHub and Google sign-in have not been tried with real
+accounts: that needs an OAuth app registered by whoever runs the installation.

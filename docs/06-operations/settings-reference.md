@@ -35,10 +35,10 @@ Every setting the server reads, from `eidos/core/config.py`.
 | `EIDOS_JWT_EXPIRE_SECONDS` | `86400` |
 | `EIDOS_GITHUB_CLIENT_ID` | `''` |
 | `EIDOS_GITHUB_CLIENT_SECRET` | `''` |
-| `EIDOS_GITHUB_REDIRECT_URI` | `'http://localhost:8000/auth/callback'` |
+| `EIDOS_GITHUB_REDIRECT_URI` | `'http://localhost:3000/auth/github/callback'` |
 | `EIDOS_GOOGLE_CLIENT_ID` | `''` |
 | `EIDOS_GOOGLE_CLIENT_SECRET` | `''` |
-| `EIDOS_GOOGLE_REDIRECT_URI` | `'http://localhost:8000/auth/google/callback'` |
+| `EIDOS_GOOGLE_REDIRECT_URI` | `'http://localhost:3000/auth/google/callback'` |
 | `EIDOS_SUPERADMIN_EMAIL` | `''` |
 | `EIDOS_DELETE_CLONES_AFTER_INDEXING` | `True` |
 | `EIDOS_CORS_ORIGINS` | `['*']` |

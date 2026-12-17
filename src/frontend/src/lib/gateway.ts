@@ -4,8 +4,14 @@
  * The sign-in token lives in a cookie that page scripts cannot read; it is added here, on the server.
  */
 
-const COOKIE = "eidos_session";
+type CookieName = string;
+type Token = string;
+
+const COOKIE: CookieName = "eidos_session";
 const DEFAULT_API = "http://localhost:8000";
+
+/** Where the API is, read when a request arrives so that one build serves any installation. */
+export const apiBase = () => process.env.EIDOS_API_URL || DEFAULT_API;
 
 /** Their answer carries the token in the body, so the page must not be able to ask for it. */
 const BLOCKED = new Set(["auth/callback", "auth/google/callback"]);
@@ -37,15 +43,15 @@ function isOwnOrigin(request: Request): boolean {
   return new URL(origin).host === request.headers.get("host");
 }
 
-function sessionCookie(request: Request, token: string, extra = ""): string {
+export function sessionCookie(request: Request, token: Token, extra = ""): string {
   const secure = request.headers.get("x-forwarded-proto") === "https" ? "; Secure" : "";
   return `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax${extra}${secure}`;
 }
 
-function sessionToken(request: Request): string | undefined {
+export function cookieValue(request: Request, name: CookieName): string | undefined {
   const cookies = request.headers.get("cookie")?.split(";") ?? [];
-  const found = cookies.map((c) => c.trim()).find((c) => c.startsWith(`${COOKIE}=`));
-  return found?.slice(COOKIE.length + 1);
+  const found = cookies.map((c) => c.trim()).find((c) => c.startsWith(`${name}=`));
+  return found?.slice(name.length + 1);
 }
 
 function copy(from: Headers, names: string[]): Headers {
@@ -59,7 +65,7 @@ function copy(from: Headers, names: string[]): Headers {
 
 async function forward(request: Request, url: URL): Promise<Response> {
   const headers = copy(request.headers, REQUEST_HEADERS);
-  const token = sessionToken(request);
+  const token = cookieValue(request, COOKIE);
   if (token) headers.set("authorization", `Bearer ${token}`);
   const body = CHANGES.has(request.method) ? await request.arrayBuffer() : undefined;
   return fetch(url, { method: request.method, headers, body, redirect: "manual", cache: "no-store" });
@@ -100,7 +106,7 @@ export async function handle(request: Request, segments: string[]): Promise<Resp
 
   let url: URL;
   try {
-    url = targetUrl(process.env.EIDOS_API_URL || DEFAULT_API, segments, new URL(request.url).search);
+    url = targetUrl(apiBase(), segments, new URL(request.url).search);
   } catch {
     return refusal(400, "Bad request path");
   }

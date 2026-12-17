@@ -29,8 +29,7 @@ Option 2.
 
 ## Consequences
 
-The web app needs a running server of its own, not static files. Sign-in with GitHub or Google waits until the
-server checks `state` (see the backlog).
+The web app needs a running server of its own, not static files.
 
 - The `Origin` check compares with the `Host` the web server receives. A reverse proxy must pass `Host` on,
   or every change is refused; a public address setting is due with the deployment files.
@@ -38,3 +37,8 @@ server checks `state` (see the backlog).
 ## As built
 
 First slice: password sign-in and sign-in switched off.
+
+GitHub and Google (2026-12-17): the browser visits `/auth/{provider}` and comes back to
+`/auth/{provider}/callback`, both outside `/api`. The server checks `state`; the web server passes the API only
+that provider's state cookie, puts the token in the session cookie and never shows the API's error text. The
+callbacks stay closed under `/api`.

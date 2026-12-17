@@ -15,6 +15,7 @@ from httpx import ASGITransport, AsyncClient
 
 from eidos.auth.github_oauth import GitHubUser
 from eidos.auth.google_oauth import GoogleUser
+from eidos.core.config import Settings
 from eidos.main import app
 from eidos.storage.database import get_db
 from tests import oauth_flow
@@ -143,3 +144,15 @@ async def test_a_state_from_the_other_provider_is_refused(client, provider):
     state = await oauth_flow.start(client, other)
 
     _assert_refused(await _come_back(client, provider, state), provider)
+
+
+@pytest.mark.parametrize(
+    ("setting", "path"),
+    [
+        ("github_redirect_uri", "/auth/github/callback"),
+        ("google_redirect_uri", "/auth/google/callback"),
+    ],
+)
+def test_a_provider_sends_the_browser_back_to_the_web_app(setting: str, path: str) -> None:
+    # the web app turns the answer into its cookie; the API alone would show the token as text
+    assert Settings.model_fields[setting].default == f"http://localhost:3000{path}"

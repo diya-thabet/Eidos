@@ -88,6 +88,15 @@ The order is in [the backlog](../07-management/backlog.md).
 
 ## 8. Session log (newest first)
 
+### 2026-12-17: GitHub and Google sign-in in the web app
+
+- Done: the last [parity](../02-architecture/web-parity.md) row. Next: delete `frontend-lite`.
+- The redirect settings now default to the web app (`:3000`); an installation that set them to the API keeps
+  getting the token as text.
+- Fixed: an OAuth account was found by login name, so whoever took over a freed name or address got the account,
+  and a renamed user got a server error. Accounts are now found by the provider's permanent number.
+- Not tried with a real GitHub or Google account (needs the owner's OAuth app). Tried with a stand-in.
+
 ### 2026-12-17: the graph in the web app
 
 - Done: `/repos/{id}/graph` (types, calls, modules, all; search, heat, path), tried on this repository. Left before
