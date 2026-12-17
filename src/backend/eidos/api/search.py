@@ -15,7 +15,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
-from sqlalchemy import or_, select
+from sqlalchemy import case, func, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from eidos.api.dependencies import verify_snapshot
@@ -112,15 +112,17 @@ async def search(
     document titles/markdown.  Results are ranked by relevance.
     """
 
-    query = _Query(snapshot_id, q, limit)
+    # the page can lie anywhere in the merged list, so each kind gives its best `offset + limit`
+    query = _Query(snapshot_id, q, offset + limit)
     hits: list[SearchHit] = []
-    for kind, find in _SEARCHERS.items():
+    total = 0
+    for kind, searcher in _SEARCHERS.items():
         if entity_type in (None, kind):
-            hits.extend(await find(db, query))
+            total += await _count(db, query, searcher)
+            hits.extend(await searcher.find(db, query))
 
-    # Sort by score descending
     hits.sort(key=lambda h: h.score, reverse=True)
-    return _page(hits[offset : offset + limit], len(hits), limit, offset)
+    return _page(hits[offset : offset + limit], total, limit, offset)
 
 
 def _page(hits: list[SearchHit], total: int, limit: int, offset: int) -> PaginatedResponse[Any]:
@@ -135,29 +137,64 @@ def _page(hits: list[SearchHit], total: int, limit: int, offset: int) -> Paginat
 
 @dataclass(frozen=True)
 class _Query:
-    """What to look for, and where."""
+    """What to look for, where, and how many of each kind are wanted."""
 
     snapshot_id: str
     text: str
-    limit: int
-
-    @property
-    def pattern(self) -> str:
-        return f"%{self.text}%"
+    wanted: int
 
 
-async def _matching(db: AsyncSession, query: _Query, table: Any, *columns: Any) -> list[Any]:
-    """Rows of this snapshot that mention the text in one of the columns."""
-    stmt = (
-        select(table)
-        .where(
-            table.snapshot_id == query.snapshot_id,
-            or_(*(column.ilike(query.pattern) for column in columns)),
+@dataclass(frozen=True)
+class _Searcher:
+    """How one kind of thing is matched, ranked and shown."""
+
+    table: Any
+    columns: tuple[Any, ...]
+    score: Any  # the query's text -> SQL for the score the hit will have
+    hit: Any  # (row, text) -> SearchHit
+
+    async def find(self, db: AsyncSession, query: _Query) -> list[SearchHit]:
+        """The best `query.wanted` matches."""
+        stmt = (
+            select(self.table)
+            .where(*_where(query, self))
+            .order_by(self.score(query.text).desc(), self.table.id)
+            .limit(query.wanted)
         )
-        .limit(query.limit * 2)
+        return [self.hit(row, query.text) for row in await db.scalars(stmt)]
+
+
+def _where(query: _Query, searcher: _Searcher) -> tuple[Any, Any]:
+    """This snapshot's rows that mention the text; `%` and `_` in it are ordinary characters."""
+    mentions = or_(*(c.icontains(query.text, autoescape=True) for c in searcher.columns))
+    return searcher.table.snapshot_id == query.snapshot_id, mentions
+
+
+async def _count(db: AsyncSession, query: _Query, searcher: _Searcher) -> int:
+    stmt = select(func.count()).select_from(searcher.table).where(*_where(query, searcher))
+    return int(await db.scalar(stmt) or 0)
+
+
+def _is(column: Any, text: str) -> Any:
+    return func.lower(column) == text.lower()
+
+
+def _has(column: Any, text: str) -> Any:
+    return column.icontains(text, autoescape=True)
+
+
+def _symbol_score(text: str) -> Any:
+    """`_score_symbol` in SQL, so that the best ones are fetched first."""
+    return (
+        case((_is(Symbol.name, text), 10.0), (_has(Symbol.name, text), 5.0), else_=0.0)
+        + case((_has(Symbol.fq_name, text), 3.0), else_=0.0)
+        + case((_has(Symbol.namespace, text), 1.0), else_=0.0)
     )
-    result = await db.execute(stmt)
-    return list(result.scalars().all())
+
+
+def _text_score(column: Any) -> Any:
+    """`_score_text` of one column, in SQL."""
+    return lambda text: case((_is(column, text), 10.0), (_has(column, text), 5.0), else_=0.1)
 
 
 def _symbol_hit(found: Any, score: float) -> SearchHit:
@@ -177,11 +214,8 @@ def _symbol_hit(found: Any, score: float) -> SearchHit:
     )
 
 
-async def _search_symbols(db: AsyncSession, query: _Query) -> list[SearchHit]:
-    """Search symbol names and paths."""
-    columns = (Symbol.name, Symbol.fq_name, Symbol.file_path, Symbol.namespace)
-    found = await _matching(db, query, Symbol, *columns)
-    return [_symbol_hit(sym, _score_symbol(sym, query.text)) for sym in found]
+def _found_symbol(symbol: Any, text: str) -> SearchHit:
+    return _symbol_hit(symbol, _score_symbol(symbol, text))
 
 
 def _parsed(summary_json: str) -> dict[str, Any]:
@@ -193,40 +227,48 @@ def _parsed(summary_json: str) -> dict[str, Any]:
     return parsed
 
 
-async def _search_summaries(db: AsyncSession, query: _Query) -> list[SearchHit]:
-    """Search summary content."""
-    found = await _matching(db, query, Summary, Summary.scope_id, Summary.summary_json)
-    return [
-        SearchHit(
-            entity_type="summary",
-            entity_id=f"{summ.scope_type}/{summ.scope_id}",
-            title=f"{summ.scope_type} summary: {summ.scope_id}",
-            snippet=_parsed(summ.summary_json).get("purpose", "")[:200],
-            score=_score_text(summ.scope_id, query.text),
-            metadata={"scope_type": summ.scope_type},
-        )
-        for summ in found
-    ]
+def _summary_hit(summ: Any, text: str) -> SearchHit:
+    return SearchHit(
+        entity_type="summary",
+        entity_id=f"{summ.scope_type}/{summ.scope_id}",
+        title=f"{summ.scope_type} summary: {summ.scope_id}",
+        snippet=_parsed(summ.summary_json).get("purpose", "")[:200],
+        score=_score_text(summ.scope_id, text),
+        metadata={"scope_type": summ.scope_type},
+    )
 
 
-async def _search_docs(db: AsyncSession, query: _Query) -> list[SearchHit]:
-    """Search generated docs."""
-    columns = (GeneratedDoc.title, GeneratedDoc.markdown, GeneratedDoc.scope_id)
-    found = await _matching(db, query, GeneratedDoc, *columns)
-    return [
-        SearchHit(
-            entity_type="doc",
-            entity_id=str(doc.id),
-            title=doc.title,
-            snippet=doc.markdown[:200] if doc.markdown else "",
-            score=_score_text(doc.title, query.text),
-            metadata={"doc_type": doc.doc_type, "scope_id": doc.scope_id},
-        )
-        for doc in found
-    ]
+def _doc_hit(doc: Any, text: str) -> SearchHit:
+    return SearchHit(
+        entity_type="doc",
+        entity_id=str(doc.id),
+        title=doc.title,
+        snippet=doc.markdown[:200] if doc.markdown else "",
+        score=_score_text(doc.title, text),
+        metadata={"doc_type": doc.doc_type, "scope_id": doc.scope_id},
+    )
 
 
-_SEARCHERS = {"symbol": _search_symbols, "summary": _search_summaries, "doc": _search_docs}
+_SEARCHERS = {
+    "symbol": _Searcher(
+        Symbol,
+        (Symbol.name, Symbol.fq_name, Symbol.file_path, Symbol.namespace),
+        _symbol_score,
+        _found_symbol,
+    ),
+    "summary": _Searcher(
+        Summary,
+        (Summary.scope_id, Summary.summary_json),
+        _text_score(Summary.scope_id),
+        _summary_hit,
+    ),
+    "doc": _Searcher(
+        GeneratedDoc,
+        (GeneratedDoc.title, GeneratedDoc.markdown, GeneratedDoc.scope_id),
+        _text_score(GeneratedDoc.title),
+        _doc_hit,
+    ),
+}
 
 
 # ---------------------------------------------------------------------------
@@ -456,7 +498,7 @@ def _score_text(text: str, query: str) -> float:
 
 
 # ---------------------------------------------------------------------------
-# PostgreSQL full-text search (optional; falls back to ILIKE)
+# PostgreSQL full-text search
 # ---------------------------------------------------------------------------
 
 
@@ -464,10 +506,7 @@ def _score_text(text: str, query: str) -> float:
     "/{repo_id}/snapshots/{snapshot_id}/fulltext",
     response_model=PaginatedResponse,
     summary="PostgreSQL full-text search (ranked by ts_rank)",
-    description=(
-        "Uses PostgreSQL tsvector/tsquery for fast ranked search. "
-        "Falls back to ILIKE on non-PostgreSQL databases."
-    ),
+    description=("Uses PostgreSQL tsvector/tsquery for fast ranked search."),
 )
 async def fulltext_search(
     repo_id: str,
@@ -480,31 +519,23 @@ async def fulltext_search(
 ) -> Any:
     """Full-text search, ranked by PostgreSQL."""
 
-    hits = await _pg_fulltext_search(db, _Query(snapshot_id, q, limit), offset)
-    return _page(hits, len(hits), limit, offset)
+    query = {"sid": snapshot_id, "query": q, "lim": limit, "off": offset}
+    total = int(await db.scalar(text(f"SELECT count(*) {_MATCHES}"), query) or 0)
+    rows = await db.execute(text(_RANKED), query)
+    hits = [_symbol_hit(row, float(row.rank)) for row in rows.fetchall()]
+    return _page(hits, total, limit, offset)
 
 
-async def _pg_fulltext_search(db: AsyncSession, query: _Query, offset: int) -> list[SearchHit]:
-    """Full-text search using PostgreSQL tsvector."""
-    from sqlalchemy import text as sa_text
-
-    # Use plainto_tsquery for safe query parsing
-    sql = sa_text("""
-        SELECT fq_name, name, kind, file_path, start_line, end_line, signature,
-               ts_rank(
-                   to_tsvector('english', coalesce(fq_name,'') || ' ' ||
-                       coalesce(name,'') || ' ' || coalesce(signature,'')),
-                   plainto_tsquery('english', :query)
-               ) AS rank
-        FROM symbols
-        WHERE snapshot_id = :sid
-          AND to_tsvector('english', coalesce(fq_name,'') || ' ' ||
-              coalesce(name,'') || ' ' || coalesce(signature,''))
-              @@ plainto_tsquery('english', :query)
-        ORDER BY rank DESC
-        LIMIT :lim OFFSET :off
-    """)
-    result = await db.execute(
-        sql, {"sid": query.snapshot_id, "query": query.text, "lim": query.limit, "off": offset}
-    )
-    return [_symbol_hit(row, float(row.rank)) for row in result.fetchall()]
+_DOCUMENT = (
+    "to_tsvector('english', coalesce(fq_name,'') || ' ' || "
+    "coalesce(name,'') || ' ' || coalesce(signature,''))"
+)
+# plainto_tsquery takes any text safely
+_MATCHES = (
+    f"FROM symbols WHERE snapshot_id = :sid AND {_DOCUMENT} @@ plainto_tsquery('english', :query)"
+)
+_RANKED = (
+    "SELECT fq_name, name, kind, file_path, start_line, end_line, signature, "
+    f"ts_rank({_DOCUMENT}, plainto_tsquery('english', :query)) AS rank "
+    f"{_MATCHES} ORDER BY rank DESC, id LIMIT :lim OFFSET :off"
+)

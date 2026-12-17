@@ -908,7 +908,7 @@ export interface paths {
         };
         /**
          * PostgreSQL full-text search (ranked by ts_rank)
-         * @description Uses PostgreSQL tsvector/tsquery for fast ranked search. Falls back to ILIKE on non-PostgreSQL databases.
+         * @description Uses PostgreSQL tsvector/tsquery for fast ranked search.
          */
         get: operations["fulltext_search_repos__repo_id__snapshots__snapshot_id__fulltext_get"];
         put?: never;
