@@ -5,8 +5,11 @@ import { ask } from "./ask";
 
 afterEach(() => document.body.replaceChildren());
 
-const press = (name: string) =>
-  [...document.querySelectorAll("button")].find((button) => button.textContent === name)!.click();
+const press = (name: string) => {
+  const button = [...document.querySelectorAll("button")].find((each) => each.textContent === name)!;
+  button.focus();
+  button.click();
+};
 
 describe("ask", () => {
   it("answers yes only for the button that does it, and takes itself away", async () => {
@@ -18,6 +21,16 @@ describe("ask", () => {
 
     expect(await answered).toBe(true);
     expect(document.querySelector("dialog")).toBeNull();
+  });
+
+  it("gives the focus back to what asked", async () => {
+    const asker = document.body.appendChild(document.createElement("button"));
+    asker.focus();
+    const answered = ask("Sure?", "Delete");
+    press("Cancel");
+    await answered;
+
+    expect(document.activeElement).toBe(asker);
   });
 
   it("answers no when cancelled or closed with Escape", async () => {

@@ -201,7 +201,7 @@ test("a graph of hostile names is drawn, searched and accessible", async ({ page
 test("the code map is zoomed with the wheel and moved by dragging", async ({ page }) => {
   await openReport(page);
   await page.getByRole("link", { name: "Graph", exact: true }).click();
-  const map = page.getByRole("img", { name: /symbols in circles/ });
+  const map = page.getByRole("img", { name: /files in circles/ });
   await expect(map).toBeVisible();
   const box = async () => (await map.getAttribute("viewBox"))!.split(" ").map(Number);
   const scrolled = () => page.evaluate(() => window.scrollY);

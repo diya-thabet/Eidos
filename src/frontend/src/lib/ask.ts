@@ -1,6 +1,7 @@
 /** A yes or no question in a dialog of our own. Built by hand, so that any part of the app can ask. */
 export function ask(question: string, yes: string): Promise<boolean> {
   return new Promise((resolve) => {
+    const asker = document.activeElement;
     const dialog = document.createElement("dialog");
     dialog.className =
       "m-auto w-full max-w-sm rounded-xl border border-line bg-surface p-6 text-ink shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-sm";
@@ -12,6 +13,8 @@ export function ask(question: string, yes: string): Promise<boolean> {
 
     const answer = (value: boolean) => {
       dialog.remove();
+      // removing a dialog leaves the focus on the page: give it back to what asked
+      if (asker instanceof HTMLElement) asker.focus();
       resolve(value);
     };
     const button = (text: string, look: string, value: boolean) => {

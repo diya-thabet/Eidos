@@ -2,6 +2,7 @@ export type Measure = "complexity" | "churn" | "risk";
 
 type Figures = {
   fq_name: string;
+  file_path?: string;
   cyclomatic_complexity: number;
   commit_count: number;
   risk_score: number;
@@ -13,11 +14,19 @@ const READ = new Map<Measure, (item: Figures) => number>([
   ["risk", (item) => item.risk_score],
 ]);
 
-/** Each symbol's figure as a share of the largest, from 0 to 1. */
-export function heat(items: Figures[], measure: Measure): Map<string, number> {
+/**
+ * Each symbol's figure as a share of the largest, from 0 to 1. With `by: "file_path"` each file takes its
+ * hottest function's.
+ */
+export function heat(items: Figures[], measure: Measure, by: "fq_name" | "file_path" = "fq_name"): Map<string, number> {
   const read = READ.get(measure)!;
   const most = items.reduce((highest, item) => Math.max(highest, read(item)), 0) || 1;
-  return new Map(items.map((item) => [item.fq_name, read(item) / most]));
+  const shares = new Map<string, number>();
+  for (const item of items) {
+    const name = by === "file_path" ? (item.file_path ?? "") : item.fq_name;
+    shares.set(name, Math.max(read(item) / most, shares.get(name) ?? 0));
+  }
+  return shares;
 }
 
 /** The name without its last part: "a.b.c" is held by "a.b", "a::b" by "a". */

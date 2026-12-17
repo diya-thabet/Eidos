@@ -1,5 +1,4 @@
 import type { Graph } from "@/lib/graph-model";
-import { HOTSPOT_PAGE } from "@/lib/hotspot-page";
 
 import { Loading } from "./kit";
 
@@ -12,8 +11,7 @@ export function GraphNotices({ waiting, graph, coloured }: Props) {
       {waiting && <Loading label="Working…" />}
       {coloured && (
         <p className="text-sm text-muted">
-          Redder is higher. A class or module takes its hottest method&apos;s figure. Grey: no figure, or not
-          among the {HOTSPOT_PAGE} riskiest methods.
+          Redder is higher. A file, class or module takes its hottest function&apos;s figure. Grey: no figure.
         </p>
       )}
       {graph?.notes.map((note) => <p key={note} className="text-sm text-muted">Too large to draw in full: {note}.</p>)}

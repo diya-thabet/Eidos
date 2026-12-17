@@ -12,12 +12,17 @@ import { useGraph } from "./use-graph";
 import { useHeat } from "./use-heat";
 import { useSnapshot } from "./use-snapshot";
 
+const NOUNS = new Map<View, "file" | "module">([
+  ["map", "file"],
+  ["modules", "module"],
+]);
+
 export function GraphScreen({ repoId, wanted }: { repoId: string; wanted?: string }) {
   const { snapshot, at, failure } = useSnapshot(repoId, wanted);
   const [view, setView] = useState<View>("map");
   const [colouring, setColouring] = useState<Colouring>("risk");
   const { graph, failure: graphFailure } = useGraph(at, view);
-  const { shares, failure: heatFailure } = useHeat(at, colouring);
+  const { shares, failure: heatFailure } = useHeat(at, colouring, view === "map" ? "file_path" : undefined);
   const broke = failure || graphFailure || heatFailure;
 
   return (
@@ -30,7 +35,7 @@ export function GraphScreen({ repoId, wanted }: { repoId: string; wanted?: strin
           repoId={repoId}
           wanted={wanted}
           graph={graph}
-          noun={view === "modules" ? "module" : "symbol"}
+          noun={NOUNS.get(view) ?? "symbol"}
           shares={shares}
         />
       )}

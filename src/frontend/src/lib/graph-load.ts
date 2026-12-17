@@ -1,4 +1,4 @@
-import { api, type Coupling, type SymbolDetail } from "./api";
+import { api, type Coupling, type SourceFile, type SymbolDetail } from "./api";
 import { joined, type Graph, type GraphLink, type GraphNode } from "./graph-model";
 
 /** The most rows one request may ask for. */
@@ -7,13 +7,13 @@ const PAGE = 1000;
 export const SYMBOL_PAGES = 5;
 const LINK_PAGES = 25;
 
-export const VIEWS = ["map", "types", "calls", "modules", "all"] as const;
+export const VIEWS = ["map", "functions", "types", "calls", "modules", "all"] as const;
 export type View = (typeof VIEWS)[number];
 
 type Wanted = { kinds: string[]; links: string[]; connectedOnly?: boolean };
 
 const WANTED = new Map<View, Wanted>([
-  ["map", { kinds: ["method", "function", "constructor"], links: ["calls"] }],
+  ["functions", { kinds: ["method", "function", "constructor"], links: ["calls"] }],
   ["types", { kinds: ["class", "interface", "struct", "enum"], links: ["inherits", "implements", "uses"] }],
   ["calls", { kinds: ["method", "function", "constructor"], links: ["calls"], connectedOnly: true }],
   [
@@ -89,7 +89,22 @@ async function moduleGraph(at: string): Promise<Graph> {
   return { nodes, links: joined(nodes, links), notes: [] };
 }
 
+/** Every file, sized by its bytes: one request, so the map is complete however large the repository. */
+async function fileGraph(at: string): Promise<Graph> {
+  const files = await api<SourceFile[]>(`${at}/files`);
+  const nodes = files.map((file) => ({
+    id: file.path,
+    name: file.path.split("/").at(-1)!,
+    kind: "file",
+    group: "files",
+    size: Math.max(1, file.size_bytes),
+    at: { file: file.path, start: 0, end: 0 },
+  }));
+  return { nodes, links: [], notes: [] };
+}
+
 export function loadGraph(at: string, view: View): Promise<Graph> {
+  if (view === "map") return fileGraph(at);
   const wanted = WANTED.get(view);
   return wanted ? symbolGraph(at, wanted) : moduleGraph(at);
 }

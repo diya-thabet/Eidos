@@ -3408,7 +3408,7 @@
       "required": false,
       "schema": {
        "type": "integer",
-       "maximum": 500,
+       "maximum": 50000,
        "minimum": 1,
        "default": 50,
        "title": "Limit"

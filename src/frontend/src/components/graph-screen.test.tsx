@@ -35,7 +35,15 @@ const ANSWERS = new Map<string, unknown>([
   ["symbols:method", page([symbol("app.save", "method"), symbol("app.load", "method")])],
   ["edges:inherits", page([link("app.User", "app.Base", "inherits")])],
   ["edges:calls", page([link("app.save", "app.load", "calls")])],
-  ["hotspots", { items: [{ fq_name: "app.User.save", cyclomatic_complexity: 4, commit_count: 2, risk_score: 8 }] }],
+  ["hotspots", { items: [{ fq_name: "app.User.save", file_path: "src/a.py", cyclomatic_complexity: 4, commit_count: 2, risk_score: 8 }] }],
+  [
+    "files",
+    [
+      { id: 1, path: "src/a.py", size_bytes: 900, language: "python", hash: "x" },
+      { id: 2, path: "src/b.py", size_bytes: 100, language: "python", hash: "y" },
+    ],
+  ],
+  ["symbols", page([symbol("app.save", "method")])],
   ["coupling", { modules: [{ name: "app.User", symbol_count: 2, depends_on: [] }] }],
 ]);
 
@@ -53,7 +61,7 @@ function api() {
 }
 
 const show = () => render(<GraphScreen repoId="r1" />);
-const drawing = () => screen.findByRole("img", { name: /symbols in circles/ });
+const drawing = () => screen.findByRole("img", { name: /in circles/ });
 const circle = (container: HTMLElement, id: string) => container.querySelector(`[data-node="${id}"]`)!;
 
 /** The screen with the types view chosen: the map of functions is what it opens on. */
@@ -65,16 +73,40 @@ async function types() {
   return shown;
 }
 
+/** The map of functions. */
+async function functions() {
+  const shown = show();
+  await drawing();
+  await userEvent.click(screen.getByRole("radio", { name: "Functions" }));
+  await screen.findByRole("img", { name: /symbols in circles/ });
+  return shown;
+}
+
 describe("GraphScreen", () => {
-  it("opens on a map of the functions, coloured by risk", async () => {
+  it("opens on a map of every file, coloured by its hottest function", async () => {
     api();
     const { container } = show();
 
     await drawing();
 
-    expect(circle(container, "app.save")).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Map" })).toHaveProperty("checked", true);
     expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "Colour by" }).value).toBe("risk");
+    await vi.waitFor(() => expect(circle(container, "src/a.py").getAttribute("fill")).toMatch(/^hsl/));
+    expect(circle(container, "src/b.py").getAttribute("fill")).toBe("#9ca3af");
+    expect(screen.getByText("2 files, 1 grey")).toBeTruthy();
+    expect(screen.getByRole("searchbox", { name: "Find a file" })).toBeTruthy();
+  });
+
+  it("lists the functions of a file that is clicked", async () => {
+    api();
+    const { container } = show();
+    await drawing();
+
+    await userEvent.click(circle(container, "src/a.py"));
+
+    const details = screen.getByRole("region", { name: "Selected file" });
+    expect(await within(details).findByRole("link", { name: "app.save" })).toBeTruthy();
+    expect(within(details).getByRole("link", { name: "src/a.py" }).getAttribute("href")).toContain("/files?path=");
   });
 
   it("draws the types and how many there are", async () => {
@@ -169,7 +201,7 @@ describe("GraphScreen", () => {
 
   it("goes into a circle that is clicked and back out", async () => {
     api();
-    const { container } = show();
+    const { container } = await functions();
     const image = await drawing();
     const whole = image.getAttribute("viewBox");
 
@@ -197,8 +229,7 @@ describe("GraphScreen", () => {
 
   it("names the files, and tells the whole path of what is under the pointer", async () => {
     api();
-    const { container } = show();
-    await drawing();
+    const { container } = await functions();
 
     expect(screen.getByText("a.py", { selector: "text" })).toBeTruthy();
     await userEvent.hover(container.querySelector('[data-node="app.save"]')!);
@@ -221,7 +252,9 @@ describe("GraphScreen", () => {
       Response.json(
         path.endsWith("/status")
           ? { name: "demo", snapshots: [{ id: "s1", status: "completed", created_at: "2026-01-01" }] }
-          : page([]),
+          : path.endsWith("/files")
+            ? []
+            : page([]),
       ),
     );
     show();

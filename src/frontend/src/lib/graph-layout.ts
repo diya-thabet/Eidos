@@ -14,6 +14,8 @@ type Branch = { id: string; label: string; node?: GraphNode; children?: Branch[]
 
 /** Where a node lives: the folders and file of its code, or the parts of its name. */
 function pathOf(node: GraphNode): string[] {
+  // a file is a circle itself, held by its folders
+  if (node.kind === "file") return node.at!.file.split("/").slice(0, -1);
   if (node.at) return node.at.file.split("/");
   const parts = node.id.split(".").slice(0, -1);
   return parts.length ? parts : [node.group];
