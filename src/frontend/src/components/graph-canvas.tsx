@@ -13,6 +13,8 @@ export type { Look };
 type Props = {
   drawing: Drawing;
   look: Look;
+  /** What the small circles are. */
+  noun: string;
   /** A node to fly to, as when it was picked by name. */
   goto?: string;
   onNode: (id: string) => void;
@@ -37,7 +39,7 @@ const tool =
   "grid size-9 place-items-center rounded-lg border border-line bg-surface text-lg shadow-sm motion-safe:transition hover:border-accent focus-visible:outline-2 focus-visible:outline-accent";
 
 /** A map of the code to move around in: click a circle to go into it, scroll to zoom, drag to move. */
-export function GraphCanvas({ drawing, look, goto, onNode }: Props) {
+export function GraphCanvas({ drawing, look, noun, goto, onNode }: Props) {
   const { svg, view, pixels, fly, zoom, pan, drag, dragged } = useCamera(drawing.size);
   const [focus, setFocus] = useState("");
   const tip = useRef<HTMLDivElement>(null);
@@ -112,7 +114,7 @@ export function GraphCanvas({ drawing, look, goto, onNode }: Props) {
         <svg
           ref={svg}
           role="img"
-          aria-label={`${drawing.nodes.length} symbols in circles`}
+          aria-label={`${drawing.nodes.length} ${noun}s in circles`}
           viewBox={viewBox(view)}
           className="h-[calc(100vh-24rem)] min-h-96 w-full cursor-grab touch-none select-none active:cursor-grabbing"
           onClick={clicked}

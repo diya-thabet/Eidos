@@ -7,17 +7,19 @@ import { field } from "./ui";
 const LISTED = 20;
 
 type Props = {
+  /** What one circle stands for. */
+  noun: string;
   text: string;
   matches: GraphNode[];
   onText: (text: string) => void;
   onPick: (id: string) => void;
 };
 
-export function GraphFind({ text, matches, onText, onPick }: Props) {
+export function GraphFind({ noun, text, matches, onText, onPick }: Props) {
   return (
     <div className="flex flex-col gap-1">
       <label className="flex flex-col gap-1">
-        Find a symbol
+        Find a {noun}
         <input type="search" className={field} value={text} onChange={(event) => onText(event.target.value)} />
       </label>
       {text && (

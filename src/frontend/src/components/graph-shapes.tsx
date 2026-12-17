@@ -3,7 +3,7 @@ import { memo } from "react";
 import { heatColour, kindColour, NO_FIGURE } from "@/lib/graph-heat";
 import type { Drawing, GroupCircle, NodeCircle } from "@/lib/graph-layout";
 import type { GraphLink } from "@/lib/graph-model";
-import type { View } from "@/lib/graph-view";
+import { apart, type View } from "@/lib/graph-view";
 
 export type Look = {
   /** Circles to keep bright; all of them when there is no choice to show. */
@@ -67,7 +67,15 @@ function Names({ groups, nodes, scale, view }: NamesProps) {
     paintOrder: "stroke",
   } as const;
   // a circle larger than the picture has its name off screen
-  const held = groups.filter((group) => group.r * scale > NAMED_GROUP && group.r < view.size * 0.55);
+  const held = apart(
+    groups
+      .filter((group) => group.r * scale > NAMED_GROUP && group.r < view.size * 0.55)
+      .map((group) => {
+        const text = cut(group.label, group.r * scale * 1.6);
+        return { id: group.id, text, x: group.x, y: group.y - group.r + 14 / scale, width: (text.length * 7) / scale };
+      }),
+    14 / scale,
+  );
   return (
     <g pointerEvents="none">
       {nodes
@@ -78,8 +86,8 @@ function Names({ groups, nodes, scale, view }: NamesProps) {
           </text>
         ))}
       {held.map((group) => (
-        <text key={group.id} x={group.x} y={group.y - group.r + 14 / scale} {...type} fontWeight={600}>
-          {cut(group.label, group.r * scale * 1.6)}
+        <text key={group.id} x={group.x} y={group.y} {...type} fontWeight={600}>
+          {group.text}
         </text>
       ))}
     </g>

@@ -497,6 +497,12 @@ class TestBlameAPI:
         assert len(data["items"]) <= 2
 
     @pytest.mark.asyncio
+    async def test_hotspots_a_whole_repository_at_once(self, client):
+        # the code map colours every file, so it must be able to ask for them all
+        resp = await client.get("/repos/r1/snapshots/s1/hotspots", params={"limit": 50000})
+        assert resp.status_code == 200
+
+    @pytest.mark.asyncio
     async def test_hotspot_fields(self, client):
         resp = await client.get("/repos/r1/snapshots/s1/hotspots")
         if resp.json()["items"]:

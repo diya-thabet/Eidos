@@ -28,3 +28,17 @@ export function between(a: View, b: View, t: number): View {
   const share = a.size === b.size ? t : (size - a.size) / (b.size - a.size);
   return { x: a.x + (b.x - a.x) * share, y: a.y + (b.y - a.y) * share, size };
 }
+
+type Label = { x: number; y: number; width: number };
+
+/** Names that do not print over one another: the earlier one, the outer folder, wins. */
+export function apart<T extends Label>(labels: T[], height: number): T[] {
+  const kept: T[] = [];
+  for (const label of labels) {
+    const clear = kept.every(
+      (other) => Math.abs(other.y - label.y) >= height || Math.abs(other.x - label.x) * 2 >= other.width + label.width,
+    );
+    if (clear) kept.push(label);
+  }
+  return kept;
+}

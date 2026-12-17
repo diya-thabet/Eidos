@@ -19,7 +19,7 @@ type Props = {
   wanted?: string;
   graph: Graph;
   /** What one circle stands for. */
-  noun: "symbol" | "module";
+  noun: "symbol" | "module" | "file";
   shares?: Map<string, number>;
 };
 
@@ -71,17 +71,21 @@ export function GraphExplorer({ repoId, wanted, graph, noun, shares }: Props) {
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="flex min-w-0 flex-col gap-2">
         <p className="text-sm text-muted">
-          {plural(graph.nodes.length, noun)}, {plural(graph.links.length, "connection")}
+          {plural(graph.nodes.length, noun)}
+          {noun !== "file" && `, ${plural(graph.links.length, "connection")}`}
+          {coloured && noun === "file" && `, ${graph.nodes.length - coloured.size} grey`}
         </p>
-        <GraphCanvas drawing={drawing} look={{ ...look, shares: coloured }} goto={goto} onNode={setPicked} />
+        <GraphCanvas noun={noun} drawing={drawing} look={{ ...look, shares: coloured }} goto={goto} onNode={setPicked} />
       </div>
       <aside aria-label="About the graph" className="flex min-w-0 flex-col gap-4">
         <div className={card}>
-          <GraphFind text={text} matches={matches} onText={setText} onPick={pick} />
+          <GraphFind noun={noun} text={text} matches={matches} onText={setText} onPick={pick} />
         </div>
-        <div className={card}>
-          <GraphRoute nodes={graph.nodes} ends={ends} way={way} onEnds={setEnds} />
-        </div>
+        {noun !== "file" && (
+          <div className={card}>
+            <GraphRoute nodes={graph.nodes} ends={ends} way={way} onEnds={setEnds} />
+          </div>
+        )}
         {node && (
           <GraphDetails
             repoId={repoId}

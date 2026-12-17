@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { between, fit, viewBox, whole, zoomAt } from "./graph-view";
+import { apart, between, fit, viewBox, whole, zoomAt } from "./graph-view";
 
 describe("the camera", () => {
   it("starts on the whole drawing", () => {
@@ -33,5 +33,15 @@ describe("the camera", () => {
     expect(between(from, to, 0)).toEqual(from);
     expect(between(from, to, 1)).toEqual(to);
     expect(between(from, to, 0.5).size).toBeCloseTo(100);
+  });
+});
+
+describe("apart", () => {
+  const label = (id: string, x: number, y: number, width: number) => ({ id, x, y, width });
+
+  it("drops a name that would print over one already placed", () => {
+    const kept = apart([label("outer", 0, 0, 60), label("inner", 5, 6, 60), label("beside", 100, 0, 60), label("below", 0, 20, 60)], 14);
+
+    expect(kept.map((each) => each.id)).toEqual(["outer", "beside", "below"]);
   });
 });

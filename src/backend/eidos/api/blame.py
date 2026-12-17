@@ -197,7 +197,7 @@ class HotspotsReport(BaseModel):
 async def get_hotspots(
     repo_id: str,
     snapshot_id: str,
-    limit: int = Query(50, ge=1, le=500),
+    limit: int = Query(50, ge=1, le=50_000),
     db: AsyncSession = Depends(get_db),
     _snapshot: RepoSnapshot = Depends(verify_snapshot),
 ) -> HotspotsReport:

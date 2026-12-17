@@ -7,6 +7,7 @@ export type Colouring = Measure | "kind";
 
 const VIEW_NAMES = new Map<View, string>([
   ["map", "Map"],
+  ["functions", "Functions"],
   ["types", "Types"],
   ["calls", "Calls"],
   ["modules", "Modules"],
