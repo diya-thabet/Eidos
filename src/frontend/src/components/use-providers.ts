@@ -17,7 +17,7 @@ export type Provider = {
   skip_tls_verify: boolean;
 };
 export type NewProvider = Pick<Provider, "name" | "base_url" | "default_model" | "skip_tls_verify"> & {
-  api_key: string;
+  api_key?: string;
 };
 type Tested = { status: string; detail?: string; models?: string[] };
 
@@ -54,7 +54,8 @@ export function useProviders() {
     providers,
     tests,
     failure,
-    add: (provider: NewProvider) => change(AT, "POST", provider),
+    add: (values: NewProvider) => change(AT, "POST", values),
+    save: (provider: Provider, values: NewProvider) => change(`${AT}/${provider.id}`, "PATCH", values),
     useByDefault: (provider: Provider) => change(`${AT}/${provider.id}/set-default`, "POST"),
     remove: (provider: Provider) => {
       if (confirm(`Delete the provider ${provider.name}?`)) void change(`${AT}/${provider.id}`, "DELETE");

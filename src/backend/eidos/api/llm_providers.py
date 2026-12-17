@@ -161,6 +161,7 @@ async def list_providers(
 @router.get(
     "/llm-providers/status",
     summary="Get current LLM configuration status",
+    dependencies=[Depends(require_role("superadmin", "admin"))],
 )
 async def llm_status(
     db: AsyncSession = Depends(get_db),
@@ -207,6 +208,7 @@ async def llm_status(
 @router.get(
     "/llm-providers/models",
     summary="List available models across all active providers",
+    dependencies=[Depends(require_role("superadmin", "admin"))],
 )
 async def list_all_models(
     db: AsyncSession = Depends(get_db),
@@ -403,12 +405,7 @@ async def update_provider(
                 detail=f"API key validation failed: {str(e)[:200]}",
             )
 
-    if body.name is not None:
-        provider.name = body.name.strip()
-    if body.base_url is not None:
-        provider.base_url = body.base_url.strip().rstrip("/")
-    if body.api_key is not None:
-        provider.api_key_enc = encrypt(body.api_key) if body.api_key else ""
+    _move(provider, body)
     if body.default_model is not None:
         provider.default_model = body.default_model.strip()
     if body.max_tokens is not None:
@@ -427,6 +424,19 @@ async def update_provider(
     await db.commit()
     await db.refresh(provider)
     return _provider_to_dict(provider)
+
+
+def _move(provider: LLMProvider, body: LLMProviderUpdate) -> None:
+    """Change the name, the address and the key; a key never follows to a new address."""
+    name = provider.name if body.name is None else body.name.strip()
+    address = provider.base_url if body.base_url is None else body.base_url.strip().rstrip("/")
+    if not name or not address:
+        raise HTTPException(status_code=400, detail="Name and base URL cannot be empty")
+    if address != provider.base_url:
+        provider.api_key_enc = ""
+    if body.api_key is not None:
+        provider.api_key_enc = encrypt(body.api_key) if body.api_key else ""
+    provider.name, provider.base_url = name, address
 
 
 @router.delete(
@@ -540,6 +550,7 @@ async def test_provider(
 @router.post(
     "/llm-providers/chat",
     summary="Send a direct chat message to the LLM",
+    dependencies=[Depends(require_role("superadmin", "admin"))],
 )
 async def direct_chat(
     body: ChatRequest,

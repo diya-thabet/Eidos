@@ -184,6 +184,66 @@ describe("ProvidersScreen", () => {
     await vi.waitFor(() => expect(sent(fetched, "DELETE")?.path).toBe("/api/admin/llm-providers/p1"));
   });
 
+  const edit = async () => {
+    await userEvent.click(await screen.findByRole("button", { name: "Edit Local" }));
+    return within(screen.getByRole("form", { name: "Edit Local" }));
+  };
+
+  it("saves a change without touching the stored key", async () => {
+    const fetched = api({ ...listed, "PATCH /api/admin/llm-providers/p1": provider });
+    render(<ProvidersScreen />);
+    const form = await edit();
+
+    expect(form.getByLabelText("API key")).toHaveProperty("value", "");
+    expect(form.getByText("A key is stored. Leave empty to keep it.")).toBeTruthy();
+    await userEvent.clear(form.getByLabelText("Name"));
+    await userEvent.type(form.getByLabelText("Name"), "Renamed");
+    await userEvent.click(form.getByRole("button", { name: "Save" }));
+
+    await vi.waitFor(() => expect(screen.queryByRole("form", { name: "Edit Local" })).toBeNull());
+    expect(sent(fetched, "PATCH")?.body).toEqual({
+      name: "Renamed",
+      base_url: "http://llm.test/v1",
+      default_model: "tiny",
+      skip_tls_verify: false,
+    });
+  });
+
+  it("sends a new key only when one is typed", async () => {
+    const fetched = api({ ...listed, "PATCH /api/admin/llm-providers/p1": provider });
+    const { container } = render(<ProvidersScreen />);
+    const form = await edit();
+
+    await userEvent.type(form.getByLabelText("API key"), "fake-new-key");
+    await userEvent.click(form.getByRole("button", { name: "Save" }));
+
+    await vi.waitFor(() => expect(screen.queryByRole("form", { name: "Edit Local" })).toBeNull());
+    expect(sent(fetched, "PATCH")?.body.api_key).toBe("fake-new-key");
+    expect(container.innerHTML).not.toContain("fake-new-key");
+  });
+
+  it("warns that a new address needs the key again", async () => {
+    api(listed);
+    render(<ProvidersScreen />);
+    const form = await edit();
+    expect(form.getByText("Changing the address removes the stored key: enter it again.")).toBeTruthy();
+  });
+
+  it.each([
+    [{ response: HOSTILE }, `Reply: ${HOSTILE}`],
+    [{ error: HOSTILE }, `Failed: ${HOSTILE}`],
+  ])("sends a test prompt to that provider and shows %o as text", async (answer, shown) => {
+    const fetched = api({ ...listed, "POST /api/admin/llm-providers/chat": answer });
+    const { container } = render(<ProvidersScreen />);
+
+    await userEvent.type(await screen.findByLabelText("Test prompt for Local"), "hello");
+    await userEvent.click(screen.getByRole("button", { name: "Send to Local" }));
+
+    expect(await screen.findByText(shown)).toBeTruthy();
+    expect(sent(fetched, "POST")?.body).toEqual({ message: "hello", provider_id: "p1" });
+    expect(container.querySelector("img")).toBeNull();
+  });
+
   it("says why someone who is no administrator sees nothing", async () => {
     api({});
     render(<ProvidersScreen />);

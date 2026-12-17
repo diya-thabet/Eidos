@@ -29,4 +29,4 @@ What the old page (`frontend-lite`) does. The new app (`src/frontend`) must do e
 | Review a change | yes | `assist.test.tsx`, `e2e/security.spec.ts` |
 | Generate and read documents | yes | `assist.test.tsx`, `e2e/security.spec.ts` |
 | Model providers: list, add, test, default, delete | yes | `insight.test.tsx`, `e2e/security.spec.ts` |
-| Model providers: edit, send a test prompt | no | |
+| Model providers: edit, send a test prompt | yes | `insight.test.tsx`, `e2e/security.spec.ts` |

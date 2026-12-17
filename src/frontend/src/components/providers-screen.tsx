@@ -1,15 +1,18 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 
-import { AddProvider } from "./add-provider";
+import { ProviderForm } from "./provider-form";
+import { TestPrompt } from "./test-prompt";
 import { card, problem, secondary } from "./ui";
 import { type Provider, useProviders } from "./use-providers";
 
-type Actions = Pick<ReturnType<typeof useProviders>, "test" | "useByDefault" | "remove">;
+type Actions = Pick<ReturnType<typeof useProviders>, "test" | "save" | "useByDefault" | "remove">;
 
 function Row({ provider, tested, actions }: { provider: Provider; tested?: string; actions: Actions }) {
   const { name } = provider;
+  const [editing, setEditing] = useState(false);
   return (
     <li className={`${card} flex flex-col gap-2`}>
       <h2 className="font-semibold break-all">{name}</h2>
@@ -32,10 +35,31 @@ function Row({ provider, tested, actions }: { provider: Provider; tested?: strin
             Use by default
           </button>
         )}
+        <button
+          className={secondary}
+          onClick={() => setEditing(!editing)}
+          aria-expanded={editing}
+          aria-label={`Edit ${name}`}
+        >
+          Edit
+        </button>
         <button className={secondary} onClick={() => actions.remove(provider)} aria-label={`Delete ${name}`}>
           Delete
         </button>
       </div>
+      {editing && (
+        <ProviderForm
+          provider={provider}
+          label={`Edit ${name}`}
+          action="Save"
+          onSubmit={async (values) => {
+            const saved = await actions.save(provider, values);
+            if (saved) setEditing(false);
+            return saved;
+          }}
+        />
+      )}
+      <TestPrompt provider={provider} />
       {tested && (
         <p role="status" className="text-sm break-words">
           {tested}
@@ -60,7 +84,7 @@ export function ProvidersScreen() {
         </p>
       )}
       {!providers && !failure && <p>Loading…</p>}
-      {providers && <AddProvider onAdd={add} />}
+      {providers && <ProviderForm label="New provider" action="Add provider" onSubmit={add} />}
       {providers?.length === 0 && <p>No providers yet. Questions are answered without a model.</p>}
       <ul aria-label="Providers" className="flex flex-col gap-3">
         {providers?.map((provider) => (

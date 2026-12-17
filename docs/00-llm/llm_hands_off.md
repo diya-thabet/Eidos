@@ -88,6 +88,13 @@ The order is in [the backlog](../07-management/backlog.md).
 
 ## 8. Session log (newest first)
 
+### 2026-12-17: provider editing; open `/admin` routes closed
+
+- Fixed: any signed-in user could use `/admin/llm-providers/chat` (and `status`, `models`). Now administrators only.
+  Moving a provider's address now drops its stored key.
+- Done: edit and test prompt in the web app. Left: GitHub and Google sign-in, the graph.
+- Trap: a route under `/admin` is not guarded by its path; add `require_role` and a case in `test_access_control.py`.
+
 ### 2026-12-17: risk, trends, model providers
 
 - Done: `/repos/{id}/risk`, `/repos/{id}/trends`, `/admin/providers`. Left: GitHub and Google sign-in, the graph,
