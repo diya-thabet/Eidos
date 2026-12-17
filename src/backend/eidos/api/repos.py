@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, HttpUrl
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -13,7 +13,6 @@ from eidos.auth.access import visible_repos
 from eidos.auth.crypto import encrypt
 from eidos.auth.dependencies import get_current_user
 from eidos.auth.scopes import require_scope
-from eidos.core.tasks import run_ingestion
 from eidos.storage.database import get_db
 from eidos.storage.models import (
     Edge,
@@ -131,7 +130,6 @@ async def create_repo(
 )
 async def ingest_repo(
     repo_id: str,
-    background: BackgroundTasks,
     body: IngestRequest | None = None,
     db: AsyncSession = Depends(get_db),
 ) -> Any:
@@ -147,14 +145,7 @@ async def ingest_repo(
     db.add(snapshot)
     await db.commit()
 
-    background.add_task(_run_ingestion_wrapper, snapshot.id)
-
     return IngestOut(snapshot_id=snapshot.id, status=SnapshotStatus.pending)
-
-
-async def _run_ingestion_wrapper(snapshot_id: str) -> None:
-    """Wrapper so background task runs with its own session."""
-    await run_ingestion(snapshot_id)
 
 
 @router.get(

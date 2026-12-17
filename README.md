@@ -90,6 +90,7 @@ The server keeps history and answers over HTTP. It needs PostgreSQL, which Docke
 docker compose -f ../../deploy/docker-compose.yml up -d postgres
 alembic upgrade head
 uvicorn eidos.main:app
+python -m eidos.worker        # in a second terminal: it runs the analyses
 ```
 
 Or start everything in containers, with the web interface on <http://localhost:3000>, after putting a long random

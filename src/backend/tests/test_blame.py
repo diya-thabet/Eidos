@@ -11,7 +11,6 @@ import subprocess
 import textwrap
 from datetime import UTC, datetime
 from pathlib import Path
-from unittest.mock import AsyncMock, patch
 
 import pytest
 import pytest_asyncio
@@ -457,10 +456,9 @@ class TestBlameAPI:
 
     @pytest_asyncio.fixture
     async def client(self):
-        with patch("eidos.api.repos.run_ingestion", new_callable=AsyncMock):
-            transport = ASGITransport(app=app)
-            async with AsyncClient(transport=transport, base_url="http://test") as ac:
-                yield ac
+        transport = ASGITransport(app=app)
+        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+            yield ac
 
     @pytest.mark.asyncio
     async def test_contributors_endpoint(self, client):

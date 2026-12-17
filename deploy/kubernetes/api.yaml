@@ -75,6 +75,52 @@ spec:
           persistentVolumeClaim:
             claimName: repos-pvc
 ---
+# Runs the analyses the API queues.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: eidos-worker
+  namespace: eidos
+  labels:
+    app: eidos-worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: eidos-worker
+  template:
+    metadata:
+      labels:
+        app: eidos-worker
+    spec:
+      initContainers:
+        # Wait for postgres to be ready before starting
+        - name: wait-for-postgres
+          image: busybox:1.36
+          command: ['sh', '-c', 'until nc -z postgres 5432; do echo "Waiting for postgres..."; sleep 2; done']
+      containers:
+        - name: worker
+          image: eidos-api:latest
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-m", "eidos.worker"]
+          envFrom:
+            - configMapRef:
+                name: eidos-config
+          volumeMounts:
+            - name: repos-data
+              mountPath: /data/repos
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "250m"
+            limits:
+              memory: "1Gi"
+              cpu: "1000m"
+      volumes:
+        - name: repos-data
+          persistentVolumeClaim:
+            claimName: repos-pvc
+---
 apiVersion: v1
 kind: Service
 metadata:

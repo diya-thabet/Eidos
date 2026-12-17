@@ -249,10 +249,7 @@ async def _process_push(
 
 
 async def _trigger_ingestion(db: AsyncSession, repo: Repo, commit_sha: str | None) -> str:
-    """Create a snapshot and trigger background ingestion with retry."""
-    from eidos.core.retry import retry_with_backoff
-    from eidos.core.tasks import run_ingestion
-
+    """Queue an analysis of the pushed commit; a worker picks it up."""
     snapshot = RepoSnapshot(
         id=uuid.uuid4().hex[:12],
         repo_id=repo.id,
@@ -260,21 +257,6 @@ async def _trigger_ingestion(db: AsyncSession, repo: Repo, commit_sha: str | Non
     )
     db.add(snapshot)
     await db.commit()
-
-    # Fire ingestion with retry (3 attempts, exponential backoff)
-    import asyncio
-
-    async def _run_with_retry() -> None:
-        await retry_with_backoff(
-            run_ingestion,
-            snapshot.id,
-            max_retries=2,
-            base_delay=5.0,
-            task_name=f"ingestion[{snapshot.id}]",
-        )
-
-    asyncio.create_task(_run_with_retry())
-
     return snapshot.id
 
 

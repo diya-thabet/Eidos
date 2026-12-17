@@ -26,8 +26,14 @@ flowchart LR
 ## Containers
 
 `deploy/docker-compose.yml` starts PostgreSQL 17 with pgvector, the API and the web app. A `migrate` service
-creates and updates the tables first. A second compose profile runs the `internal` image with reload. One API
-process does everything: requests and ingestion.
+creates and updates the tables first. A second compose profile runs the `internal` image with reload. The API answers
+requests and only queues analyses; a `worker` (`python -m eidos.worker`) runs them.
+
+## Jobs
+
+A snapshot that is `pending` or `running` is a job. A worker takes the oldest one nobody holds and keeps a
+PostgreSQL advisory lock on it while it works. A dead worker's lock is dropped by the database, so the next worker
+does that analysis again from the start. After three attempts that never finished, it is marked `failed`.
 
 ## Startup
 

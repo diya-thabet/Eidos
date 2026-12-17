@@ -143,6 +143,8 @@ class RepoSnapshot(Base):
     error_message: Mapped[str | None] = mapped_column(SafeText, nullable=True)
     progress_percent: Mapped[int] = mapped_column(Integer, default=0)
     progress_message: Mapped[str] = mapped_column(String(256), default="")
+    # how often a worker has started on it: see eidos/core/queue.py
+    attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )

@@ -61,12 +61,11 @@ async def setup_db():
 
 @pytest_asyncio.fixture
 async def client():
-    with patch("eidos.api.repos.run_ingestion", new_callable=AsyncMock):
-        mock_trigger = AsyncMock(return_value="mock-snap-id")
-        with patch("eidos.api.webhooks._trigger_ingestion", mock_trigger):
-            transport = ASGITransport(app=app)
-            async with AsyncClient(transport=transport, base_url="http://test") as ac:
-                yield ac
+    mock_trigger = AsyncMock(return_value="mock-snap-id")
+    with patch("eidos.api.webhooks._trigger_ingestion", mock_trigger):
+        transport = ASGITransport(app=app)
+        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+            yield ac
 
 
 # ===================================================================

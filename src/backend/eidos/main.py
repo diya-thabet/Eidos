@@ -42,39 +42,12 @@ from eidos.api.metrics import router as metrics_router
 from eidos.auth.access import guard_repo_path
 from eidos.auth.dependencies import require_role
 from eidos.core.config import settings
+from eidos.core.logs import configure_logging
 from eidos.core.middleware import install_middleware
 from eidos.storage.database import engine
 from eidos.storage.schema import check_schema
 
-
-def _configure_logging() -> None:
-    """Set up logging: JSON in client mode, text in internal mode."""
-    if settings.edition == "client":
-        try:
-            from pythonjsonlogger.json import JsonFormatter
-
-            handler = logging.StreamHandler()
-            handler.setFormatter(
-                JsonFormatter(
-                    fmt="%(asctime)s %(name)s %(levelname)s %(message)s",
-                    rename_fields={"asctime": "timestamp", "levelname": "level"},
-                )
-            )
-            logging.root.handlers = [handler]
-            logging.root.setLevel(logging.INFO)
-        except ImportError:
-            logging.basicConfig(
-                level=logging.INFO,
-                format="%(asctime)s %(name)s %(levelname)s %(message)s",
-            )
-    else:
-        logging.basicConfig(
-            level=logging.INFO,
-            format="%(asctime)s %(name)s %(levelname)s %(message)s",
-        )
-
-
-_configure_logging()
+configure_logging(settings.edition)
 
 # Suppress harmless Windows asyncio ConnectionResetError noise from CORS preflight
 if sys.platform == "win32":

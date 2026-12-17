@@ -46,6 +46,7 @@ EIDOS_SUPERADMIN_EMAIL=<your address>
 
 ```bash
 uvicorn eidos.main:app --port 8000
+python -m eidos.worker        # in a second terminal: it runs the analyses
 ```
 
 To try it without sign-in, on your own machine only, leave `EIDOS_AUTH_ENABLED` unset.

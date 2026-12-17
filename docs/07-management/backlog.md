@@ -73,11 +73,13 @@ Phases are in the [redesign plan](../04-phases/redesign-plan.md). Next in line:
 - Server-side logout.
 - Replace `require_repo_access`, unused by routes, with the functions in `eidos/auth/access.py`.
 
+- `/metrics` no longer counts analyses: they happen in the worker. Count them from the database.
+
 ## Built but not connected
 
 To be replaced: placeholder summaries and hash embeddings.
 
 ## Ideas from the old plans, not started
 
-Job queue for ingestion; billing; organisations with SSO; CI step that comments on pull requests; editor
+Billing; organisations with SSO; CI step that comments on pull requests; editor
 extensions; scheduled analysis; outgoing notifications.
