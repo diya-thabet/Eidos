@@ -257,3 +257,18 @@ def test_startup_refuses_the_public_secret_key(monkeypatch: pytest.MonkeyPatch) 
     monkeypatch.setattr(settings, "secret_key", Settings.model_fields["secret_key"].default)
     with pytest.raises(RuntimeError, match="EIDOS_SECRET_KEY"):
         settings.check_secure()
+
+
+@pytest.mark.parametrize(
+    ("method", "path"),
+    [("POST", "chat"), ("GET", "status"), ("GET", "models")],
+)
+async def test_ordinary_user_cannot_use_the_configured_models(
+    client: AsyncClient, method: str, path: str
+) -> None:
+    """They spend the administrator's key and name internal addresses."""
+    url = f"/admin/llm-providers/{path}"
+    ordinary = await client.request(method, url, headers=_as(BOB), json={"message": "hi"})
+    root = await client.request(method, url, headers=_as(ROOT), json={"message": "hi"})
+    assert ordinary.status_code == 403
+    assert root.status_code != 403
