@@ -150,6 +150,20 @@ describe("SymbolList keeps the reader's place", () => {
     expect(screen.getByLabelText<HTMLSelectElement>("Kind").value).toBe("class");
   });
 
+  it("follows the address when the side bar leads back to the whole list", async () => {
+    api({ ...routes, [`${AT}/symbols?limit=50&offset=0`]: page([symbol("all", 1)]) });
+    window.history.replaceState(null, "", "/repos/r1/symbols?kind=class&offset=50");
+    const { rerender } = render(<SymbolList repoId="r1" />);
+    await screen.findByRole("list", { name: "Symbols" });
+
+    // the same screen stays mounted: only the address changes
+    window.history.replaceState(null, "", "/repos/r1/symbols");
+    rerender(<SymbolList repoId="r1" />);
+
+    await waitFor(async () => expect(await names("Symbols")).toEqual(["app.all"]));
+    expect(screen.getByLabelText<HTMLSelectElement>("Kind").value).toBe("");
+  });
+
   it("writes the place into the address as the reader moves", async () => {
     api(routes);
     window.history.replaceState(null, "", "/repos/r1/symbols?kind=class&offset=50");
