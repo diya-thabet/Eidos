@@ -13,7 +13,7 @@ What the old page (`frontend-lite`) does. The new app (`src/frontend`) must do e
 | Pick the branch from the remote's list | yes | `parity.test.tsx` |
 | Start an analysis and follow its progress | yes | `repositories.test.tsx` |
 | Overview of the latest analysis | yes | `repository-report.test.tsx`, `e2e/security.spec.ts` |
-| Risk radar and trends over time | no | |
+| Risk radar and trends over time | yes | `risk.test.ts`, `insight.test.tsx`, `e2e/security.spec.ts` |
 | Snapshots: list, compare, delete | yes | `snapshot-list.test.tsx`, `e2e/security.spec.ts` |
 | Browse files and read code | yes | `browse.test.tsx`, `e2e/security.spec.ts` |
 | Symbols with their code and callers | yes | `browse.test.tsx`, `e2e/security.spec.ts` |
@@ -28,4 +28,5 @@ What the old page (`frontend-lite`) does. The new app (`src/frontend`) must do e
 | Ask a question about the code | yes | `assist.test.tsx`, `e2e/security.spec.ts` |
 | Review a change | yes | `assist.test.tsx`, `e2e/security.spec.ts` |
 | Generate and read documents | yes | `assist.test.tsx`, `e2e/security.spec.ts` |
-| Model providers (administration) | no | |
+| Model providers: list, add, test, default, delete | yes | `insight.test.tsx`, `e2e/security.spec.ts` |
+| Model providers: edit, send a test prompt | no | |

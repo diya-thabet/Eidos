@@ -1,0 +1,72 @@
+"use client";
+
+import Link from "next/link";
+
+import { AddProvider } from "./add-provider";
+import { card, problem, secondary } from "./ui";
+import { type Provider, useProviders } from "./use-providers";
+
+type Actions = Pick<ReturnType<typeof useProviders>, "test" | "useByDefault" | "remove">;
+
+function Row({ provider, tested, actions }: { provider: Provider; tested?: string; actions: Actions }) {
+  const { name } = provider;
+  return (
+    <li className={`${card} flex flex-col gap-2`}>
+      <h2 className="font-semibold break-all">{name}</h2>
+      <p className="text-sm break-all opacity-80">
+        {provider.base_url} · {provider.default_model || "no default model"} ·{" "}
+        {provider.has_api_key ? "key stored" : "no key"}
+        {provider.skip_tls_verify && " · certificate not checked"}
+        {provider.is_default && " · default"}
+      </p>
+      <div className="flex flex-wrap gap-3">
+        <button className={secondary} onClick={() => actions.test(provider)} aria-label={`Test ${name}`}>
+          Test
+        </button>
+        {!provider.is_default && (
+          <button
+            className={secondary}
+            onClick={() => void actions.useByDefault(provider)}
+            aria-label={`Use by default: ${name}`}
+          >
+            Use by default
+          </button>
+        )}
+        <button className={secondary} onClick={() => actions.remove(provider)} aria-label={`Delete ${name}`}>
+          Delete
+        </button>
+      </div>
+      {tested && (
+        <p role="status" className="text-sm break-words">
+          {tested}
+        </p>
+      )}
+    </li>
+  );
+}
+
+export function ProvidersScreen() {
+  const { providers, tests, failure, add, ...actions } = useProviders();
+
+  return (
+    <main className="mx-auto flex max-w-4xl flex-col gap-4 p-4">
+      <Link href="/" className="underline">
+        All repositories
+      </Link>
+      <h1 className="text-2xl font-bold">Model providers</h1>
+      {failure && (
+        <p role="alert" className={problem}>
+          {failure}
+        </p>
+      )}
+      {!providers && !failure && <p>Loading…</p>}
+      {providers && <AddProvider onAdd={add} />}
+      {providers?.length === 0 && <p>No providers yet. Questions are answered without a model.</p>}
+      <ul aria-label="Providers" className="flex flex-col gap-3">
+        {providers?.map((provider) => (
+          <Row key={provider.id} provider={provider} tested={tests.get(provider.id)} actions={actions} />
+        ))}
+      </ul>
+    </main>
+  );
+}
