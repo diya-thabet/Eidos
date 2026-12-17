@@ -94,6 +94,7 @@ The order is in [the backlog](../07-management/backlog.md).
 ### 2026-12-17: search totals and the health comparison
 
 - Search counts and ranks in the database (PR 51).
+- Plain `docker compose up` now starts the product (`deploy/.env` sets the profile); CI starts it that way.
 - Analyses now save their health findings, so `/health/diff` works with nothing uploaded. A finding about a symbol
   keeps its identity when its line moves. Older snapshots have no findings: analyse them again.
 

@@ -37,6 +37,13 @@ def test_compose_starts_only_the_database_and_eidos() -> None:
     ]
 
 
+def test_compose_up_without_a_profile_starts_the_product() -> None:
+    # Compose reads this file from the folder of the Compose file
+    settings = (ROOT / "deploy" / ".env").read_text(encoding="utf-8").splitlines()
+
+    assert "COMPOSE_PROFILES=client" in settings
+
+
 def test_there_are_no_plans_quotas_or_usage_records() -> None:
     assert not {"plans", "user_subscriptions", "usage_records"} & set(Base.metadata.tables)
     paths = set(app.openapi()["paths"])

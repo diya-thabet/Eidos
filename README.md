@@ -97,7 +97,7 @@ Or start everything in containers, with the web interface on <http://localhost:3
 `EIDOS_SECRET_KEY` in `src/backend/.env`:
 
 ```bash
-docker compose -f deploy/docker-compose.yml --profile client up -d --build   # from the repository's root
+docker compose -f deploy/docker-compose.yml up -d --build   # from the repository's root
 ```
 
 Sign-in is off by default. Keep the server on your own machine until you have

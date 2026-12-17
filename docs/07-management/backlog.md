@@ -33,8 +33,6 @@ Phases are in the [redesign plan](../04-phases/redesign-plan.md). Next in line:
   circle. A very large repository needs one endpoint that returns a ready, limited graph.
 - **A provider's connection test fetches whatever address an administrator enters** and returns part of the answer.
   Deployments that must not let administrators reach the internal network need an allow list.
-- **`docker compose up` alone starts only the database**: the API and web app sit behind profiles, and the
-  `default` profile listed on them activates nothing.
 - **Kubernetes has no web app**: `deploy/kubernetes/` runs the API (with a migration step) and its services, and
   nothing in CI applies these files.
 - **Health comparison:** snapshots analysed before 2026-12-17 have no stored findings; analyse them again.
