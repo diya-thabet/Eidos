@@ -58,7 +58,7 @@ One pull request per step. A phase is done only when its exit check passes.
 | 3 | Engine and command line | pull parsers, graph, rules, documentation and review into `eidos.engine` with no database or web imports; shared parser base; `eidos analyze`, `eidos docs`, `eidos review` | the command line analyses a repository with no server; an import test guards the boundary |
 | 4 | Server | feature modules; job queue and worker; `/api/v1`; vector search in PostgreSQL; real embeddings; delete unused features | restarting loses no job; two API instances behave as one |
 | 5 | Integrations | GitHub Action; SARIF annotations; documentation drift check; assistant (MCP) server; VS Code extension; published package and image | a fresh repository gets results from a few lines of pipeline configuration |
-| 6 | Web | new pages on a client generated from the API; one sign-in; accessibility and browser tests; one `docker compose up` starts web, API, worker and database; then delete `frontend-lite` | every job `frontend-lite` does is done, and tested end to end |
+| 6 | Web | new pages on a client generated from the API; one sign-in; accessibility and browser tests; one `docker compose --profile client up` starts web, API, worker and database; then delete `frontend-lite` | every job `frontend-lite` does is done, and tested end to end |
 | 7 | Launch | licence, installation in one command, documentation site, load test, monitoring, public examples | a stranger installs it and gets value in ten minutes |
 
 The command line comes before the web on purpose: it is the smallest complete product, it proves the engine is
