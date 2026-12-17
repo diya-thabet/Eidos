@@ -91,6 +91,13 @@ The order is in [the backlog](../07-management/backlog.md).
 
 ## 8. Session log (newest first)
 
+### 2026-12-17: Redis, Qdrant, plans and quotas removed (D6 done)
+
+- Eidos needs PostgreSQL only. Migration `003_drop_plans` drops `plans`, `user_subscriptions` and `usage_records`;
+  plans an administrator had entered are deleted by it.
+- Gone from the API: `/admin/plans`, `/admin/usage`, `/admin/users/{id}/subscription`. Also the unused
+  `EIDOS_OPENAI_API_KEY`.
+
 ### 2026-12-17: Althabet identity
 
 - Owner: Eidos is a product of their company Althabet; use its logo and colours ([brand](../01-product/brand.md)).

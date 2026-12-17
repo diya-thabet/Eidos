@@ -23,11 +23,10 @@ docker compose --profile internal up -d --build   # the same with a development 
 docker compose --profile client logs -f api web
 ```
 
-Name a profile: without one, only PostgreSQL, Redis and Qdrant start. `tools/ci/stack_smoke.py` checks a started
+Name a profile: without one, only PostgreSQL starts. `tools/ci/stack_smoke.py` checks a started
 stack from the outside; CI runs it when anything deployed changes.
 
-The API reads `src/backend/.env`, so set `EIDOS_SECRET_KEY` there first. Data lives in the `pgdata17`, `qdrant_data`
-and `repos_data` volumes. The `migrate` service creates and updates the tables before the API starts.
+The API reads `src/backend/.env`, so set `EIDOS_SECRET_KEY` there first. Data lives in the `pgdata17` and `repos_data` volumes. The `migrate` service creates and updates the tables before the API starts.
 
 Build an image alone:
 
@@ -36,5 +35,5 @@ cd src/backend
 docker build --target client -t eidos:latest .
 ```
 
-The sample Compose file uses the database password `eidos` and publishes PostgreSQL, Redis and Qdrant ports.
+The sample Compose file uses the database password `eidos` and publishes the PostgreSQL port.
 Change both before using it on a shared machine.

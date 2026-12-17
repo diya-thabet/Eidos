@@ -6506,185 +6506,6 @@
     }
    }
   },
-  "/admin/plans": {
-   "get": {
-    "tags": [
-     "admin"
-    ],
-    "summary": "List Plans",
-    "operationId": "list_plans_admin_plans_get",
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "items": {
-          "$ref": "#/components/schemas/PlanOut"
-         },
-         "type": "array",
-         "title": "Response List Plans Admin Plans Get"
-        }
-       }
-      }
-     }
-    }
-   },
-   "post": {
-    "tags": [
-     "admin"
-    ],
-    "summary": "Create Plan",
-    "operationId": "create_plan_admin_plans_post",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/PlanCreate"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "201": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/PlanOut"
-        }
-       }
-      }
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/admin/users/{user_id}/subscription": {
-   "put": {
-    "tags": [
-     "admin"
-    ],
-    "summary": "Assign Subscription",
-    "operationId": "assign_subscription_admin_users__user_id__subscription_put",
-    "parameters": [
-     {
-      "name": "user_id",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "string",
-       "title": "User Id"
-      }
-     }
-    ],
-    "requestBody": {
-     "required": true,
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/SubscriptionAssign"
-       }
-      }
-     }
-    },
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "title": "Response Assign Subscription Admin Users  User Id  Subscription Put"
-        }
-       }
-      }
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/admin/usage": {
-   "get": {
-    "tags": [
-     "admin"
-    ],
-    "summary": "List Usage",
-    "operationId": "list_usage_admin_usage_get",
-    "parameters": [
-     {
-      "name": "user_id",
-      "in": "query",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "User Id"
-      }
-     },
-     {
-      "name": "limit",
-      "in": "query",
-      "required": false,
-      "schema": {
-       "type": "integer",
-       "default": 100,
-       "title": "Limit"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "array",
-         "items": {
-          "$ref": "#/components/schemas/UsageOut"
-         },
-         "title": "Response List Usage Admin Usage Get"
-        }
-       }
-      }
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
   "/admin/users/{user_id}": {
    "delete": {
     "tags": [
@@ -10567,63 +10388,6 @@
     ],
     "title": "PersistFindingsResult"
    },
-   "PlanCreate": {
-    "properties": {
-     "name": {
-      "type": "string",
-      "title": "Name"
-     },
-     "description": {
-      "type": "string",
-      "title": "Description",
-      "default": ""
-     },
-     "limits": {
-      "additionalProperties": true,
-      "type": "object",
-      "title": "Limits"
-     }
-    },
-    "type": "object",
-    "required": [
-     "name",
-     "limits"
-    ],
-    "title": "PlanCreate"
-   },
-   "PlanOut": {
-    "properties": {
-     "id": {
-      "type": "string",
-      "title": "Id"
-     },
-     "name": {
-      "type": "string",
-      "title": "Name"
-     },
-     "description": {
-      "type": "string",
-      "title": "Description"
-     },
-     "limits": {
-      "type": "string",
-      "title": "Limits"
-     },
-     "is_active": {
-      "type": "boolean",
-      "title": "Is Active"
-     }
-    },
-    "type": "object",
-    "required": [
-     "id",
-     "name",
-     "description",
-     "limits",
-     "is_active"
-    ],
-    "title": "PlanOut"
-   },
    "RepoCreate": {
     "properties": {
      "name": {
@@ -11188,30 +10952,6 @@
     ],
     "title": "SnapshotWithTagsOut"
    },
-   "SubscriptionAssign": {
-    "properties": {
-     "plan_id": {
-      "type": "string",
-      "title": "Plan Id"
-     },
-     "expires_at": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Expires At"
-     }
-    },
-    "type": "object",
-    "required": [
-     "plan_id"
-    ],
-    "title": "SubscriptionAssign"
-   },
    "SummaryOut": {
     "properties": {
      "id": {
@@ -11717,34 +11457,6 @@
     "type": "object",
     "title": "TeamUpdate"
    },
-   "UsageOut": {
-    "properties": {
-     "user_id": {
-      "type": "string",
-      "title": "User Id"
-     },
-     "action": {
-      "type": "string",
-      "title": "Action"
-     },
-     "tokens_used": {
-      "type": "integer",
-      "title": "Tokens Used"
-     },
-     "created_at": {
-      "type": "string",
-      "title": "Created At"
-     }
-    },
-    "type": "object",
-    "required": [
-     "user_id",
-     "action",
-     "tokens_used",
-     "created_at"
-    ],
-    "title": "UsageOut"
-   },
    "UserOut": {
     "properties": {
      "id": {
@@ -11932,7 +11644,7 @@
   },
   {
    "name": "admin",
-   "description": "User management, roles, plans, usage metering"
+   "description": "User management and roles"
   }
  ]
 }

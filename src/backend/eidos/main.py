@@ -117,7 +117,7 @@ tags_metadata = [
     {"name": "indexing", "description": "Summarization and vector indexing pipeline"},
     {"name": "webhooks", "description": "GitHub, GitLab, and generic push webhooks"},
     {"name": "auth", "description": "OAuth login (GitHub, Google), JWT tokens, API keys"},
-    {"name": "admin", "description": "User management, roles, plans, usage metering"},
+    {"name": "admin", "description": "User management and roles"},
 ]
 
 app = FastAPI(
@@ -222,8 +222,6 @@ async def get_settings() -> Any:
     return {
         "connection": {
             "database_url": _mask(settings.database_url),
-            "redis_url": settings.redis_url,
-            "qdrant_url": settings.qdrant_url,
             "repos_data_dir": settings.repos_data_dir,
         },
         "llm": {
@@ -233,7 +231,6 @@ async def get_settings() -> Any:
             "llm_temperature": settings.llm_temperature,
             "llm_max_tokens": settings.llm_max_tokens,
             "llm_timeout": settings.llm_timeout,
-            "openai_api_key": _mask(settings.openai_api_key),
         },
         "auth": {
             "auth_enabled": settings.auth_enabled,
@@ -277,7 +274,6 @@ async def update_settings(body: dict[str, Any]) -> Any:
         "llm_temperature",
         "llm_max_tokens",
         "llm_timeout",
-        "openai_api_key",
         "auth_enabled",
         "jwt_expire_seconds",
         "github_client_id",
@@ -295,8 +291,6 @@ async def update_settings(body: dict[str, Any]) -> Any:
         "repos_data_dir",
         "delete_clones_after_indexing",
         "db_echo",
-        "qdrant_url",
-        "redis_url",
     }
     updated = []
     for key, val in body.items():

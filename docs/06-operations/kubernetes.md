@@ -29,8 +29,6 @@ kubectl -n eidos get pods -w
 | Service | Ports | Storage | CPU, memory limit |
 |---|---|---|---|
 | postgres | 5432 | 2 Gi | 500m, 512Mi |
-| redis | 6379 | none | 200m, 128Mi |
-| qdrant | 6333, 6334 | 2 Gi | 500m, 512Mi |
 | eidos-api | 8000, NodePort 30080 | 5 Gi for clones | 1000m, 1Gi |
 
 kind: `curl http://localhost:30080/health`. minikube:

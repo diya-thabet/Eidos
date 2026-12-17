@@ -64,10 +64,9 @@ Server modules: identity, repositories, analysis, knowledge, documentation, revi
 | Concern | Now | Target | Why |
 |---|---|---|---|
 | Database | PostgreSQL or SQLite or in memory | PostgreSQL only | test what runs |
-| Vectors | in memory; Qdrant unused | pgvector | one thing to run and back up |
+| Vectors | in memory | pgvector | one thing to run and back up |
 | Text search | `ILIKE` fallback | PostgreSQL full-text | same |
 | Jobs | inside the web process | queue in PostgreSQL and a worker | survives restarts, scales out |
-| Redis | started, unused | removed | nothing needs it |
 | Embeddings | hashes | a local model by default, providers optional | search that works without a paid service |
 | API | unversioned | `/api/v1`, OpenAPI as the contract | others can build on it |
 | Web client | hand-written types | generated from OpenAPI, checked in CI | cannot drift |
@@ -81,8 +80,8 @@ Server modules: identity, repositories, analysis, knowledge, documentation, revi
 
 ## Delete
 
-Redis, Qdrant, SQLite and demo modes, `create_all` at
-startup, the placeholder summariser, hash embeddings, unused settings, quotas, plans and usage metering, archived documents once nobody opens them.
+SQLite and demo modes, `create_all` at
+startup, the placeholder summariser, hash embeddings, unused settings, archived documents once nobody opens them.
 
 ## Scaling
 

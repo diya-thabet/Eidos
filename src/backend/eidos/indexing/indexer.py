@@ -31,7 +31,6 @@ from eidos.storage.models import Summary
 
 logger = logging.getLogger(__name__)
 
-# Qdrant / vector DB collection name
 COLLECTION_NAME = "eidos_summaries"
 
 # Batch size for embedding calls (limits API cost)
