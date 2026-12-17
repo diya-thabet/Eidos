@@ -108,7 +108,7 @@ Planned, not built yet:
 
 - **A stronger truth checker**: claims written in plain sentences, not only in backticks.
 - **Architecture rules** that fail the build on a forbidden dependency.
-- A CI action, a VS Code extension, an assistant (MCP) server and a new web interface.
+- A CI action, a VS Code extension and an assistant (MCP) server.
 
 The order and the reasons are in the [redesign plan](docs/04-phases/redesign-plan.md).
 
@@ -116,8 +116,8 @@ The order and the reasons are in the [redesign plan](docs/04-phases/redesign-pla
 
 ```text
 src/backend/     the server and the analysis (Python)
-src/frontend/    the new web interface (Next.js): sign-in and repositories so far
-frontend-lite/   the interim web interface
+src/frontend/    the web interface (Next.js)
+frontend-lite/   the old web interface, to be removed
 deploy/          Docker Compose and Kubernetes
 docs/            start at docs/README.md
 tools/           CI and documentation scripts

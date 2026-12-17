@@ -23,6 +23,16 @@ Settings come from environment variables starting `EIDOS_`, or `src/backend/.env
 | `EIDOS_DELETE_CLONES_AFTER_INDEXING` | keep true unless you need the clones |
 | `EIDOS_LLM_*` | see [language model providers](../02-architecture/llm-providers.md) |
 
+## Sign-in with GitHub or Google
+
+1. Register an OAuth app with the provider. Its callback (redirect) address is the web app's:
+   `https://<web app>/auth/github/callback` or `https://<web app>/auth/google/callback`.
+2. Set `EIDOS_GITHUB_CLIENT_ID`, `EIDOS_GITHUB_CLIENT_SECRET` and `EIDOS_GITHUB_REDIRECT_URI` (or the three
+   `EIDOS_GOOGLE_*`) for the API, with the same address. The defaults are for the web app on `localhost:3000`.
+3. Restart the API. The sign-in page shows a button for each provider that is set up.
+
+Behind a reverse proxy, send `x-forwarded-proto` so that the session cookie is marked `Secure`.
+
 Stored Git tokens and provider keys are encrypted with a key derived from `EIDOS_SECRET_KEY`. After changing it,
 enter them again.
 

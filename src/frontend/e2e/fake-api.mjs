@@ -70,12 +70,38 @@ const report = {
   },
 };
 
+const WEB = "http://127.0.0.1:3199";
+const STATE = "e2e-state";
+const move = (response, location, headers = {}) => {
+  response.writeHead(302, { location, ...headers });
+  response.end();
+};
+
+/** GitHub is set up and Google is not; this server also plays GitHub's consent page. */
+function signInWithProvider(request, response, answer) {
+  const url = new URL(request.url, "http://127.0.0.1:8799");
+  if (url.pathname === "/auth/login")
+    move(response, "http://127.0.0.1:8799/authorize", {
+      "set-cookie": `eidos_oauth_state_github=${STATE}; Path=/; HttpOnly; SameSite=Lax`,
+    });
+  else if (url.pathname === "/authorize") move(response, `${WEB}/auth/github/callback?code=good&state=${STATE}`);
+  else if (url.pathname === "/auth/callback") {
+    const sameBrowser = request.headers.cookie === `eidos_oauth_state_github=${url.searchParams.get("state")}`;
+    if (sameBrowser) answer(200, { access_token: TOKEN, user: { name: "E2E" } });
+    else answer(400, { detail: "not started in this browser" });
+  } else if (url.pathname === "/auth/google/login") answer(501, { detail: "Google OAuth not configured" });
+  else return false;
+  return true;
+}
+
 createServer((request, response) => {
   const answer = (status, body) => {
     response.writeHead(status, { "content-type": "application/json" });
     response.end(JSON.stringify(body));
   };
-  if (request.url === "/auth/login") return answer(200, { access_token: TOKEN, user: { name: "E2E" } });
+  if (request.method === "POST" && request.url === "/auth/login")
+    return answer(200, { access_token: TOKEN, user: { name: "E2E" } });
+  if (signInWithProvider(request, response, answer)) return;
   if (request.headers.authorization !== `Bearer ${TOKEN}`) return answer(401, { detail: "Not authenticated" });
   if (request.url === "/auth/me") return answer(200, { id: "u1", role: "admin" });
   if (request.url === "/repos") return answer(200, [repo]);

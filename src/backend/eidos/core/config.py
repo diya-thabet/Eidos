@@ -47,12 +47,12 @@ class Settings(BaseSettings):
     jwt_expire_seconds: int = 86400  # 24h
     github_client_id: str = ""
     github_client_secret: str = ""
-    github_redirect_uri: str = "http://localhost:8000/auth/callback"
+    github_redirect_uri: str = "http://localhost:3000/auth/github/callback"
 
     # Google OAuth
     google_client_id: str = ""
     google_client_secret: str = ""
-    google_redirect_uri: str = "http://localhost:8000/auth/google/callback"
+    google_redirect_uri: str = "http://localhost:3000/auth/google/callback"
 
     # Default superadmin (seeded on first startup)
     superadmin_email: str = ""
