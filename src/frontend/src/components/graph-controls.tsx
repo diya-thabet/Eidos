@@ -1,7 +1,7 @@
 import { VIEWS, type View } from "@/lib/graph-load";
 import type { Measure } from "@/lib/graph-heat";
 
-import { field } from "./ui";
+import { card, field, tab } from "./ui";
 
 export type Colouring = Measure | "kind";
 
@@ -28,11 +28,11 @@ type Props = {
 
 export function GraphControls({ view, colouring, onView, onColouring }: Props) {
   return (
-    <div className="flex flex-wrap items-center gap-4">
-      <fieldset className="flex gap-3">
+    <div className={`${card} flex flex-wrap items-center gap-4 py-3`}>
+      <fieldset className="flex flex-wrap gap-2">
         <legend className="sr-only">View</legend>
         {VIEWS.map((name) => (
-          <label key={name} className="flex items-center gap-1">
+          <label key={name} className={`${tab} has-checked:border-accent has-checked:bg-accent/20`}>
             <input type="radio" name="view" checked={view === name} onChange={() => onView(name)} />
             {VIEW_NAMES.get(name)}
           </label>

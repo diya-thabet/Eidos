@@ -4,7 +4,7 @@ import { when } from "@/lib/api";
 
 import { Loading } from "./kit";
 import { RepoScreen } from "./repo-screen";
-import { cell } from "./ui";
+import { card, cell, enter, hoverRow } from "./ui";
 import { useSnapshot } from "./use-snapshot";
 import { MEASURES, type Point, useTrend } from "./use-trend";
 
@@ -22,9 +22,17 @@ function Sparkline({ label, values }: { label: string; values: number[] }) {
   const summary = `${label}: ${values[0]} to ${values.at(-1)}`;
 
   return (
-    <figure className="flex flex-col gap-1">
-      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={summary} className="w-32">
-        <polyline points={points.join(" ")} fill="none" stroke="currentColor" strokeWidth="2" />
+    <figure className={`${card} ${enter} flex flex-col gap-2`}>
+      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={summary} className="w-full text-accent">
+        {/* the line draws itself: it counts as 1 long, so one dash covers it */}
+        <polyline
+          points={points.join(" ")}
+          pathLength={1}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          className="[stroke-dasharray:1] motion-safe:transition-[stroke-dashoffset] motion-safe:duration-1000 motion-safe:starting:[stroke-dashoffset:1]"
+        />
       </svg>
       <figcaption className="text-sm">{summary}</figcaption>
     </figure>
@@ -33,7 +41,7 @@ function Sparkline({ label, values }: { label: string; values: number[] }) {
 
 function History({ points }: { points: Point[] }) {
   return (
-    <div className="overflow-x-auto" role="region" aria-label="History" tabIndex={0}>
+    <div className={`${card} overflow-x-auto`} role="region" aria-label="History" tabIndex={0}>
       <table aria-label="Analyses over time" className="w-full">
         <thead>
           <tr>
@@ -46,7 +54,7 @@ function History({ points }: { points: Point[] }) {
         </thead>
         <tbody>
           {points.map((point) => (
-            <tr key={point.id}>
+            <tr key={point.id} className={hoverRow}>
               <td className={cell}>{when(point.at)}</td>
               {MEASURES.map((measure, i) => (
                 <td key={measure} className={cell}>
@@ -69,7 +77,7 @@ function Trend({ points }: { points: Point[] }) {
       {points.length === 1 ? (
         <p>Analyse the repository again to see how these change.</p>
       ) : (
-        <div className="flex flex-wrap gap-4">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {MEASURES.map((measure, i) => (
             <Sparkline key={measure} label={measure} values={points.map((point) => point.values.at(i) ?? 0)} />
           ))}

@@ -74,7 +74,7 @@ export function GraphCanvas({ drawing, look, focus, onNode, onGroup }: Props) {
       role="img"
       aria-label={`${drawing.nodes.length} symbols in circles`}
       viewBox={`${corner} ${view} ${view}`}
-      className="max-h-[75vh] w-full cursor-pointer rounded border"
+      className="max-h-[70vh] w-full cursor-pointer rounded-xl border border-line bg-surface shadow-sm"
       onClick={clicked}
     >
       {drawing.groups.map((group) => (

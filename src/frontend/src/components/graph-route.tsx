@@ -22,10 +22,10 @@ function answer(nodes: GraphNode[], { from, to }: Ends, way: string[]): string {
 /** How one symbol reaches another, whichever way the links point. */
 export function GraphRoute({ nodes, ends, way, onEnds }: Props) {
   return (
-    <fieldset className="flex flex-wrap items-center gap-2">
+    <fieldset className="flex flex-col gap-2">
       <legend>Path between two symbols</legend>
       {(["from", "to"] as const).map((end) => (
-        <label key={end} className="flex items-center gap-2">
+        <label key={end} className="flex flex-col gap-1">
           {end === "from" ? "From" : "To"}
           <input
             list="graph-symbols"

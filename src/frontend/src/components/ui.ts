@@ -14,4 +14,4 @@ export const problem = "text-red-700 dark:text-red-400";
 export const cell = "border-b border-line py-2 pr-6 text-left";
 export const hoverRow = "motion-safe:transition-colors hover:bg-accent/10";
 export const tab =
-  "inline-block rounded-full border border-line px-3 py-1 text-sm text-ink motion-safe:transition-colors hover:border-accent aria-[current=page]:border-accent aria-[current=page]:bg-accent/20 aria-[current=page]:font-semibold";
+  "inline-flex items-center gap-2 rounded-full border border-line px-3 py-1 text-sm text-ink motion-safe:transition-colors hover:border-accent aria-[current=page]:border-accent aria-[current=page]:bg-accent/20 aria-[current=page]:font-semibold";

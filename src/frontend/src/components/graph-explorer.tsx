@@ -12,7 +12,7 @@ import { GraphCanvas } from "./graph-canvas";
 import { GraphDetails } from "./graph-details";
 import { GraphFind } from "./graph-find";
 import { GraphRoute, type Ends } from "./graph-route";
-import { secondary } from "./ui";
+import { card, secondary } from "./ui";
 
 type Props = {
   repoId: string;
@@ -67,32 +67,43 @@ export function GraphExplorer({ repoId, wanted, graph, noun, shares }: Props) {
   const focus = drawing.groups.find((group) => group.id === zoomed);
 
   return (
-    <>
-      <p>
-        {plural(graph.nodes.length, noun)}, {plural(graph.links.length, "connection")}
-      </p>
-      <GraphFind text={text} matches={matches} onText={setText} onPick={pick} />
-      <GraphRoute nodes={graph.nodes} ends={ends} way={way} onEnds={setEnds} />
-      {focus && (
-        <button type="button" className={`${secondary} self-start`} onClick={() => setZoomed("")}>
-          Show all
-        </button>
-      )}
-      <GraphCanvas
-        drawing={drawing}
-        look={{ ...look, shares: coloured }}
-        focus={focus}
-        onNode={setPicked}
-        onGroup={setZoomed}
-      />
-      {node && (
-        <GraphDetails
-          repoId={repoId}
-          wanted={wanted}
-          node={node}
-          connections={touching(graph.links, node.id).length}
+    // the drawing first, so it is on screen with the controls; what asks about it stands beside it
+    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="flex min-w-0 flex-col gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-muted">
+            {plural(graph.nodes.length, noun)}, {plural(graph.links.length, "connection")}
+          </p>
+          {focus && (
+            <button type="button" className={secondary} onClick={() => setZoomed("")}>
+              Show all
+            </button>
+          )}
+        </div>
+        <GraphCanvas
+          drawing={drawing}
+          look={{ ...look, shares: coloured }}
+          focus={focus}
+          onNode={setPicked}
+          onGroup={setZoomed}
         />
-      )}
-    </>
+      </div>
+      <aside aria-label="About the graph" className="flex min-w-0 flex-col gap-4">
+        <div className={card}>
+          <GraphFind text={text} matches={matches} onText={setText} onPick={pick} />
+        </div>
+        <div className={card}>
+          <GraphRoute nodes={graph.nodes} ends={ends} way={way} onEnds={setEnds} />
+        </div>
+        {node && (
+          <GraphDetails
+            repoId={repoId}
+            wanted={wanted}
+            node={node}
+            connections={touching(graph.links, node.id).length}
+          />
+        )}
+      </aside>
+    </div>
   );
 }
