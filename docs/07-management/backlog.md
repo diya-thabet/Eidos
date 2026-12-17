@@ -33,6 +33,8 @@ Phases are in the [redesign plan](../04-phases/redesign-plan.md). The
 - **The web app cannot choose a model provider** for questions, reviews or documents; it uses the default.
 - **The graph page reads the graph in pages of 1,000** (about 40 requests on a large repository) and draws every
   circle. A very large repository needs one endpoint that returns a ready, limited graph.
+  Seen on 2026-12-17 (2,608 files): the code map shows 5,000 of 10,824 methods, drawn in 6 seconds. One endpoint
+  returning every file and function, with its figures, would let the map be complete.
 - **A provider's connection test fetches whatever address an administrator enters** and returns part of the answer.
   Deployments that must not let administrators reach the internal network need an allow list.
 - **Kubernetes has no web app**: `deploy/kubernetes/` runs the API (with a migration step) and its services, and
