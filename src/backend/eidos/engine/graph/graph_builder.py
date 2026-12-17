@@ -28,6 +28,12 @@ _OWN_RECEIVERS = frozenset({None, "self", "this", "cls", "Self"})
 _BUILTINS = frozenset(dir(builtins))
 # names that mean a standard library or the platform, without an import that says so
 _OUTSIDE = frozenset({"console", "std", "window", "document", "process"})
+# languages that call into one another; any other file extension is a language of its own
+_LANGUAGES = {
+    ".pyi": ".py",
+    **dict.fromkeys((".tsx", ".js", ".jsx", ".mjs", ".cjs"), ".ts"),
+    **dict.fromkeys((".h", ".cc", ".cpp", ".cxx", ".hh", ".hpp"), ".c"),
+}
 _TYPE_KINDS = frozenset(
     {SymbolKind.CLASS, SymbolKind.INTERFACE, SymbolKind.STRUCT, SymbolKind.ENUM, SymbolKind.RECORD}
 )
@@ -81,26 +87,33 @@ class CodeGraph:
         self._build_modules()
 
     def _resolve_call_targets(self) -> None:
-        """Resolve short call targets to full fq_names when possible.
+        """Resolve short names in edges to full fq_names, never across languages."""
+        symbols: dict[str, list[SymbolInfo]] = defaultdict(list)
+        for symbol in self.symbols.values():
+            symbols[_language(symbol.file_path)].append(symbol)
+        edges: dict[str, list[EdgeInfo]] = defaultdict(list)
+        for edge in self.edges:
+            if edge.target_fq_name not in self.symbols:
+                edges[_language(edge.file_path)].append(edge)
+        for language, unresolved in edges.items():
+            self._resolve_within(symbols.get(language, []), unresolved)
 
-        E.g., 'GameEngine.start' -> 'com.galactic.core.GameEngine.start'
-        by matching against the known symbol table suffix. A name without a
-        receiver is resolved by where the call is made from.
-        """
+    def _resolve_within(self, symbols: list[SymbolInfo], edges: list[EdgeInfo]) -> None:
+        """E.g. 'GameEngine.start' -> 'com.galactic.core.GameEngine.start', by matching the
+        symbol table's suffixes. A name without a receiver is resolved by where the call is
+        made from."""
         # Build suffix lookup: 'ClassName.method' -> 'full.fq.ClassName.method'
         suffix_map: dict[str, str] = {}
-        for fq in self.symbols:
-            parts = fq.rsplit(".", 2)
+        for symbol in symbols:
+            parts = symbol.fq_name.rsplit(".", 2)
             if len(parts) >= 2:
                 short = parts[-2] + "." + parts[-1]  # ClassName.method
-                suffix_map[short] = fq
-            suffix_map[parts[-1]] = fq  # just method name (last resort)
+                suffix_map[short] = symbol.fq_name
+            suffix_map[parts[-1]] = symbol.fq_name  # just method name (last resort)
 
-        free_functions = self._free_symbols_by_name()
-        members = self._members_by_name()
-        for edge in self.edges:
-            if edge.target_fq_name in self.symbols:
-                continue
+        free_functions = self._free_symbols_by_name(symbols)
+        members = self._members_by_name(symbols)
+        for edge in edges:
             name = edge.target_fq_name
             if edge.edge_type == EdgeType.CALLS and edge.receiver == "":
                 # a plain call cannot mean a method: unresolved is better than wrong
@@ -115,6 +128,8 @@ class CodeGraph:
                 resolved = self._on_receiver(
                     edge, free_functions.get(name, []), members.get(name, [])
                 )
+            elif edge.edge_type == EdgeType.IMPORTS:
+                resolved = _imported(name, symbols)
             else:
                 resolved = suffix_map.get(name)
             if resolved:
@@ -124,17 +139,17 @@ class CodeGraph:
         parent = self.symbols.get(symbol.parent_fq_name or "")
         return parent is not None and parent.kind in _TYPE_KINDS
 
-    def _free_symbols_by_name(self) -> dict[str, list[SymbolInfo]]:
+    def _free_symbols_by_name(self, symbols: list[SymbolInfo]) -> dict[str, list[SymbolInfo]]:
         """Functions and types that can be called by their name alone."""
         by_name: dict[str, list[SymbolInfo]] = defaultdict(list)
-        for symbol in self.symbols.values():
+        for symbol in symbols:
             if not self._is_member(symbol):
                 by_name[symbol.name].append(symbol)
         return by_name
 
-    def _members_by_name(self) -> dict[str, list[SymbolInfo]]:
+    def _members_by_name(self, symbols: list[SymbolInfo]) -> dict[str, list[SymbolInfo]]:
         by_name: dict[str, list[SymbolInfo]] = defaultdict(list)
-        for symbol in self.symbols.values():
+        for symbol in symbols:
             if self._is_member(symbol):
                 by_name[symbol.name].append(symbol)
         return by_name
@@ -268,6 +283,20 @@ def _module_names(symbol: SymbolInfo) -> set[str]:
     names = {path[-1].rsplit(".", 1)[0], symbol.namespace.rsplit(".", 1)[-1]}
     names.update(path[-2:-1])
     return names - {""}
+
+
+def _language(path: str) -> str:
+    extension = PurePosixPath(path.replace("\\", "/")).suffix.lower()
+    return _LANGUAGES.get(extension, extension)
+
+
+def _imported(name: str, symbols: list[SymbolInfo]) -> str | None:
+    """The one symbol an import names in full. A single word is a module or a library: it does
+    not mean whatever happens to end in it."""
+    if "." not in name:
+        return None
+    found = [s.fq_name for s in symbols if s.fq_name.endswith(f".{name}")]
+    return found[0] if len(found) == 1 else None
 
 
 def _last_part(module: str) -> str:
