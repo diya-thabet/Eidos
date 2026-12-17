@@ -44,9 +44,14 @@ class TestFingerprint:
         fp2 = compute_fingerprint("CC002", "mod.func", "main.py", 10)
         assert fp1 != fp2
 
-    def test_different_line(self):
+    def test_a_symbol_that_moved_is_the_same_finding(self):
         fp1 = compute_fingerprint("CC001", "mod.func", "main.py", 10)
         fp2 = compute_fingerprint("CC001", "mod.func", "main.py", 20)
+        assert fp1 == fp2
+
+    def test_without_a_symbol_the_line_tells_findings_apart(self):
+        fp1 = compute_fingerprint("CC001", "", "main.py", 10)
+        fp2 = compute_fingerprint("CC001", "", "main.py", 20)
         assert fp1 != fp2
 
     def test_different_file(self):

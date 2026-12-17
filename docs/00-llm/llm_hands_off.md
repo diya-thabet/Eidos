@@ -91,6 +91,12 @@ The order is in [the backlog](../07-management/backlog.md).
 
 ## 8. Session log (newest first)
 
+### 2026-12-17: search totals and the health comparison
+
+- Search counts and ranks in the database (PR 51).
+- Analyses now save their health findings, so `/health/diff` works with nothing uploaded. A finding about a symbol
+  keeps its identity when its line moves. Older snapshots have no findings: analyse them again.
+
 ### 2026-12-17: the stack check runs an analysis; sign-in errors fixed
 
 - `tools/ci/stack_smoke.py` now analyses `pallets/markupsafe` through the web app, so CI proves the worker

@@ -26,9 +26,11 @@ def compute_fingerprint(
 ) -> str:
     """Compute a stable fingerprint for a finding.
 
-    This allows comparing findings across snapshots even if IDs differ.
+    This allows comparing findings across snapshots even if IDs differ. A finding about a symbol
+    stays the same when the code above it grows, so its line counts only when there is no symbol.
     """
-    content = f"{rule_id}:{symbol_fq_name}:{file_path}:{line}"
+    place = symbol_fq_name or line
+    content = f"{rule_id}:{place}:{file_path}"
     return hashlib.sha256(content.encode()).hexdigest()[:32]
 
 

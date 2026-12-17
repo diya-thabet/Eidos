@@ -37,8 +37,7 @@ Phases are in the [redesign plan](../04-phases/redesign-plan.md). Next in line:
   `default` profile listed on them activates nothing.
 - **Kubernetes has no web app**: `deploy/kubernetes/` runs the API (with a migration step) and its services, and
   nothing in CI applies these files.
-- **The health comparison is empty for a normal analysis**: `/health/diff` compares only findings a client uploaded
-  to `/health/findings`, so without that it reports nothing new and nothing fixed.
+- **Health comparison:** snapshots analysed before 2026-12-17 have no stored findings; analyse them again.
 - **Code health below 9** (local CodeScene scores, 2026-12-16): the parsers, `answer_builder.py`,
   `llm_providers.py`, and the diagram and blame endpoints.
 - **Document generators take 5 to 7 arguments**, which CodeScene counts against them.
