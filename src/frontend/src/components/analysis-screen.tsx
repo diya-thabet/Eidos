@@ -8,6 +8,7 @@ import { screen } from "@/lib/links";
 import { DataTable } from "./data-table";
 import { Loading } from "./kit";
 import { RepoScreen } from "./repo-screen";
+import { tab } from "./ui";
 import { useAnalysis } from "./use-analysis";
 import { useSnapshot } from "./use-snapshot";
 
@@ -27,13 +28,13 @@ export function AnalysisScreen({ repoId, view, wanted }: Props) {
       failure={failure || result.failure}
       title={analysis.label}
     >
-      <ul aria-label="Analyses" className="flex flex-wrap gap-4">
+      <ul aria-label="Analyses" className="flex flex-wrap gap-2">
         {ANALYSES.map((each) => (
           <li key={each.view}>
             <Link
               href={screen(repoId, "analysis", { view: each.view, snapshot: wanted })}
               aria-current={each === analysis ? "page" : undefined}
-              className={each === analysis ? "font-semibold" : "underline"}
+              className={tab}
             >
               {each.label}
             </Link>

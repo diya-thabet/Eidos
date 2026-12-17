@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { Cell, TableData } from "@/lib/analyses";
 import { screen } from "@/lib/links";
 
-import { cell } from "./ui";
+import { card, cell, hoverRow } from "./ui";
 
 const SHOWN = 100;
 
@@ -24,8 +24,8 @@ export function DataTable({ data, repoId, wanted }: Where & { data: TableData })
   return (
     <section className="flex flex-col gap-1">
       <h2 className="text-xl font-semibold">{data.title}</h2>
-      <div className="overflow-x-auto" tabIndex={0} role="group" aria-label={`${data.title}, scrollable`}>
-        <table aria-label={data.title}>
+      <div className={`${card} overflow-x-auto`} tabIndex={0} role="group" aria-label={`${data.title}, scrollable`}>
+        <table aria-label={data.title} className="w-full">
           <thead>
             <tr>
               {data.head.map((heading) => (
@@ -37,7 +37,7 @@ export function DataTable({ data, repoId, wanted }: Where & { data: TableData })
           </thead>
           <tbody>
             {data.rows.slice(0, SHOWN).map((row, position) => (
-              <tr key={position}>
+              <tr key={position} className={hoverRow}>
                 {row.map((value, column) => (
                   <td key={column} className={`${cell} ${typeof value === "object" ? "break-all" : "break-words"}`}>
                     <Value value={value} repoId={repoId} wanted={wanted} />
