@@ -8,6 +8,10 @@ export type RepoStatus = Schemas["RepoStatus"];
 export type Overview = Schemas["AnalysisOverview"];
 export type HealthScore = Schemas["HealthScoreOut"];
 export type SnapshotDiff = Schemas["SnapshotDiffResponse"];
+export type SourceFile = Schemas["FileOut"];
+export type SymbolDetail = Schemas["SymbolOut"];
+export type Callers = Schemas["CallersResponse"];
+export type SymbolPage = Omit<Schemas["PaginatedResponse"], "items"> & { items: SymbolDetail[] };
 
 /** The API declares the health report as a free-form object, so it cannot be generated. */
 export type Finding = {

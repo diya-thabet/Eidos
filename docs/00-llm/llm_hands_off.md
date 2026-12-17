@@ -88,6 +88,12 @@ The order is in [the backlog](../07-management/backlog.md).
 
 ## 8. Session log (newest first)
 
+### 2026-12-17: files and symbols in the web app
+
+- Done: `/repos/{id}/files`, `/symbols` and `/symbol?name=`, tried on the real API. Fixed: asking for an
+  overloaded symbol gave a server error.
+- Next: dead code, coupling, dependencies, duplication, cycles, hotspots ([web parity](../02-architecture/web-parity.md)).
+
 ### 2026-12-17: fast deletes
 
 - Done: every foreign key is indexed (migration `002_fk_indexes`) and deleting a repository or snapshot is one
