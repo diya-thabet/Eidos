@@ -153,6 +153,10 @@ test("risk, trends and providers are accessible and harmless", async ({ page }) 
   await page.getByRole("link", { name: "Model providers" }).click();
   await page.getByRole("button", { name: /^Test / }).click();
   await expect(page.getByRole("status")).toContainText(HOSTILE);
+  await page.getByLabel(/^Test prompt for /).fill("hello");
+  await page.getByRole("button", { name: /^Send to / }).click();
+  await expect(page.getByText(`Failed: ${HOSTILE}`)).toBeVisible();
+  await page.getByRole("button", { name: /^Edit / }).click();
   await audit(page);
 
   await expectHarmless(page, problems);

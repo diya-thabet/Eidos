@@ -30,6 +30,7 @@ const dead = { fq_name: HOSTILE, file_path: HOSTILE, start_line: 1 };
 const provider = { id: "p1", name: HOSTILE, base_url: HOSTILE, default_model: HOSTILE, has_api_key: true };
 const report = {
   "/admin/llm-providers": [provider],
+  "/admin/llm-providers/chat": { error: HOSTILE },
   "/admin/llm-providers/p1/test": { status: "error", detail: HOSTILE },
   [`${AT}/hotspots?limit=500`]: { items: [{ fq_name: HOSTILE, risk_score: 20 }] },
   [`${AT}/coupling`]: { avg_instability: 0.4, modules: [] },
