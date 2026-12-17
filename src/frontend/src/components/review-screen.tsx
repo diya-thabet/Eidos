@@ -5,6 +5,7 @@ import { type FormEvent, useState } from "react";
 import { api, type Review } from "@/lib/api";
 
 import { Badge, Loading } from "./kit";
+import { Markdown } from "./markdown";
 import { RepoScreen } from "./repo-screen";
 import { SymbolLink } from "./symbol-link";
 import { card, enter, field, primary, problem, SEVERITY } from "./ui";
@@ -35,7 +36,7 @@ function Verdict({ repoId, wanted, review }: Where & { review: Review }) {
       <p className={`${card} text-lg font-semibold`}>
         Risk {review.risk_score} of 100 ({review.risk_level}), {review.files_changed.length} files changed
       </p>
-      {review.llm_summary && <p className="whitespace-pre-wrap break-words">{review.llm_summary}</p>}
+      {review.llm_summary && <Markdown text={review.llm_summary} />}
       <Findings findings={review.findings} />
       <h2 className="text-xl font-semibold">Also affected</h2>
       <ul aria-label="Also affected" className={`${card} flex flex-col gap-1`}>
