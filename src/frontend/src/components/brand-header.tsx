@@ -1,19 +1,26 @@
 import Link from "next/link";
 
-/** The Eidos emblem in Althabet's colours, drawn here so that it follows the theme. */
+/** The Eidos eye in Althabet's colours, drawn here so that it follows the theme. */
 function Mark() {
-  const side = "M425 20C205 20 30 245 30 490C30 715 190 860 400 955C500 1000 590 1012 668 992C600 996 520 975 440 945C240 850 80 690 80 490C80 270 230 42 425 42Z";
   return (
-    <svg viewBox="0 0 850 1010" aria-hidden="true" className="h-12 w-10">
-      <path className="fill-accent" d={side} />
-      <path className="fill-accent" d={side} transform="matrix(-1 0 0 1 850 0)" />
-      <path
-        className="fill-none stroke-ink"
-        strokeWidth="24"
-        strokeLinejoin="round"
-        strokeLinecap="round"
-        d="M425 178L662 340V620L425 780L190 620V340ZM425 178L662 620H190ZM190 340H662L425 780ZM425 347L548 552H302ZM425 178V347M302 552L190 620M548 552L662 620"
-      />
+    <svg viewBox="4 12 56 40" aria-hidden="true" className="h-10 w-14">
+      <ellipse cx="32" cy="32" rx="24" ry="15" strokeWidth="1.8" opacity="0.25" className="stroke-accent fill-none" />
+      <path d="M8 32C8 32 18 17 32 17s24 15 24 15-10 15-24 15S8 32 8 32z" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="stroke-accent fill-none" />
+      <circle cx="32" cy="32" r="10" strokeWidth="2.5" className="stroke-ink fill-none" />
+      <circle cx="32" cy="32" r="4.5" className="fill-ink" />
+      <circle cx="30.5" cy="30.5" r="1.5" opacity="0.55" className="fill-paper" />
+      <circle cx="14" cy="28" r="1.8" opacity="0.8" className="fill-accent" />
+      <circle cx="14" cy="36" r="1.8" opacity="0.8" className="fill-accent" />
+      <circle cx="50" cy="28" r="1.8" opacity="0.8" className="fill-accent" />
+      <circle cx="50" cy="36" r="1.8" opacity="0.8" className="fill-accent" />
+      <circle cx="32" cy="18.5" r="1.6" opacity="0.7" className="fill-accent" />
+      <circle cx="32" cy="45.5" r="1.6" opacity="0.7" className="fill-accent" />
+      <line x1="15.5" y1="28.5" x2="22.5" y2="30" strokeWidth="1" opacity="0.45" strokeLinecap="round" className="stroke-accent fill-none" />
+      <line x1="15.5" y1="35.5" x2="22.5" y2="34" strokeWidth="1" opacity="0.45" strokeLinecap="round" className="stroke-accent fill-none" />
+      <line x1="48.5" y1="28.5" x2="41.5" y2="30" strokeWidth="1" opacity="0.45" strokeLinecap="round" className="stroke-accent fill-none" />
+      <line x1="48.5" y1="35.5" x2="41.5" y2="34" strokeWidth="1" opacity="0.45" strokeLinecap="round" className="stroke-accent fill-none" />
+      <line x1="32" y1="20" x2="32" y2="22.5" strokeWidth="1" opacity="0.45" strokeLinecap="round" className="stroke-accent fill-none" />
+      <line x1="32" y1="44" x2="32" y2="41.5" strokeWidth="1" opacity="0.45" strokeLinecap="round" className="stroke-accent fill-none" />
     </svg>
   );
 }
@@ -23,7 +30,7 @@ export function BrandHeader() {
     <header className="mx-auto w-full max-w-4xl px-4 pt-4">
       <Link href="/" className="inline-flex items-center gap-2 text-ink">
         <Mark />
-        <span className="font-serif text-2xl font-bold uppercase tracking-widest">Eidos</span>{" "}
+        <span className="text-2xl font-bold tracking-tight">Eidos</span>{" "}
         <span className="text-sm opacity-80">developed by Althabet</span>
       </Link>
     </header>

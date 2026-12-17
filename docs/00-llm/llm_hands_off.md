@@ -93,8 +93,8 @@ The order is in [the backlog](../07-management/backlog.md).
 
 ### 2026-12-17: the Eidos logo stays
 
-- The owner wants the Eidos logo (crystal in an oval), not Althabet's mark, in Althabet's colours, with
-  "developed by Althabet". Redrawn as vectors from the old `images/Eidos.png`.
+- The owner wants the Eidos **eye** logo (the old `logo.svg`), not Althabet's mark and not the crystal in
+  `Eidos.png`, in Althabet's colours, with "developed by Althabet".
 
 ### 2026-12-17: Redis, Qdrant, plans and quotas removed (D6 done)
 

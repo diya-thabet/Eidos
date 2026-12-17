@@ -9,11 +9,11 @@ last_updated: 2026-12-17
 
 # Brand
 
-Eidos is developed by Althabet (ثابت). It keeps its own logo, the crystal in an oval, drawn in Althabet's colours.
+Eidos is developed by Althabet (ثابت). It keeps its own logo, the eye, in Althabet's colours.
 
 | Colour | Value | Use |
 |---|---|---|
-| Zitouna green | `#4A6450` | the oval, main actions, links on ivory |
+| Zitouna green | `#4A6450` | the eye, main actions, links on ivory |
 | Ivory | `#F2F0E9` | light background, text on graphite and on green |
 | Graphite | `#191A17` | text, dark background |
 | Sage | `#A9C1A9` | links and accents on graphite |
