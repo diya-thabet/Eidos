@@ -22,11 +22,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang="en" data-theme={theme || undefined}>
       <body>
-        <BrandHeader />
-        {children}
-        <footer>
+        <BrandHeader>
           <ThemeSwitch initial={theme} />
-        </footer>
+        </BrandHeader>
+        {children}
       </body>
     </html>
   );

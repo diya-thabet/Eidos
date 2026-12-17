@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { SignInForm } from "./sign-in-form";
 
 const push = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: push }) }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ replace: push }) }));
 
 afterEach(() => {
   cleanup();

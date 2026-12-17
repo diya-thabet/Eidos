@@ -7,7 +7,7 @@ import { Repositories } from "./repositories";
 import { ThemeSwitch } from "./theme-switch";
 
 const router = { replace: vi.fn() };
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => router }));
 
 afterEach(() => {
   cleanup();

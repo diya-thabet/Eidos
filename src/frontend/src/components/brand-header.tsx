@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 /** The Eidos eye in Althabet's colours, drawn here so that it follows the theme. */
 function Mark() {
@@ -25,14 +26,17 @@ function Mark() {
   );
 }
 
-export function BrandHeader() {
+export function BrandHeader({ children }: { children?: ReactNode }) {
   return (
-    <header className="mx-auto w-full max-w-4xl px-4 pt-4">
-      <Link href="/" className="inline-flex items-center gap-2 text-ink">
-        <Mark />
-        <span className="text-2xl font-bold tracking-tight">Eidos</span>{" "}
-        <span className="text-sm opacity-80">developed by Althabet</span>
-      </Link>
+    <header className="sticky top-0 z-20 border-b border-line bg-paper/90 backdrop-blur">
+      <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-2">
+        <Link href="/" className="inline-flex items-center gap-2 text-ink">
+          <Mark />
+          <span className="text-2xl font-bold tracking-tight">Eidos</span>{" "}
+          <span className="hidden text-sm text-muted sm:inline">developed by Althabet</span>
+        </Link>
+        {children}
+      </div>
     </header>
   );
 }

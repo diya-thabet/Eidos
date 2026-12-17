@@ -5,7 +5,7 @@ import { RepositoryReport } from "./repository-report";
 
 const replace = vi.fn();
 const router = { replace }; // like Next, the same object on every render
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => router }));
 
 afterEach(() => {
   cleanup();
