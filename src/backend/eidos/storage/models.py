@@ -106,7 +106,7 @@ class Repo(Base):
 
     id: Mapped[str] = mapped_column(String(24), primary_key=True)
     owner_id: Mapped[str | None] = mapped_column(
-        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
     )
     name: Mapped[str] = mapped_column(String(256), nullable=False)
     url: Mapped[str] = mapped_column(SafeText, nullable=False)
@@ -124,7 +124,7 @@ class Repo(Base):
 
     owner: Mapped[User | None] = relationship(back_populates="repos")
     snapshots: Mapped[list[RepoSnapshot]] = relationship(
-        back_populates="repo", cascade="all, delete-orphan"
+        back_populates="repo", cascade="all, delete-orphan", passive_deletes=True
     )
 
 
@@ -132,7 +132,9 @@ class RepoSnapshot(Base):
     __tablename__ = "repo_snapshots"
 
     id: Mapped[str] = mapped_column(String(24), primary_key=True)
-    repo_id: Mapped[str] = mapped_column(ForeignKey("repos.id", ondelete="CASCADE"), nullable=False)
+    repo_id: Mapped[str] = mapped_column(
+        ForeignKey("repos.id", ondelete="CASCADE"), nullable=False, index=True
+    )
     commit_sha: Mapped[str | None] = mapped_column(String(40), nullable=True)
     commit_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     status: Mapped[SnapshotStatus] = mapped_column(
@@ -148,7 +150,7 @@ class RepoSnapshot(Base):
 
     repo: Mapped[Repo] = relationship(back_populates="snapshots")
     files: Mapped[list[File]] = relationship(
-        back_populates="snapshot", cascade="all, delete-orphan"
+        back_populates="snapshot", cascade="all, delete-orphan", passive_deletes=True
     )
 
 
@@ -262,8 +264,7 @@ class QualityGateResult(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     gate_id: Mapped[int] = mapped_column(
-        ForeignKey("quality_gates.id", ondelete="CASCADE"),
-        nullable=False,
+        ForeignKey("quality_gates.id", ondelete="CASCADE"), nullable=False, index=True
     )
     snapshot_id: Mapped[str] = mapped_column(
         ForeignKey("repo_snapshots.id", ondelete="CASCADE"),
@@ -461,8 +462,7 @@ class TeamRepoAccess(Base):
         nullable=False,
     )
     repo_id: Mapped[str] = mapped_column(
-        ForeignKey("repos.id", ondelete="CASCADE"),
-        nullable=False,
+        ForeignKey("repos.id", ondelete="CASCADE"), nullable=False, index=True
     )
     level: Mapped[str] = mapped_column(String(16), default="viewer")
     granted_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
@@ -536,8 +536,12 @@ class UserSubscription(Base):
     __tablename__ = "user_subscriptions"
 
     id: Mapped[str] = mapped_column(String(24), primary_key=True)
-    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
-    plan_id: Mapped[str] = mapped_column(ForeignKey("plans.id", ondelete="CASCADE"), nullable=False)
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    plan_id: Mapped[str] = mapped_column(
+        ForeignKey("plans.id", ondelete="CASCADE"), nullable=False, index=True
+    )
     started_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
@@ -577,7 +581,7 @@ class Symbol(Base):
         ForeignKey("repo_snapshots.id", ondelete="CASCADE"), nullable=False
     )
     file_id: Mapped[int | None] = mapped_column(
-        ForeignKey("files.id", ondelete="SET NULL"), nullable=True
+        ForeignKey("files.id", ondelete="SET NULL"), nullable=True, index=True
     )
     kind: Mapped[str] = mapped_column(String(32), nullable=False)  # class, method, etc.
     name: Mapped[str] = mapped_column(SafeText, nullable=False)
@@ -623,10 +627,10 @@ class Edge(Base):
         ForeignKey("repo_snapshots.id", ondelete="CASCADE"), nullable=False
     )
     source_symbol_id: Mapped[int | None] = mapped_column(
-        ForeignKey("symbols.id", ondelete="CASCADE"), nullable=True
+        ForeignKey("symbols.id", ondelete="CASCADE"), nullable=True, index=True
     )
     target_symbol_id: Mapped[int | None] = mapped_column(
-        ForeignKey("symbols.id", ondelete="CASCADE"), nullable=True
+        ForeignKey("symbols.id", ondelete="CASCADE"), nullable=True, index=True
     )
     source_fq_name: Mapped[str] = mapped_column(SafeText, nullable=False)
     target_fq_name: Mapped[str] = mapped_column(SafeText, nullable=False)

@@ -88,6 +88,12 @@ The order is in [the backlog](../07-management/backlog.md).
 
 ## 8. Session log (newest first)
 
+### 2026-12-17: fast deletes
+
+- Done: every foreign key is indexed (migration `002_fk_indexes`) and deleting a repository or snapshot is one
+  statement that the database cascades. **An existing database needs `alembic upgrade head`.**
+- Rule: a new foreign key needs an index, and a new cascading relationship needs `passive_deletes=True`.
+
 ### 2026-12-17: snapshots in the web app
 
 - Done: list, compare (symbols) and delete at `/repos/{id}/snapshots`; a report can show any finished snapshot.
