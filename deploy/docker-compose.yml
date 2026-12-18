@@ -43,10 +43,13 @@ services:
     environment:
       EIDOS_DATABASE_URL: postgresql+asyncpg://eidos:eidos@postgres:5432/eidos
       EIDOS_REPOS_DATA_DIR: /data/repos
+      EIDOS_SEMANTIC_SEARCH: ${EIDOS_SEMANTIC_SEARCH:-false}
+      EIDOS_MODELS_DIR: /data/models
       EIDOS_EDITION: client
       EIDOS_AUTH_ENABLED: "true"
     volumes:
       - repos_data:/data/repos
+      - models_data:/data/models
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -70,9 +73,12 @@ services:
     environment:
       EIDOS_DATABASE_URL: postgresql+asyncpg://eidos:eidos@postgres:5432/eidos
       EIDOS_REPOS_DATA_DIR: /data/repos
+      EIDOS_SEMANTIC_SEARCH: ${EIDOS_SEMANTIC_SEARCH:-false}
+      EIDOS_MODELS_DIR: /data/models
       EIDOS_EDITION: client
     volumes:
       - repos_data:/data/repos
+      - models_data:/data/models
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -93,9 +99,12 @@ services:
     environment:
       EIDOS_DATABASE_URL: postgresql+asyncpg://eidos:eidos@postgres:5432/eidos
       EIDOS_REPOS_DATA_DIR: /data/repos
+      EIDOS_SEMANTIC_SEARCH: ${EIDOS_SEMANTIC_SEARCH:-false}
+      EIDOS_MODELS_DIR: /data/models
       EIDOS_EDITION: internal
     volumes:
       - repos_data:/data/repos
+      - models_data:/data/models
       - ../src/backend/eidos:/app/eidos
     depends_on:
       migrate:
@@ -132,10 +141,13 @@ services:
     environment:
       EIDOS_DATABASE_URL: postgresql+asyncpg://eidos:eidos@postgres:5432/eidos
       EIDOS_REPOS_DATA_DIR: /data/repos
+      EIDOS_SEMANTIC_SEARCH: ${EIDOS_SEMANTIC_SEARCH:-false}
+      EIDOS_MODELS_DIR: /data/models
       EIDOS_EDITION: internal
       EIDOS_AUTH_ENABLED: "false"
     volumes:
       - repos_data:/data/repos
+      - models_data:/data/models
       - ../src/backend/eidos:/app/eidos
     depends_on:
       migrate:
@@ -148,3 +160,4 @@ services:
 volumes:
   pgdata17:
   repos_data:
+  models_data:  # the search model, downloaded once

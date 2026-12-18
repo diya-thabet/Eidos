@@ -5,12 +5,14 @@ from __future__ import annotations
 import asyncio
 import logging
 import signal
+from collections.abc import Awaitable, Callable
 from contextlib import suppress
 
 from eidos.core import queue
 from eidos.core.config import settings
 from eidos.core.logs import configure_logging
 from eidos.core.tasks import run_ingestion
+from eidos.semantic.step import embed_some
 from eidos.storage.database import engine
 from eidos.storage.schema import check_schema
 
@@ -18,12 +20,19 @@ logger = logging.getLogger(__name__)
 
 
 async def work(
-    stop: asyncio.Event, process: queue.Process = run_ingestion, idle_seconds: float = 2.0
+    stop: asyncio.Event,
+    process: queue.Process = run_ingestion,
+    idle_seconds: float = 2.0,
+    embed: Callable[[], Awaitable[bool]] = embed_some,
 ) -> None:
-    """Takes one job after another until `stop` is set."""
+    """Takes one job after another until `stop` is set.
+
+    With no analysis waiting it spends the time on search by meaning, a batch at a time, so a new
+    analysis never waits for more than one batch.
+    """
     while not stop.is_set():
         try:
-            if await queue.run_next(process):
+            if await queue.run_next(process) or await embed():
                 continue
         except Exception:
             # the database being away must not end the worker

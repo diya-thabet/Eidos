@@ -18,6 +18,7 @@ from eidos.indexing.embedder import Embedder
 from eidos.indexing.indexer import COLLECTION_NAME
 from eidos.indexing.vector_store import VectorStore
 from eidos.reasoning.models import Question, QuestionType, RetrievalContext
+from eidos.semantic import lookup
 from eidos.storage.models import Edge, Summary, Symbol
 
 logger = logging.getLogger(__name__)
@@ -81,7 +82,7 @@ async def retrieve_context(
     if question.target_symbol:
         ctx.symbols = await _lookup_symbol(db, question.snapshot_id, question.target_symbol)
     else:
-        ctx.symbols = await _search_symbols_from_question(db, question.snapshot_id, question.text)
+        ctx.symbols = await _symbols_for_question(db, question.snapshot_id, question.text)
         if ctx.symbols:
             question.target_symbol = ctx.symbols[0]["fq_name"]
 
@@ -244,6 +245,29 @@ async def _lookup_symbol(db: AsyncSession, snapshot_id: str, target: str) -> lis
         .limit(MAX_GRAPH_SYMBOLS)
     )
     return [_symbol_to_dict(s) for s in result.scalars().all()]
+
+
+async def _symbols_for_question(
+    db: AsyncSession, snapshot_id: str, question_text: str
+) -> list[dict[str, Any]]:
+    """What the question means first (if search by meaning is ready), then what shares its words."""
+    near = await lookup.by_meaning(db, snapshot_id, question_text)
+    if not near:
+        return await _search_symbols_from_question(db, snapshot_id, question_text)
+    result = await db.execute(
+        select(Symbol).where(
+            Symbol.snapshot_id == snapshot_id, Symbol.fq_name.in_([each.fq_name for each in near])
+        )
+    )
+    by_name = {s.fq_name: _symbol_to_dict(s) for s in result.scalars()}
+    meant = [by_name[each.fq_name] for each in near if each.fq_name in by_name]
+    seen = {each["fq_name"] for each in meant}
+    worded = [
+        each
+        for each in await _search_symbols_from_question(db, snapshot_id, question_text)
+        if each["fq_name"] not in seen
+    ]
+    return (meant + worded)[:MAX_GRAPH_SYMBOLS]
 
 
 async def _search_symbols_from_question(

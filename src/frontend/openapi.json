@@ -2999,6 +2999,81 @@
     }
    }
   },
+  "/repos/{repo_id}/snapshots/{snapshot_id}/search/meaning": {
+   "get": {
+    "tags": [
+     "search"
+    ],
+    "summary": "Find symbols by meaning",
+    "description": "Nearest symbols to the question, a symbol named like it first. Only once every symbol has a vector: before that it says how far along it is and returns nothing, never a word search.",
+    "operationId": "search_by_meaning_repos__repo_id__snapshots__snapshot_id__search_meaning_get",
+    "parameters": [
+     {
+      "name": "repo_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Repo Id"
+      }
+     },
+     {
+      "name": "snapshot_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Snapshot Id"
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 500,
+       "title": "Q"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 50,
+       "minimum": 1,
+       "default": 20,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MeaningResults"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/repos/{repo_id}/snapshots/{snapshot_id}/diagram": {
    "get": {
     "tags": [
@@ -3329,7 +3404,7 @@
      "blame"
     ],
     "summary": "Get contributor stats per author",
-    "description": "Return per-author stats using full blame data from authors_json.\n\nEach symbol stores a JSON dict of {author: line_count} from git blame.\nThis gives accurate attribution \ufffd every author who wrote any line in a\nsymbol gets credit proportional to their contribution.",
+    "description": "Return per-author stats using full blame data from authors_json.\n\nEach symbol stores a JSON dict of {author: line_count} from git blame.\nThis gives accurate attribution � every author who wrote any line in a\nsymbol gets credit proportional to their contribution.",
     "operationId": "get_contributors_repos__repo_id__snapshots__snapshot_id__contributors_get",
     "parameters": [
      {
@@ -10073,6 +10148,43 @@
     ],
     "title": "LoginRequest"
    },
+   "MeaningResults": {
+    "properties": {
+     "state": {
+      "type": "string",
+      "enum": [
+       "unavailable",
+       "preparing",
+       "ready"
+      ],
+      "title": "State"
+     },
+     "done": {
+      "type": "integer",
+      "title": "Done",
+      "default": 0
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total",
+      "default": 0
+     },
+     "hits": {
+      "items": {
+       "$ref": "#/components/schemas/SearchHit"
+      },
+      "type": "array",
+      "title": "Hits",
+      "default": []
+     }
+    },
+    "type": "object",
+    "required": [
+     "state"
+    ],
+    "title": "MeaningResults",
+    "description": "`unavailable`: no model here. `preparing`: `done` of `total` symbols are ready."
+   },
    "MetricsOut": {
     "properties": {
      "fq_name": {
@@ -10695,6 +10807,51 @@
      "role"
     ],
     "title": "RoleUpdate"
+   },
+   "SearchHit": {
+    "properties": {
+     "entity_type": {
+      "type": "string",
+      "title": "Entity Type"
+     },
+     "entity_id": {
+      "type": "string",
+      "title": "Entity Id"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "snippet": {
+      "type": "string",
+      "title": "Snippet"
+     },
+     "file_path": {
+      "type": "string",
+      "title": "File Path",
+      "default": ""
+     },
+     "score": {
+      "type": "number",
+      "title": "Score",
+      "default": 1.0
+     },
+     "metadata": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Metadata",
+      "default": {}
+     }
+    },
+    "type": "object",
+    "required": [
+     "entity_type",
+     "entity_id",
+     "title",
+     "snippet"
+    ],
+    "title": "SearchHit",
+    "description": "A single search result."
    },
    "SignupRequest": {
     "properties": {

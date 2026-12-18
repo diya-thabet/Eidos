@@ -19,6 +19,7 @@ export type CallCycles = Schemas["CallCycleReportOut"];
 export type Hotspots = Schemas["HotspotsReport"];
 export type Contributors = Schemas["ContributorsReport"];
 export type Answer = Schemas["AskResponse"];
+export type MeaningResults = Schemas["MeaningResults"];
 export type Review = Schemas["ReviewReportOut"];
 export type Document = Schemas["GeneratedDocOut"];
 export type SymbolPage = Omit<Schemas["PaginatedResponse"], "items"> & { items: SymbolDetail[] };

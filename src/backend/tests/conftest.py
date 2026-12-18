@@ -56,6 +56,7 @@ async def override_get_db():
 async def create_tables():
     """Make sure the tables exist. They normally do: the schema is created once per process."""
     async with test_engine.begin() as conn:
+        await conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
         await conn.run_sync(Base.metadata.create_all)
 
 

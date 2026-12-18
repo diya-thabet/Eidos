@@ -42,5 +42,8 @@ Every setting the server reads, from `eidos/core/config.py`.
 | `EIDOS_RATE_LIMIT_ENABLED` | `True` |
 | `EIDOS_RATE_LIMIT_PER_SECOND` | `10.0` |
 | `EIDOS_RATE_LIMIT_BURST` | `500` |
+| `EIDOS_SEMANTIC_SEARCH` | `False` |
+| `EIDOS_SEMANTIC_MODEL` | `'jinaai/jina-embeddings-v2-base-code'` |
+| `EIDOS_MODELS_DIR` | `'/data/models'` |
 | `EIDOS_WEBHOOK_SECRET` | `''` |
 
