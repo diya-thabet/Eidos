@@ -66,7 +66,10 @@ and questions about the code. FastAPI backend, Next.js frontend. Being brought u
   from the working folder.
 - The owner wants ideas proposed with an explanation, then decides.
 - Some files are not UTF-8 (`src/backend/.env.example`, archived docs). Edit them byte-safely.
-- Embeddings use an in-memory store by default, so they are lost on restart.
+- Search by meaning (ADR 0004) keeps its vectors in PostgreSQL (`symbol_embeddings`), but the older summary pipeline
+  in `eidos/indexing` still embeds with a hash and keeps it in memory: placeholder, lost on restart, to be replaced.
+- Search by meaning is off unless `EIDOS_SEMANTIC_SEARCH=true`; the model (640 MB) downloads on first use into
+  `EIDOS_MODELS_DIR`. CI never downloads it: tests use `tests/fake_embedder.py`.
 - Changing `EIDOS_SECRET_KEY` makes stored tokens and LLM keys unreadable.
 - Declare fixed paths (`/llm-providers/status`) before `/{provider_id}` ones.
 - Routes declared as `@router.post("")` redirect a trailing slash: call `/repos`, not `/repos/`.
@@ -90,6 +93,15 @@ See [still wanted](../07-management/still_wanted_from_team.md).
 The order is in [the backlog](../07-management/backlog.md).
 
 ## 8. Session log (newest first)
+
+### 2026-12-18: search by meaning built
+
+- ADR 0004 (proposed), migration `005_meaning` (the `vector` extension and `symbol_embeddings`; a sensitive path),
+  `eidos/semantic/`, `GET .../search/meaning`, the worker's spare-time step, Ask, "Find by meaning" on the symbols
+  screen. Off by default. The product code scores 11 of 20 on the fixed questions, as measured.
+- Mistake caught: tests of a fake model passed because ties fell back to insertion order; fake queries now
+  share a topic word with the right answer, and each ordering test was seen to fail when the order was reversed.
+- Next: measure on new questions; an index and progress line for large repositories.
 
 ### 2026-12-18: complete code map; local demo shut down
 

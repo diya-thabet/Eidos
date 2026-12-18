@@ -919,6 +919,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/repos/{repo_id}/snapshots/{snapshot_id}/search/meaning": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find symbols by meaning
+         * @description Nearest symbols to the question, a symbol named like it first. Only once every symbol has a vector: before that it says how far along it is and returns nothing, never a word search.
+         */
+        get: operations["search_by_meaning_repos__repo_id__snapshots__snapshot_id__search_meaning_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/repos/{repo_id}/snapshots/{snapshot_id}/diagram": {
         parameters: {
             query?: never;
@@ -3570,6 +3590,32 @@ export interface components {
             password: string;
         };
         /**
+         * MeaningResults
+         * @description `unavailable`: no model here. `preparing`: `done` of `total` symbols are ready.
+         */
+        MeaningResults: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "unavailable" | "preparing" | "ready";
+            /**
+             * Done
+             * @default 0
+             */
+            done: number;
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
+            /**
+             * Hits
+             * @default []
+             */
+            hits: components["schemas"]["SearchHit"][];
+        };
+        /**
          * MetricsOut
          * @description Computed metrics for a symbol.
          */
@@ -3835,6 +3881,37 @@ export interface components {
         RoleUpdate: {
             /** Role */
             role: string;
+        };
+        /**
+         * SearchHit
+         * @description A single search result.
+         */
+        SearchHit: {
+            /** Entity Type */
+            entity_type: string;
+            /** Entity Id */
+            entity_id: string;
+            /** Title */
+            title: string;
+            /** Snippet */
+            snippet: string;
+            /**
+             * File Path
+             * @default
+             */
+            file_path: string;
+            /**
+             * Score
+             * @default 1
+             */
+            score: number;
+            /**
+             * Metadata
+             * @default {}
+             */
+            metadata: {
+                [key: string]: unknown;
+            };
         };
         /** SignupRequest */
         SignupRequest: {
@@ -5861,6 +5938,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaginatedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_by_meaning_repos__repo_id__snapshots__snapshot_id__search_meaning_get: {
+        parameters: {
+            query: {
+                q: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                repo_id: string;
+                snapshot_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeaningResults"];
                 };
             };
             /** @description Validation Error */

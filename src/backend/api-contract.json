@@ -761,6 +761,18 @@
     "200": "application/json: PaginatedResponse"
    }
   },
+  "GET /repos/{repo_id}/snapshots/{snapshot_id}/search/meaning": {
+   "body": "",
+   "parameters": {
+    "path repo_id": "string, required",
+    "path snapshot_id": "string, required",
+    "query limit": "integer",
+    "query q": "string, required"
+   },
+   "responses": {
+    "200": "application/json: MeaningResults"
+   }
+  },
   "GET /repos/{repo_id}/snapshots/{snapshot_id}/summaries": {
    "body": "",
    "parameters": {
@@ -1824,6 +1836,12 @@
    "email": "string, required",
    "password": "string, required"
   },
+  "MeaningResults": {
+   "done": "integer",
+   "hits": "array of SearchHit",
+   "state": "string, required",
+   "total": "integer"
+  },
   "MetricsOut": {
    "child_count": "integer, required",
    "fan_in": "integer, required",
@@ -1941,6 +1959,15 @@
   },
   "RoleUpdate": {
    "role": "string, required"
+  },
+  "SearchHit": {
+   "entity_id": "string, required",
+   "entity_type": "string, required",
+   "file_path": "string",
+   "metadata": "object",
+   "score": "number",
+   "snippet": "string, required",
+   "title": "string, required"
   },
   "SignupRequest": {
    "email": "string, required",

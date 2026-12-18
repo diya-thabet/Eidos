@@ -25,6 +25,7 @@ from eidos.api import health_score as health_score_api
 from eidos.api import incremental_health as incremental_health_api
 from eidos.api import indexing as indexing_api
 from eidos.api import llm_providers as llm_providers_api
+from eidos.api import meaning as meaning_api
 from eidos.api import permissions as permissions_api
 from eidos.api import portable as portable_api
 from eidos.api import quality_gates as quality_gates_api
@@ -117,6 +118,7 @@ app.include_router(reviews_api.router, prefix="/repos", tags=["reviews"])
 app.include_router(docgen_api.router, prefix="/repos", tags=["docs"])
 app.include_router(eval_api.router, prefix="/repos", tags=["evaluations"])
 app.include_router(search_api.router, prefix="/repos", tags=["search"])
+app.include_router(meaning_api.router, prefix="/repos", tags=["search"])
 app.include_router(diagrams_api.router, prefix="/repos", tags=["diagrams"])
 app.include_router(trends_api.router, prefix="/repos", tags=["trends"])
 app.include_router(portable_api.router, prefix="/repos", tags=["portable"])

@@ -65,6 +65,11 @@ class Settings(BaseSettings):
     rate_limit_per_second: float = 10.0
     rate_limit_burst: int = 500
 
+    # Search by meaning (ADR 0004): needs the `semantic` extra; the model downloads on first use
+    semantic_search: bool = False
+    semantic_model: str = "jinaai/jina-embeddings-v2-base-code"
+    models_dir: str = "/data/models"
+
     # Webhooks
     webhook_secret: str = ""
 

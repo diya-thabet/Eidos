@@ -8,6 +8,7 @@ import type { SymbolPage } from "@/lib/api";
 import { screen } from "@/lib/links";
 
 import { Badge } from "./kit";
+import { MeaningSearch } from "./meaning-search";
 import { RepoScreen } from "./repo-screen";
 import { card, enter, field, hoverRow, secondary } from "./ui";
 import { useLoad } from "./use-load";
@@ -94,6 +95,7 @@ export function SymbolList({ repoId, wanted }: Where) {
       failure={failure || symbols.failure}
       title="Symbols"
     >
+      {at && <MeaningSearch repoId={repoId} wanted={wanted} at={at} />}
       <label className="flex max-w-xs flex-col">
         Kind
         <select

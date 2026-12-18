@@ -42,6 +42,8 @@ dev = [
     "ruff>=0.4",
     "mypy>=1.10",
 ]
+# search by meaning (ADR 0004): runs the model on the CPU, without PyTorch
+semantic = ["fastembed>=0.7,<1"]
 mysql = ["aiomysql>=0.2"]
 oracle = ["oracledb>=2.0"]
 mssql = ["aioodbc>=0.5"]

@@ -1,0 +1,25 @@
+{
+  "pass_mark": "Fixed before any model ran: a model passes if its hit@5 beats the best word-search baseline by at least 4 of the 20 questions and it loses none of the exact-name questions.",
+  "questions": [
+    {"kind": "meaning", "q": "where are passwords checked when someone logs in", "expect": ["verify_password"]},
+    {"kind": "meaning", "q": "how do we stop two machines from doing the same job", "expect": ["run_next", "_claim"]},
+    {"kind": "meaning", "q": "removing downloaded source code from disk once we are done with it", "expect": ["cleanup_clone", "cleanup_all_repo_clones"]},
+    {"kind": "meaning", "q": "protect stored access tokens so nobody can read them in the database", "expect": ["encrypt", "decrypt"]},
+    {"kind": "meaning", "q": "find functions that nothing ever calls", "expect": ["analyze_dead_code", "get_dead_code"]},
+    {"kind": "meaning", "q": "which pieces of code were copied and pasted", "expect": ["detect_clones", "find_clones"]},
+    {"kind": "meaning", "q": "make sure an incoming push notification really came from GitHub", "expect": ["_verify_github_signature"]},
+    {"kind": "meaning", "q": "who changed each line last and when", "expect": ["extract_blame_for_snapshot", "_blame_phase"]},
+    {"kind": "meaning", "q": "stop attackers tricking the sign in with a forged return link", "expect": ["oauth_state"]},
+    {"kind": "meaning", "q": "give the project a grade from A to F", "expect": ["compute_health_score"]},
+    {"kind": "meaning", "q": "groups of functions that call each other in a loop", "expect": ["detect_call_cycles", "get_call_cycles"]},
+    {"kind": "meaning", "q": "list the third party libraries a project relies on", "expect": ["parse_dependencies", "dependency_parser", "generate_sbom"]},
+    {"kind": "meaning", "q": "refuse to start if the tables are out of date", "expect": ["check_schema"]},
+    {"kind": "exact", "q": "run_ingestion", "expect": ["run_ingestion"]},
+    {"kind": "exact", "q": "compute_fingerprint", "expect": ["compute_fingerprint"]},
+    {"kind": "exact", "q": "HashEmbedder", "expect": ["HashEmbedder"]},
+    {"kind": "exact", "q": "clone_repo", "expect": ["clone_repo"]},
+    {"kind": "exact", "q": "persist_graph", "expect": ["persist_graph"]},
+    {"kind": "across", "q": "what happens after a repository is added until the report is ready", "expect": ["run_ingestion", "_ingest", "run_next"]},
+    {"kind": "across", "q": "deciding whether a user may see a repository", "expect": ["guard_repo_path", "accessible_repo", "require_repo_access", "can_access_repo"]}
+  ]
+}

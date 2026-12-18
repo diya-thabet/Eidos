@@ -15,6 +15,7 @@ from sqlalchemy import (
     UniqueConstraint,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+from sqlalchemy.types import UserDefinedType
 
 from eidos.storage.types import SafeText
 
@@ -145,6 +146,8 @@ class RepoSnapshot(Base):
     progress_message: Mapped[str] = mapped_column(String(256), default="")
     # how often a worker has started on it: see eidos/core/queue.py
     attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # the model whose vectors cover all its symbols, once search by meaning is ready
+    semantic_model: Mapped[str | None] = mapped_column(String(128), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
@@ -555,6 +558,35 @@ class Symbol(Base):
 
     snapshot: Mapped[RepoSnapshot] = relationship(foreign_keys=[snapshot_id])
     file: Mapped[File | None] = relationship(foreign_keys=[file_id])
+
+
+class Vector(UserDefinedType[list[float]]):
+    """PostgreSQL's `vector(n)`. Values go in and out as SQL text (see eidos/semantic)."""
+
+    cache_ok = True
+
+    def __init__(self, size: int) -> None:
+        self.size = size
+
+    def get_col_spec(self, **_: object) -> str:
+        return f"vector({self.size})"
+
+
+class SymbolEmbedding(Base):
+    """What a symbol means, as a vector, for search by meaning. Gone with its symbol or snapshot."""
+
+    __tablename__ = "symbol_embeddings"
+
+    symbol_id: Mapped[int] = mapped_column(
+        ForeignKey("symbols.id", ondelete="CASCADE"), primary_key=True
+    )
+    snapshot_id: Mapped[str] = mapped_column(
+        ForeignKey("repo_snapshots.id", ondelete="CASCADE"), nullable=False
+    )
+    model: Mapped[str] = mapped_column(String(128), nullable=False)
+    embedding: Mapped[list[float]] = mapped_column(Vector(768), nullable=False)
+
+    __table_args__ = (Index("ix_symbol_embeddings_snapshot_model", "snapshot_id", "model"),)
 
 
 class Edge(Base):

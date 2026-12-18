@@ -16,8 +16,8 @@ In order. One pull request each. The wider plan: [redesign plan](../04-phases/re
 Phases are in the [redesign plan](../04-phases/redesign-plan.md). The
 [front-end refactoring](../04-phases/front-end-refactoring/README.md) is finished (2026-12-17). Next in line:
 
-- **Search by meaning**: measured and passing, see its section below. Without a model, "Where is the job queue?"
-  is answered about database migrations (2026-12-17).
+- **Search by meaning**: built (2026-12-18), off by default, see its section below. Next: put it in front of
+  the owner's own repositories and measure it on questions that were not used for tuning.
 - **Repeated findings.** `DS001`, `AR001` and `MC005` report the same dependency cycle three ways (83 findings of
   this kind on `click`). Keep one. The cycles also rest on calls matched by name, so some may not exist.
 - **Calls on an object** are resolved only when the receiver names a module or type, or one method could be meant.
@@ -74,20 +74,29 @@ Phases are in the [redesign plan](../04-phases/redesign-plan.md). The
 - A worker whose machine vanishes keeps its lock until PostgreSQL's TCP keepalive gives up: set keepalives.
 - `/metrics` no longer counts analyses: they happen in the worker. Count them from the database.
 
-## Search by meaning: tested, passes, not built
+## Search by meaning: built, off by default
 
-Tested on 2026-12-17 with 20 questions on this repository (2,039 non-test symbols), pass mark set first: 11.
+[ADR 0004](../adr/0004-search-by-meaning.md). Switch on with `EIDOS_SEMANTIC_SEARCH=true` and the `semantic` extra;
+the compose file reads it from `deploy/.env`. The vectors are made by the worker after an analysis (a batch at a
+time, only while no analysis is waiting) and live in `symbol_embeddings`. The symbols screen has "Find by meaning";
+`GET .../search/meaning` says `unavailable`, `preparing` (how far) or `ready`; Ask uses it for questions that name
+no symbol.
 
-| Method | Right code in top 5 | Time to embed here (CPU) |
+Measured on 2026-12-17 with 20 questions on this repository, pass mark set first: 11. The product code
+(`tools/eval/search_by_meaning.py`) gives the same on 2026-12-18 (2,058 non-test symbols):
+
+| Search | Correct in the first five | Time to embed |
 |---|---|---|
 | Today's search | 5 | none |
 | Words split into parts, any may match | 7 | none |
 | `BAAI/bge-small-en-v1.5` | 10 | 2 minutes |
-| `jinaai/jina-embeddings-v2-base-code`, exact names first | 11, all 5 exact names kept | 6 minutes |
+| `jinaai/jina-embeddings-v2-base-code`, exact names first (the product) | 11, all 5 exact names kept | 5 to 6 minutes for 2,000 symbols |
 
-The code model passes, only just: 8 of 13 plain-language questions still miss. A full analysis embeds about
-5,800 symbols, so expect about 17 more minutes on this machine. Build after the front-end phases, with pgvector,
-in the worker; consider embedding in the background so that the report is not held up.
+It passes only just: 8 of 13 plain-language questions still miss. A large repository needs much longer (about
+10 seconds per 64 symbols on this laptop; the owner's 2,608-file repository has about 10,000 symbols to embed).
+
+Not done: an index for very large snapshots (an exact scan is used), a progress line on the report screen, embedding
+module and file summaries, and measuring on questions that were not used to choose the text that is embedded.
 
 ## Built but not connected
 
