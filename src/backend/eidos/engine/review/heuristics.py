@@ -12,6 +12,7 @@ import re
 from collections.abc import Callable
 
 from eidos.engine.files import detect_language
+from eidos.engine.graph.outside_callers import is_test_file
 from eidos.engine.languages.parser_registry import supported_languages
 from eidos.engine.review.models import (
     FileDiff,
@@ -37,6 +38,8 @@ def run_all_heuristics(file_diff: FileDiff) -> list[ReviewFinding]:
 
 def _heuristics_for(path: str) -> list[HeuristicFn]:
     """All of them for code, none for prose, and only the search for secrets for the rest."""
+    if is_test_file(path):
+        return [detect_removed_validation, detect_security_sensitive]
     if detect_language(path) in supported_languages():
         return _ALL_HEURISTICS
     if path.lower().endswith(_PROSE):
@@ -248,12 +251,22 @@ def detect_concurrency_risk(diff: FileDiff) -> list[ReviewFinding]:
     """Detect changes involving locks, async patterns, or shared state."""
     patterns = [
         (
-            re.compile(r"\b(lock|Monitor\.Enter|Mutex|Semaphore|Interlocked)\b"),
+            re.compile(
+                r"\block\s*\(|\b(synchronized|Monitor\.Enter|Interlocked)\b"
+                r"|\b(Mutex|Semaphore|SemaphoreSlim|RwLock|RLock|Lock|ReentrantLock)\b\s*(\(|::|<)"
+            ),
             "lock/synchronisation",
         ),
-        (re.compile(r"\b(async|await|Task\.Run|Task\.Factory)\b"), "async pattern"),
+        # awaiting a call is ordinary; starting work beside the caller is not
         (
-            re.compile(r"\b(static\s+(?!readonly\s+string|readonly\s+int).*=)"),
+            re.compile(
+                r"\b(Task\.Run|Task\.Factory|create_task|ensure_future|asyncio\.gather)\b"
+                r"|\bThread(PoolExecutor)?\s*\(|^\s*go\s+[\w.]+\s*[({]"
+            ),
+            "work started in parallel",
+        ),
+        (
+            re.compile(r"\bstatic\s+(?!.*\b(readonly|final|const)\b)[^=(]*="),
             "static mutable state",
         ),
         (

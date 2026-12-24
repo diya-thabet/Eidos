@@ -107,6 +107,8 @@ The order is in [the backlog](../07-management/backlog.md).
   `eidos/engine` measures again by itself.
 - Files: `[...path]` routes and JavaScript `packages/` folders were never analysed; now they are. Folders that
   tools fill are not opened (`source_files` in `engine/files.py`): `eidos analyze .` here, 10 minutes to 8 s.
+- Review: `await` is no risk, moved code is ignored (`review/moves.py`), tests and new code add nothing to the score.
+  On the last 40 changes here: 35 findings per change to 7, "critical" from 25 to 5.
 - Next: the top of the backlog's "Now" list.
 
 ### 2026-12-18: search by meaning built
