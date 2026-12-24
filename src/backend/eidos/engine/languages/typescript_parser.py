@@ -22,6 +22,12 @@ from eidos.engine.graph.models import (
     SymbolKind,
 )
 from eidos.engine.languages.base_parser import LanguageParser, call_receiver, import_aliases
+from eidos.engine.languages.typescript_usage import (
+    COMPONENT_TAGS,
+    component_used,
+    link_functions_passed_by_name,
+    mark_exports,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -88,6 +94,8 @@ def parse_file(source: bytes, file_path: str, tsx: bool = False) -> FileAnalysis
         )
 
     _extract_top_level(root, source, file_path, analysis, module, None)
+    mark_exports(root, analysis)
+    link_functions_passed_by_name(root, analysis)
     return analysis
 
 
@@ -614,6 +622,10 @@ def _extract_calls(
                         line=child.start_point[0] + 1,
                     )
                 )
+        elif child.type in COMPONENT_TAGS:
+            component = component_used(child, caller_fq, file_path)
+            if component:
+                analysis.edges.append(component)
         elif child.type == "new_expression":
             constr = child.child_by_field_name("constructor")
             if constr:
@@ -663,10 +675,6 @@ def _extract_class_modifiers(node: Node, source: bytes) -> list[str]:
     mods: list[str] = []
     if node.type == "abstract_class_declaration":
         mods.append("abstract")
-    # Check if parent is export_statement
-    parent = node.parent
-    if parent and parent.type == "export_statement":
-        mods.append("export")
     return mods
 
 

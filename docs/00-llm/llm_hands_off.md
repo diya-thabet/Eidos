@@ -4,7 +4,7 @@ area: llm
 tags: [llm]
 source: "code as of 2026-12-12"
 status: live
-last_updated: 2026-12-18
+last_updated: 2026-12-24
 ---
 
 # Hand-off: Eidos
@@ -93,6 +93,16 @@ See [still wanted](../07-management/still_wanted_from_team.md).
 The order is in [the backlog](../07-management/backlog.md).
 
 ## 8. Session log (newest first)
+
+### 2026-12-24: false findings removed
+
+- Dependency cycles: one finding each (`MC005`; `AR001` removed, `DS001` only within a module), same order every run.
+  The search is in `engine/graph/cycles.py`, without recursion.
+- Dead code: tests, functions registered by a decorator, overridden methods (`outside_callers.py`,
+  `reachability.py`) and React code (`typescript_usage.py`) are no longer reported. This repository: 893 to 177.
+- Checked with targeted tests locally; the full backend suite ran only in CI (over an hour here with a busy disk).
+- `typescript_parser.py` scores 7.83 in CodeScene: still to split.
+- Next: answer "who calls X" with the callers, then stop recomputing the health score on every request.
 
 ### 2026-12-18: search by meaning built
 

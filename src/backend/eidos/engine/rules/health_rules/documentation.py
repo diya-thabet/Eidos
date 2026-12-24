@@ -36,7 +36,7 @@ class MissingDocRule(HealthRule):
                 SymbolKind.METHOD,
             ):
                 continue
-            is_public = "public" in sym.modifiers or "pub" in sym.modifiers
+            is_public = not {"public", "pub", "export"}.isdisjoint(sym.modifiers)
             if not is_public and sym.modifiers:
                 continue
             if not sym.doc_comment:
