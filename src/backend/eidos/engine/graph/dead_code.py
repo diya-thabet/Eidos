@@ -8,13 +8,14 @@ to find deeply unreachable code, orphan classes, and dead modules.
 from __future__ import annotations
 
 import logging
-from collections import deque
 from dataclasses import dataclass, field
 from typing import Any
 
 from eidos.engine.graph.entry_points import detect_entry_points
 from eidos.engine.graph.graph_builder import CodeGraph
-from eidos.engine.graph.models import EdgeType, SymbolKind
+from eidos.engine.graph.models import EdgeType, SymbolInfo, SymbolKind
+from eidos.engine.graph.outside_callers import is_called_from_outside
+from eidos.engine.graph.reachability import reachable_from
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +37,9 @@ _ENTRY_NAMES = frozenset(
         "Application",
     }
 )
+
+# other repositories may use what these mark
+_VISIBLE = frozenset({"public", "export"})
 
 
 @dataclass
@@ -91,7 +95,7 @@ def analyze_dead_code(graph: CodeGraph) -> DeadCodeReport:
     roots = _collect_roots(graph)
     report.entry_point_count = len(roots)
 
-    reachable = _bfs_reachable(graph, roots)
+    reachable = reachable_from(roots, graph)
     report.reachable_count = len(reachable)
 
     all_fqs = set(graph.symbols.keys())
@@ -126,69 +130,19 @@ def analyze_dead_code(graph: CodeGraph) -> DeadCodeReport:
 
 
 def _collect_roots(graph: CodeGraph) -> set[str]:
-    """Collect all symbols that serve as entry points."""
-    roots: set[str] = set()
-
-    try:
-        for ep in detect_entry_points(graph):
-            roots.add(ep.symbol_fq_name)
-    except Exception:
-        pass
-
-    for sym in graph.symbols.values():
-        if sym.name in _ENTRY_NAMES:
-            roots.add(sym.fq_name)
-        if sym.kind == SymbolKind.CONSTRUCTOR:
-            roots.add(sym.fq_name)
-        # Top-level classes with public modifier are roots
-        if (
-            sym.kind
-            in (
-                SymbolKind.CLASS,
-                SymbolKind.INTERFACE,
-                SymbolKind.STRUCT,
-            )
-            and sym.parent_fq_name is None
-        ):
-            mods_str = sym.modifiers if isinstance(sym.modifiers, str) else ",".join(sym.modifiers)
-            if "public" in mods_str or "export" in mods_str:
-                roots.add(sym.fq_name)
-        if sym.name.startswith("test") or sym.name.startswith("Test"):
-            roots.add(sym.fq_name)
-        if any(
-            m in (sym.modifiers if isinstance(sym.modifiers, str) else ",".join(sym.modifiers))
-            for m in ("public", "export", "api")
-        ):
-            roots.add(sym.fq_name)
-
-    return roots
+    """Everything that may be called without a call in the code."""
+    entry_points = {entry.symbol_fq_name for entry in detect_entry_points(graph)}
+    return entry_points | {s.fq_name for s in graph.symbols.values() if _is_root(s)}
 
 
-def _bfs_reachable(graph: CodeGraph, roots: set[str]) -> set[str]:
-    """BFS from roots following non-import edges."""
-    visited: set[str] = set(roots)
-    queue: deque[str] = deque(roots)
-
-    forward: dict[str, list[str]] = {}
-    for edge in graph.edges:
-        if edge.edge_type == EdgeType.IMPORTS:
-            continue
-        forward.setdefault(edge.source_fq_name, []).append(
-            edge.target_fq_name,
-        )
-        if edge.edge_type in (EdgeType.INHERITS, EdgeType.IMPLEMENTS):
-            forward.setdefault(edge.source_fq_name, []).append(
-                edge.target_fq_name,
-            )
-
-    while queue:
-        current = queue.popleft()
-        for neighbor in forward.get(current, []):
-            if neighbor not in visited and neighbor in graph.symbols:
-                visited.add(neighbor)
-                queue.append(neighbor)
-
-    return visited
+def _is_root(symbol: SymbolInfo) -> bool:
+    return (
+        symbol.name in _ENTRY_NAMES
+        or symbol.name.startswith(("test", "Test"))
+        or symbol.kind == SymbolKind.CONSTRUCTOR
+        or not _VISIBLE.isdisjoint(symbol.modifiers)
+        or is_called_from_outside(symbol)
+    )
 
 
 def _find_dead_modules(

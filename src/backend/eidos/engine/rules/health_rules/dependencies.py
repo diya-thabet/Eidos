@@ -12,6 +12,7 @@ from typing import Any
 
 from eidos.engine.graph.graph_builder import CodeGraph
 from eidos.engine.graph.models import EdgeType
+from eidos.engine.graph.outside_callers import is_test_file
 from eidos.engine.rules.code_health import (
     HealthConfig,
     HealthFinding,
@@ -193,7 +194,7 @@ class DevInProductionRule(HealthRule):
         for edge in graph.edges:
             if edge.edge_type != EdgeType.IMPORTS:
                 continue
-            if "test" in edge.file_path.lower():
+            if is_test_file(edge.file_path):
                 continue
             target = edge.target_fq_name.lower().replace("-", "_")
             first = target.split(".")[0]

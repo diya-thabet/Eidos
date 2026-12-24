@@ -11,6 +11,7 @@ from collections.abc import Callable, Iterator
 
 from eidos.engine.graph.graph_builder import CodeGraph
 from eidos.engine.graph.models import EdgeType, SymbolInfo, SymbolKind
+from eidos.engine.graph.outside_callers import is_called_from_outside
 from eidos.engine.rules.code_health import (
     HealthConfig,
     HealthFinding,
@@ -137,6 +138,7 @@ class OrphanClassRule(HealthRule):
             )
             for symbol in graph.symbols.values()
             if symbol.kind in _CLASSES
+            and not is_called_from_outside(symbol)
             and referenced.isdisjoint([symbol.fq_name, *graph.get_children(symbol.fq_name)])
         ]
 
@@ -156,6 +158,8 @@ class DeadMethodRule(_DesignRule):
 
     def verdict(self, symbol: SymbolInfo, graph: CodeGraph, config: HealthConfig) -> str | None:
         if symbol.name in _ENTRY_NAMES or symbol.name.startswith("test"):
+            return None
+        if is_called_from_outside(symbol):
             return None
         return "Method is never called (dead code)" if graph.fan_in(symbol.fq_name) == 0 else None
 
