@@ -105,6 +105,8 @@ The order is in [the backlog](../07-management/backlog.md).
 - "Who calls X?" and "What does X call?" are answered from the graph, without a model (`usage_questions.py`).
 - Scores and gates run the rules once per snapshot (`snapshot_metrics`, migration 006). Changing any file of
   `eidos/engine` measures again by itself.
+- Files: `[...path]` routes and JavaScript `packages/` folders were never analysed; now they are. Folders that
+  tools fill are not opened (`source_files` in `engine/files.py`): `eidos analyze .` here, 10 minutes to 8 s.
 - Next: the top of the backlog's "Now" list.
 
 ### 2026-12-18: search by meaning built
