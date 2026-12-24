@@ -23,7 +23,6 @@ Phases are in the [redesign plan](../04-phases/redesign-plan.md). The
 - **The score's points per finding** were chosen for plain counts and not recalibrated for rates.
 - **Score history keeps old numbers**: `/health-history` serves stored rows, so a snapshot not asked for since
   2026-12-14 still shows the score of an older formula.
-- **The score is computed on every request**, running all rules and clone detection; nothing is cached.
 - **The web app cannot choose a model provider** for questions, reviews or documents; it uses the default.
 - **The graph page reads the graph in pages of 1,000** (about 40 requests on a large repository) and draws every
   circle. A very large repository needs one endpoint that returns a ready, limited graph.
@@ -37,7 +36,6 @@ Phases are in the [redesign plan](../04-phases/redesign-plan.md). The
   `llm_providers.py`, and the diagram and blame endpoints.
 - **Document generators take 5 to 7 arguments**, which CodeScene counts against them.
 - **Export leaves out dependencies and git history**, so an imported snapshot reports neither.
-- **Gate evaluation** runs every rule and clone detection on each call, with no cache.
 - **Built-in names outside Python.** `malloc()` in C or `setTimeout()` in TypeScript still resolves to the only
   definition of that name in another file.
 - **`eidos review --diff`** does not follow removed or renamed symbols: a patch names no earlier version.

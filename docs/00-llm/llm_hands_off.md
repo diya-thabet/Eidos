@@ -103,7 +103,9 @@ The order is in [the backlog](../07-management/backlog.md).
 - Checked with targeted tests locally; the full backend suite ran only in CI (over an hour here with a busy disk).
 - `typescript_parser.py` scores 7.83 in CodeScene: still to split.
 - "Who calls X?" and "What does X call?" are answered from the graph, without a model (`usage_questions.py`).
-- Next: stop recomputing the health score on every request.
+- Scores and gates run the rules once per snapshot (`snapshot_metrics`, migration 006). Changing any file of
+  `eidos/engine` measures again by itself.
+- Next: the top of the backlog's "Now" list.
 
 ### 2026-12-18: search by meaning built
 

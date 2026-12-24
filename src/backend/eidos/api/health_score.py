@@ -72,11 +72,11 @@ class HealthHistoryItem(BaseModel):
 async def get_health_score(
     repo_id: str,
     snapshot_id: str,
-    recompute: bool = Query(False, description="No effect: the score is always computed"),
+    recompute: bool = Query(False, description="No effect: the score is always up to date"),
     db: AsyncSession = Depends(get_db),
     _snapshot: RepoSnapshot = Depends(verify_snapshot),
 ) -> HealthScoreOut:
-    """The health score, computed now: a stored one would miss coverage uploaded since."""
+    """The health score. The rules run once per snapshot; coverage uploaded since counts."""
     require_analysed(_snapshot)
     # Compute
     metrics = await snapshot_metrics(db, snapshot_id)

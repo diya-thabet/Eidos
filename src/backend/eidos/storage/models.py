@@ -313,6 +313,19 @@ class SnapshotTag(Base):
     snapshot: Mapped[RepoSnapshot] = relationship(foreign_keys=[snapshot_id])
 
 
+class SnapshotMetrics(Base):
+    """What the rules measured on a snapshot, kept so that they run once."""
+
+    __tablename__ = "snapshot_metrics"
+
+    snapshot_id: Mapped[str] = mapped_column(
+        ForeignKey("repo_snapshots.id", ondelete="CASCADE"), primary_key=True
+    )
+    # of the code that measured: other code would measure something else
+    engine: Mapped[str] = mapped_column(String(64), nullable=False)
+    metrics_json: Mapped[str] = mapped_column(SafeText, nullable=False)
+
+
 class HealthScoreHistory(Base):
     """Persisted health score for a snapshot."""
 
