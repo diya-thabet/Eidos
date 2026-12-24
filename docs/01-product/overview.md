@@ -32,7 +32,7 @@ model: everything is derived from the code. A model, when configured, adds prose
 | Explain | questions answered with file and line evidence, confidence and verification steps |
 | Review | risk findings and blast radius for a unified diff |
 | Document | nine document types, exported as Markdown, HTML, Docusaurus, Confluence or GitHub wiki |
-| Measure | [66 health rules](../03-domain/catalogues/health-rules.md), complexity, coupling, clones, dead code, churn |
+| Measure | [65 health rules](../03-domain/catalogues/health-rules.md), complexity, coupling, clones, dead code, churn |
 | Gate | [quality gates](../03-domain/scoring-and-gates.md) and test coverage uploads |
 | Export | JSON, `.eidos` portable file, CSV, SARIF, Markdown, CycloneDX and SPDX |
 | Administer | roles, teams, API keys, audit log, plans, language model providers |

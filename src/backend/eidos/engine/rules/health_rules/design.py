@@ -30,7 +30,6 @@ __all__ = [
     "MiddleManRule",
     "SpeculativeGeneralityRule",
     "LazyClassRule",
-    "ModuleTangleRule",
 ]
 
 _CLASSES = (SymbolKind.CLASS, SymbolKind.STRUCT)
@@ -45,6 +44,12 @@ def _parent_class(fq_name: str, graph: CodeGraph) -> str:
         return symbol.parent_fq_name
     parts = fq_name.rsplit(".", 1)
     return parts[0] if len(parts) > 1 else ""
+
+
+def _in_one_module(first: str, second: str, graph: CodeGraph) -> bool:
+    """Two known symbols of the same namespace."""
+    one, two = graph.symbols.get(first), graph.symbols.get(second)
+    return one is not None and two is not None and one.namespace == two.namespace
 
 
 def _members(symbol: SymbolInfo, graph: CodeGraph, *kinds: SymbolKind) -> list[str]:
@@ -92,11 +97,13 @@ def _mutual(dependencies: dict[str, set[str]]) -> Iterator[tuple[str, str]]:
 
 
 class CircularDependencyRule(HealthRule):
+    """Classes of different modules are left to MC005, which reports the cycle of their modules."""
+
     rule_id = "DS001"
     rule_name = "circular_dependency"
     category = RuleCategory.DESIGN
     severity = Severity.WARNING
-    description = "Modules/classes have circular dependencies"
+    description = "Two classes of one module depend on each other"
 
     def check(self, graph: CodeGraph, config: HealthConfig) -> list[HealthFinding]:
         calls = _dependencies(
@@ -104,12 +111,12 @@ class CircularDependencyRule(HealthRule):
         )
         return [
             self.finding(
-                graph.symbols.get(source),
+                graph.symbols[source],
                 f"Circular dependency: {source} <-> {target}",
                 "Break the cycle with an interface or mediator",
-                fq_name=source,
             )
-            for source, target in _mutual(calls)
+            for source, target in sorted(_mutual(calls))
+            if _in_one_module(source, target, graph)
         ]
 
 
@@ -258,28 +265,3 @@ class LazyClassRule(_DesignRule):
         if len(methods) != 1 or len(graph.get_children(symbol.fq_name)) > 2:
             return None
         return "Class has only 1 method (lazy class)"
-
-
-class ModuleTangleRule(HealthRule):
-    rule_id = "AR001"
-    rule_name = "module_tangle"
-    category = RuleCategory.DESIGN
-    severity = Severity.WARNING
-    description = "Namespace has circular dependencies with other namespaces"
-
-    def check(self, graph: CodeGraph, config: HealthConfig) -> list[HealthFinding]:
-        namespaces = {name: symbol.namespace for name, symbol in graph.symbols.items()}
-        uses = _dependencies(
-            graph,
-            (EdgeType.CALLS, EdgeType.USES, EdgeType.IMPORTS),
-            lambda name: namespaces.get(name, ""),
-        )
-        return [
-            self.finding(
-                None,
-                f"Module tangle: {source} <-> {target}",
-                "Break cycle with dependency inversion or facade",
-                fq_name=source,
-            )
-            for source, target in _mutual(uses)
-        ]

@@ -28,7 +28,7 @@ code can stay on your own machine. A model can be added for prose.
 |---|---|
 | **Languages** | C#, Java, Python, TypeScript, Go, Rust, C, C++ |
 | **Explore** | symbols, call graph, search, class and module diagrams, differences between two versions |
-| **Measure** | [66 health rules](docs/03-domain/catalogues/health-rules.md), a 0 to 100 score, complexity, coupling, clones, dead code, churn |
+| **Measure** | [65 health rules](docs/03-domain/catalogues/health-rules.md), a 0 to 100 score, complexity, coupling, clones, dead code, churn |
 | **Protect** | risk findings for a diff, quality gates, coverage tracking |
 | **Document** | module, flow and API pages generated from the graph |
 | **Export** | SARIF, Markdown, CSV, JSON, a portable `.eidos` file, CycloneDX and SPDX |

@@ -263,7 +263,6 @@ from eidos.engine.rules.health_rules.design import (  # noqa: E402
     FeatureEnvyRule,
     LazyClassRule,
     MiddleManRule,
-    ModuleTangleRule,
     OrphanClassRule,
     ShotgunSurgeryRule,
     SpeculativeGeneralityRule,
@@ -331,7 +330,6 @@ ALL_RULES: list[HealthRule] = [
     MiddleManRule(),
     SpeculativeGeneralityRule(),
     LazyClassRule(),
-    ModuleTangleRule(),
     # Documentation (1)
     MissingDocRule(),
     # Naming (4)
