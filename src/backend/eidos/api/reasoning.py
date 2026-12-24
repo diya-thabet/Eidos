@@ -19,8 +19,10 @@ from eidos.auth.scopes import require_scope
 from eidos.core.config import settings
 from eidos.reasoning.answer_builder import build_answer
 from eidos.reasoning.llm_client import LLMConfig, create_llm_client
-from eidos.reasoning.question_router import build_question
+from eidos.reasoning.models import Answer, QuestionType
+from eidos.reasoning.question_router import build_open_question, build_question
 from eidos.reasoning.retriever import retrieve_context
+from eidos.reasoning.usage_questions import answer_usage
 from eidos.storage.database import get_db
 from eidos.storage.models import RepoSnapshot
 
@@ -98,7 +100,8 @@ async def ask_question(
     Ask a natural-language question about a snapshot of the codebase.
 
     The system:
-    1. Classifies the question (architecture, flow, component, impact)
+    1. Classifies the question (architecture, flow, component, impact, usage).
+       "Who calls X?" is answered from the graph at once, without steps 2 and 3
     2. Retrieves relevant context (vector search + graph expansion)
     3. Generates a structured answer with evidence and verification
 
@@ -112,6 +115,12 @@ async def ask_question(
     question = build_question(body.question, snapshot_id)
     if body.target_symbol:
         question.target_symbol = body.target_symbol
+
+    if question.question_type == QuestionType.USAGE:
+        found = await answer_usage(db, question)
+        if found:
+            return _response(found)
+        question = build_open_question(body.question, snapshot_id)
 
     # Retrieve context
     context = await retrieve_context(db, question)
@@ -127,30 +136,7 @@ async def ask_question(
     # Build answer
     answer = await build_answer(question, context, llm)
 
-    return AskResponse(
-        question=answer.question,
-        question_type=answer.question_type,
-        answer_text=answer.answer_text,
-        evidence=[
-            EvidenceOut(
-                file_path=e.file_path,
-                symbol_fq_name=e.symbol_fq_name,
-                start_line=e.start_line,
-                end_line=e.end_line,
-                snippet=e.snippet,
-                relevance=e.relevance,
-            )
-            for e in answer.evidence
-        ],
-        confidence=answer.confidence.value,
-        verification=[
-            VerificationOut(description=v.description, how_to_verify=v.how_to_verify)
-            for v in answer.verification
-        ],
-        related_symbols=answer.related_symbols,
-        rag_context=answer.rag_context,
-        error=answer.error,
-    )
+    return _response(answer)
 
 
 @router.post(
@@ -179,6 +165,33 @@ async def classify_question_endpoint(
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
+
+def _response(answer: Answer) -> AskResponse:
+    return AskResponse(
+        question=answer.question,
+        question_type=answer.question_type,
+        answer_text=answer.answer_text,
+        evidence=[
+            EvidenceOut(
+                file_path=e.file_path,
+                symbol_fq_name=e.symbol_fq_name,
+                start_line=e.start_line,
+                end_line=e.end_line,
+                snippet=e.snippet,
+                relevance=e.relevance,
+            )
+            for e in answer.evidence
+        ],
+        confidence=answer.confidence.value,
+        verification=[
+            VerificationOut(description=v.description, how_to_verify=v.how_to_verify)
+            for v in answer.verification
+        ],
+        related_symbols=answer.related_symbols,
+        rag_context=answer.rag_context,
+        error=answer.error,
+    )
 
 
 def _get_llm_config() -> LLMConfig | None:

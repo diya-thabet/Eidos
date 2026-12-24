@@ -22,23 +22,27 @@ function Reply({ repoId, wanted, answer }: Where & { answer: Answer }) {
         <Markdown text={answer.answer_text} />
         <p className="text-sm text-muted">Confidence: {answer.confidence}</p>
       </div>
-      <ul aria-label="Evidence" className="grid gap-2 md:grid-cols-2">
-        {answer.evidence.map((each, position) => (
-          <li key={position} className={`${card} py-3 break-all`}>
-            {each.symbol_fq_name && <SymbolLink repoId={repoId} wanted={wanted} name={each.symbol_fq_name} />}{" "}
-            <span className="text-sm text-muted">
-              {each.file_path}:{each.start_line}
-            </span>
-          </li>
-        ))}
-      </ul>
-      <ul aria-label="How to check it" className={`${card} flex flex-col gap-1`}>
-        {answer.verification.map((each, position) => (
-          <li key={position} className="break-words">
-            {each.description} {each.how_to_verify}
-          </li>
-        ))}
-      </ul>
+      {answer.evidence.length > 0 && (
+        <ul aria-label="Evidence" className="grid gap-2 md:grid-cols-2">
+          {answer.evidence.map((each, position) => (
+            <li key={position} className={`${card} py-3 break-all`}>
+              {each.symbol_fq_name && <SymbolLink repoId={repoId} wanted={wanted} name={each.symbol_fq_name} />}{" "}
+              <span className="text-sm text-muted">
+                {each.file_path}:{each.start_line}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {answer.verification.length > 0 && (
+        <ul aria-label="How to check it" className={`${card} flex flex-col gap-1`}>
+          {answer.verification.map((each, position) => (
+            <li key={position} className="break-words">
+              {each.description} {each.how_to_verify}
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
@@ -58,7 +62,7 @@ export function AskScreen({ repoId, wanted }: Where) {
       <form onSubmit={ask} className={`${card} flex flex-col items-start gap-3`}>
         <label className="flex w-full flex-col">
           Question
-          <input className={field} placeholder="Where is the job queue?" value={question} onChange={(event) => setQuestion(event.target.value)} />
+          <input className={field} placeholder="Who calls create_app?" value={question} onChange={(event) => setQuestion(event.target.value)} />
         </label>
         <button className={primary} disabled={!at || answer.busy}>
           Ask

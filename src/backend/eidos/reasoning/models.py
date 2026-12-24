@@ -19,6 +19,7 @@ class QuestionType(enum.StrEnum):
     FLOW = "flow"  # "What happens when X is called?"
     COMPONENT = "component"  # "What does class X do?"
     IMPACT = "impact"  # "What would break if I change X?"
+    USAGE = "usage"  # "Who calls X?"
     GENERAL = "general"  # Fallback
 
 
