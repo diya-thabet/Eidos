@@ -1920,7 +1920,7 @@
      "reasoning"
     ],
     "summary": "Ask a question about the codebase",
-    "description": "Ask a natural-language question about a snapshot of the codebase.\n\nThe system:\n1. Classifies the question (architecture, flow, component, impact)\n2. Retrieves relevant context (vector search + graph expansion)\n3. Generates a structured answer with evidence and verification\n\nWorks with or without an LLM. Without LLM, returns deterministic\nanswers based on code graph analysis.\n\nSupports dynamic provider/model selection via query params.",
+    "description": "Ask a natural-language question about a snapshot of the codebase.\n\nThe system:\n1. Classifies the question (architecture, flow, component, impact, usage).\n   \"Who calls X?\" is answered from the graph at once, without steps 2 and 3\n2. Retrieves relevant context (vector search + graph expansion)\n3. Generates a structured answer with evidence and verification\n\nWorks with or without an LLM. Without LLM, returns deterministic\nanswers based on code graph analysis.\n\nSupports dynamic provider/model selection via query params.",
     "operationId": "ask_question_repos__repo_id__snapshots__snapshot_id__ask_post",
     "parameters": [
      {

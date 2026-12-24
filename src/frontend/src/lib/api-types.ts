@@ -606,7 +606,8 @@ export interface paths {
          * @description Ask a natural-language question about a snapshot of the codebase.
          *
          *     The system:
-         *     1. Classifies the question (architecture, flow, component, impact)
+         *     1. Classifies the question (architecture, flow, component, impact, usage).
+         *        "Who calls X?" is answered from the graph at once, without steps 2 and 3
          *     2. Retrieves relevant context (vector search + graph expansion)
          *     3. Generates a structured answer with evidence and verification
          *

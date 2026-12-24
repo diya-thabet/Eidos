@@ -102,7 +102,8 @@ The order is in [the backlog](../07-management/backlog.md).
   `reachability.py`) and React code (`typescript_usage.py`) are no longer reported. This repository: 893 to 177.
 - Checked with targeted tests locally; the full backend suite ran only in CI (over an hour here with a busy disk).
 - `typescript_parser.py` scores 7.83 in CodeScene: still to split.
-- Next: answer "who calls X" with the callers, then stop recomputing the health score on every request.
+- "Who calls X?" and "What does X call?" are answered from the graph, without a model (`usage_questions.py`).
+- Next: stop recomputing the health score on every request.
 
 ### 2026-12-18: search by meaning built
 

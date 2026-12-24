@@ -63,6 +63,17 @@ describe("AskScreen", () => {
     expect(sent(fetched)).toEqual({ question: "who calls f?" });
   });
 
+  it("shows no empty lists when there is nothing to list", async () => {
+    api({ [`POST ${AT}/ask`]: { answer_text: "Nothing named f", confidence: "low", evidence: [], verification: [] } });
+    render(<AskScreen repoId="r1" />);
+
+    await userEvent.type(await screen.findByLabelText("Question"), "who calls f?");
+    await press("Ask");
+
+    expect(await screen.findByText("Nothing named f")).toBeTruthy();
+    expect(screen.queryByRole("list")).toBeNull();
+  });
+
   it("asks nothing for an empty question", async () => {
     const fetched = api({});
     render(<AskScreen repoId="r1" />);

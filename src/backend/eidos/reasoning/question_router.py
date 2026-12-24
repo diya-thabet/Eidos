@@ -11,6 +11,7 @@ import logging
 import re
 
 from eidos.reasoning.models import Question, QuestionType
+from eidos.reasoning.usage_questions import asked_usage
 
 logger = logging.getLogger(__name__)
 
@@ -165,6 +166,19 @@ def build_question(text: str, snapshot_id: str) -> Question:
     Parse user text into a structured Question with classification
     and optional target symbol.
     """
+    usage = asked_usage(text)
+    if usage:
+        return Question(
+            text=text,
+            snapshot_id=snapshot_id,
+            question_type=QuestionType.USAGE,
+            target_symbol=usage.name,
+        )
+    return build_open_question(text, snapshot_id)
+
+
+def build_open_question(text: str, snapshot_id: str) -> Question:
+    """A question that needs context to answer, rather than one look at the graph."""
     qtype = classify_question(text)
     target = extract_target_symbol(text)
 

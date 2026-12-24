@@ -24,8 +24,6 @@ Phases are in the [redesign plan](../04-phases/redesign-plan.md). The
 - **Score history keeps old numbers**: `/health-history` serves stored rows, so a snapshot not asked for since
   2026-12-14 still shows the score of an older formula.
 - **The score is computed on every request**, running all rules and clone detection; nothing is cached.
-- **Questions without a model often miss the point**: "Who calls redirect_to_provider?" got a general description,
-  not the callers (2026-12-17).
 - **The web app cannot choose a model provider** for questions, reviews or documents; it uses the default.
 - **The graph page reads the graph in pages of 1,000** (about 40 requests on a large repository) and draws every
   circle. A very large repository needs one endpoint that returns a ready, limited graph.
@@ -49,7 +47,6 @@ Phases are in the [redesign plan](../04-phases/redesign-plan.md). The
   `src/frontend/docs/CHANGELOG.md`). Found by `eidos check` on 2026-12-13.
 - **Measure `eidos check` again** on repositories not used so far, before quoting an accuracy figure.
 - **A real cycle.** `engine.rules.code_health` and the rule modules import each other.
-- **Weak answers.** "Who calls escape?" is classified as a general question and answered with a generic summary.
 
 1. `eidos check` in CI on this repository, and measured on other projects' documentation.
 2. Speed on large repositories: health scoring and snapshot import.
