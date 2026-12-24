@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import os
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -50,8 +51,24 @@ LANGUAGE_MAP: dict[str, str] = {
     ".targets": "xml",
 }
 
-# Skip these directories
-SKIP_DIRS = {".git", "bin", "obj", "node_modules", ".vs", "packages", "TestResults", "artifacts"}
+# Folders that tools fill
+SKIP_DIRS = {
+    ".git",
+    ".gradle",
+    ".next",
+    ".nuxt",
+    ".svelte-kit",
+    ".tox",
+    ".vs",
+    "TestResults",
+    "__pycache__",
+    "artifacts",
+    "bin",
+    "node_modules",
+    "obj",
+}
+# In a virtual environment, and in caches and Cargo's `target`: folders that say they are generated
+_GENERATED = ("pyvenv.cfg", "CACHEDIR.TAG")
 
 # Max single file size to index (1 MB)
 MAX_FILE_SIZE = 1_048_576
@@ -70,41 +87,54 @@ def hash_file(filepath: Path) -> str:
     return h.hexdigest()
 
 
-def scan_files(repo_dir: Path) -> list[dict[str, Any]]:
-    """Walk the repo and return file metadata for indexable files."""
-    results: list[dict[str, Any]] = []
+def _is_source(folder: Path) -> bool:
+    if folder.name in SKIP_DIRS or any((folder / marker).exists() for marker in _GENERATED):
+        return False
+    # NuGet downloads into `packages`, where JavaScript projects keep their own source
+    return folder.name != "packages" or next(folder.glob("*/*.nupkg"), None) is None
+
+
+def _is_inside(path: Path, root: Path) -> bool:
+    """False for a link that leads out of the repository."""
+    if path.resolve().is_relative_to(root):
+        return True
+    logger.warning("Skipping a file outside the repository: %s", path)
+    return False
+
+
+def _record(path: Path, repo_dir: Path) -> dict[str, Any] | None:
+    """What is kept of a file, or None if it is not analysed."""
+    language = detect_language(path.name)
+    if language is None:
+        return None
+    try:
+        size = path.stat().st_size
+    except OSError:
+        return None
+    if size > MAX_FILE_SIZE or size == 0:
+        return None
+    return {
+        "path": path.relative_to(repo_dir).as_posix(),
+        "language": language,
+        "hash": hash_file(path),
+        "size_bytes": size,
+    }
+
+
+def source_files(repo_dir: Path) -> Iterator[Path]:
+    """Every file of the repository itself. Folders left out are not even opened."""
     resolved_root = repo_dir.resolve()
     for root, dirs, files in os.walk(repo_dir):
-        # Prune skipped directories in-place
-        dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
+        folder = Path(root)
+        dirs[:] = [name for name in dirs if _is_source(folder / name)]
         for name in files:
-            filepath = Path(root) / name
-            # Path traversal protection: ensure file is inside repo_dir
-            try:
-                filepath.resolve().relative_to(resolved_root)
-            except ValueError:
-                logger.warning("Skipping path-traversal attempt: %s", filepath)
-                continue
-            rel_path = filepath.relative_to(repo_dir).as_posix()
-            if ".." in rel_path:
-                logger.warning("Skipping suspicious relative path: %s", rel_path)
-                continue
-            lang = detect_language(name)
-            if lang is None:
-                continue
-            try:
-                size = filepath.stat().st_size
-            except OSError:
-                continue
-            if size > MAX_FILE_SIZE or size == 0:
-                continue
-            results.append(
-                {
-                    "path": rel_path,
-                    "language": lang,
-                    "hash": hash_file(filepath),
-                    "size_bytes": size,
-                }
-            )
+            if _is_inside(folder / name, resolved_root):
+                yield folder / name
+
+
+def scan_files(repo_dir: Path) -> list[dict[str, Any]]:
+    """Walk the repo and return file metadata for indexable files."""
+    records = (_record(path, repo_dir) for path in source_files(repo_dir))
+    results = [record for record in records if record]
     logger.info("Scanned %d indexable files in %s", len(results), repo_dir)
     return results

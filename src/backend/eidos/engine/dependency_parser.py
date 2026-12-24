@@ -19,6 +19,8 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
 
+from eidos.engine.files import source_files
+
 logger = logging.getLogger(__name__)
 
 
@@ -498,6 +500,10 @@ def is_manifest_file(filename: str) -> bool:
     return False
 
 
+# copies of other projects, and what a build leaves: their needs are not this project's
+_NOT_OUR_MANIFESTS = frozenset({".venv", "build", "dist", "target", "vendor", "venv"})
+
+
 def parse_manifest(content: str, file_path: str) -> list[DependencyInfo]:
     """Parse a manifest file and return its dependencies."""
     base = Path(file_path).name
@@ -518,34 +524,17 @@ def parse_manifest(content: str, file_path: str) -> list[DependencyInfo]:
 
 def scan_dependencies(repo_dir: Path) -> list[DependencyInfo]:
     """Scan a repo directory for all manifest files and parse them."""
-    all_deps: list[DependencyInfo] = []
-    skip_dirs = {
-        ".git",
-        "node_modules",
-        "__pycache__",
-        ".venv",
-        "venv",
-        "vendor",
-        "target",
-        "bin",
-        "obj",
-        "dist",
-        "build",
-    }
+    found: list[DependencyInfo] = []
+    for path in source_files(repo_dir):
+        relative = path.relative_to(repo_dir)
+        if is_manifest_file(path.name) and _NOT_OUR_MANIFESTS.isdisjoint(relative.parts):
+            found.extend(_read_manifest(path, relative.as_posix()))
+    return found
 
-    for path in repo_dir.rglob("*"):
-        if path.is_dir():
-            continue
-        # Skip ignored directories
-        parts = path.relative_to(repo_dir).parts
-        if any(p in skip_dirs for p in parts):
-            continue
-        if is_manifest_file(path.name):
-            try:
-                content = path.read_text(encoding="utf-8", errors="ignore")
-                rel = str(path.relative_to(repo_dir)).replace("\\", "/")
-                deps = parse_manifest(content, rel)
-                all_deps.extend(deps)
-            except Exception:
-                logger.warning("Failed to parse manifest: %s", path)
-    return all_deps
+
+def _read_manifest(path: Path, name: str) -> list[DependencyInfo]:
+    try:
+        return parse_manifest(path.read_text(encoding="utf-8", errors="ignore"), name)
+    except Exception:
+        logger.warning("Failed to parse manifest: %s", path)
+        return []

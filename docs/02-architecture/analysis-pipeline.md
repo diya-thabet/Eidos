@@ -13,7 +13,8 @@ last_updated: 2026-12-13
 
 1. Clone to `EIDOS_REPOS_DATA_DIR/{repo}/{snapshot}`: shallow unless a commit is asked for. A private
    repository's token is added to the URL for the clone.
-2. Scan: skip `.git`, `bin`, `obj`, `node_modules`, `.vs`, `packages`, `TestResults`, `artifacts`, empty files
+2. Scan: skip folders that tools fill (`SKIP_DIRS` in `engine/files.py`, virtual environments, folders with a
+   `CACHEDIR.TAG`, NuGet's `packages`), empty files
    and files over 1 MB; reject paths that leave the repository; hash each file with SHA-256.
 3. Parse, using several processes when there are more than 20 files.
 4. Build the graph and store symbols and edges.
