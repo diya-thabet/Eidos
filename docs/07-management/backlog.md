@@ -20,8 +20,6 @@ Phases are in the [redesign plan](../04-phases/redesign-plan.md). The
   the owner's own repositories and measure it on questions that were not used for tuning.
 - **Calls on an object** are resolved only when the receiver names a module or type, or one method could be meant.
   Resolving from the object's type would find more.
-- **React code looks dead.** `<Component/>` is not read as a use, and `export` on a function is not kept: 215 of
-  the 373 dead functions reported on this repository.
 - **The score's points per finding** were chosen for plain counts and not recalibrated for rates.
 - **Score history keeps old numbers**: `/health-history` serves stored rows, so a snapshot not asked for since
   2026-12-14 still shows the score of an older formula.
