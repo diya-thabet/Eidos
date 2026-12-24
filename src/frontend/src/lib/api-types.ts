@@ -1644,7 +1644,7 @@ export interface paths {
         };
         /**
          * Get or compute health score for a snapshot
-         * @description The health score, computed now: a stored one would miss coverage uploaded since.
+         * @description The health score. The rules run once per snapshot; coverage uploaded since counts.
          */
         get: operations["get_health_score_repos__repo_id__snapshots__snapshot_id__health_score_get"];
         put?: never;
@@ -7251,7 +7251,7 @@ export interface operations {
     get_health_score_repos__repo_id__snapshots__snapshot_id__health_score_get: {
         parameters: {
             query?: {
-                /** @description No effect: the score is always computed */
+                /** @description No effect: the score is always up to date */
                 recompute?: boolean;
             };
             header?: never;

@@ -6,11 +6,12 @@ import json
 import logging
 from pathlib import Path
 
+from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from eidos.engine.graph.graph_builder import CodeGraph
 from eidos.storage.models import Dependency as DependencyModel
-from eidos.storage.models import Edge, Symbol
+from eidos.storage.models import Edge, SnapshotMetrics, Symbol
 
 logger = logging.getLogger(__name__)
 
@@ -27,6 +28,9 @@ async def persist_graph(
     Also attempts to link edges to symbol IDs for efficient joins.
     If repo_dir is provided, extracts source code snippets for each symbol.
     """
+    # what was measured on an earlier graph no longer holds
+    await db.execute(delete(SnapshotMetrics).where(SnapshotMetrics.snapshot_id == snapshot_id))
+
     # Pre-read source files for snippet extraction
     _file_cache: dict[str, list[str]] = {}
 
