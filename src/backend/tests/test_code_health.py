@@ -62,7 +62,7 @@ def _find(report, rule_id):
 
 class TestRuleRegistry:
     def test_total_rule_count(self):
-        assert len(ALL_RULES) == 66
+        assert len(ALL_RULES) == 65
 
     def test_all_have_id(self):
         for r in ALL_RULES:
@@ -90,7 +90,7 @@ class TestRuleRegistry:
 
     def test_metadata_returns_all(self):
         meta = HealthConfig.all_rules()
-        assert len(meta) == 66
+        assert len(meta) == 65
         assert all("rule_id" in m and "description" in m for m in meta)
 
 
@@ -659,20 +659,8 @@ class TestSM007LazyClass:
 
 
 # ==================================================================
-# AR001-002 - Architecture
+# AR002 - Architecture
 # ==================================================================
-
-
-class TestAR001ModuleTangle:
-    def test_triggers(self):
-        a = _sym("a", SymbolKind.METHOD, "ns.A.a", namespace="modA")
-        b = _sym("b", SymbolKind.METHOD, "ns.B.b", namespace="modB")
-        edges = [
-            EdgeInfo("ns.A.a", "ns.B.b", EdgeType.CALLS),
-            EdgeInfo("ns.B.b", "ns.A.a", EdgeType.CALLS),
-        ]
-        g = _graph(a, b, edges=edges)
-        assert _find(run_health_check(g), "AR001")
 
 
 class TestAR002DeepNamespace:

@@ -4,7 +4,7 @@ area: management
 tags: [management]
 source: "code as of 2026-12-12 and the archived plans"
 status: live
-last_updated: 2026-12-12
+last_updated: 2026-12-24
 ---
 
 # Backlog
@@ -18,8 +18,6 @@ Phases are in the [redesign plan](../04-phases/redesign-plan.md). The
 
 - **Search by meaning**: built (2026-12-18), off by default, see its section below. Next: put it in front of
   the owner's own repositories and measure it on questions that were not used for tuning.
-- **Repeated findings.** `DS001`, `AR001` and `MC005` report the same dependency cycle three ways (83 findings of
-  this kind on `click`). Keep one. The cycles also rest on calls matched by name, so some may not exist.
 - **Calls on an object** are resolved only when the receiver names a module or type, or one method could be meant.
   Resolving from the object's type would find more.
 - **Test functions count as dead code.** Nothing in the code calls them: 159 of the 488 reported on this

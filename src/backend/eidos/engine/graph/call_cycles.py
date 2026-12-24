@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from eidos.engine.graph.cycles import knots, shortest_cycle
+
 
 @dataclass
 class CallCycle:
@@ -48,36 +50,24 @@ def detect_call_cycles(
     """
     symbol_files = symbol_files or {}
 
-    # Build the set of all nodes
-    all_nodes: set[str] = set()
-    for src, targets in callees.items():
-        all_nodes.add(src)
-        all_nodes.update(targets)
-
     # Detect direct recursion (self-loops) before SCC
     direct_recursions: list[str] = []
     for src, targets in callees.items():
         if src in targets:
             direct_recursions.append(src)
 
-    # Tarjan's algorithm
-    sccs = _tarjan_scc(callees, all_nodes)
-
     report = CallCycleReport()
     report.direct_recursion_count = len(direct_recursions)
     report.direct_recursions = sorted(direct_recursions)
 
-    for scc in sccs:
-        if len(scc) < 2:
-            continue
-        # Non-trivial SCC = mutual recursion cycle
+    for scc in knots(callees):
         report.mutual_recursion_count += 1
         files = sorted({symbol_files.get(m, "") for m in scc if m in symbol_files})
-        cycle_path = _find_cycle_path(scc, callees)
+        cycle_path = shortest_cycle(scc[0], callees, set(scc))
 
         report.cycles.append(
             CallCycle(
-                members=sorted(scc),
+                members=scc,
                 size=len(scc),
                 cycle_path=cycle_path,
                 files=[f for f in files if f],
@@ -92,88 +82,3 @@ def detect_call_cycles(
     report.cycles.sort(key=lambda c: c.size, reverse=True)
 
     return report
-
-
-def _tarjan_scc(adj: dict[str, list[str]], nodes: set[str]) -> list[list[str]]:
-    """Tarjan's algorithm for finding strongly connected components.
-
-    Returns all SCCs (including trivial ones of size 1).
-    Time complexity: O(V + E).
-    """
-    index_counter = [0]
-    stack: list[str] = []
-    on_stack: set[str] = set()
-    indices: dict[str, int] = {}
-    lowlinks: dict[str, int] = {}
-    result: list[list[str]] = []
-
-    def strongconnect(v: str) -> None:
-        indices[v] = index_counter[0]
-        lowlinks[v] = index_counter[0]
-        index_counter[0] += 1
-        stack.append(v)
-        on_stack.add(v)
-
-        for w in adj.get(v, []):
-            if w not in nodes:
-                continue  # Skip edges to unknown nodes
-            if w not in indices:
-                strongconnect(w)
-                lowlinks[v] = min(lowlinks[v], lowlinks[w])
-            elif w in on_stack:
-                lowlinks[v] = min(lowlinks[v], indices[w])
-
-        # Root of SCC
-        if lowlinks[v] == indices[v]:
-            scc: list[str] = []
-            while True:
-                w = stack.pop()
-                on_stack.discard(w)
-                scc.append(w)
-                if w == v:
-                    break
-            result.append(scc)
-
-    for node in sorted(nodes):  # Sorted for determinism
-        if node not in indices:
-            strongconnect(node)
-
-    return result
-
-
-def _find_cycle_path(scc: list[str], adj: dict[str, list[str]]) -> list[str]:
-    """Find one example cycle path through the SCC members.
-
-    Uses BFS from the first member to find a path back to itself.
-    """
-    scc_set = set(scc)
-    start = scc[0]
-
-    # BFS to find path from start back to start using only SCC members
-    visited: dict[str, str | None] = {start: None}
-    queue = [start]
-
-    while queue:
-        current = queue.pop(0)
-        for neighbor in adj.get(current, []):
-            if neighbor not in scc_set:
-                continue
-            if neighbor == start and current != start:
-                # Found cycle back to start
-                path = [start]
-                node = current
-                # Reconstruct path backwards
-                reverse_path = [current]
-                while node != start:
-                    node = visited[node]  # type: ignore[assignment]
-                    if node is not None:
-                        reverse_path.append(node)
-                reverse_path.reverse()
-                path = reverse_path + [start]
-                return path
-            if neighbor not in visited:
-                visited[neighbor] = current
-                queue.append(neighbor)
-
-    # Fallback: just list members as cycle
-    return scc[:3] + [scc[0]]

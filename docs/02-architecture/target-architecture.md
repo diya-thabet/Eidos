@@ -76,7 +76,7 @@ Server modules: identity, repositories, analysis, knowledge, documentation, revi
 | Dependencies | unpinned | lock file, updated by a bot | repeatable builds |
 | Containers | run as root | non-root, minimal, signed, with a component list | basic production hygiene |
 | Code structure analysis | names | keep tree-sitter; add precise indexes (SCIP or language servers) for the main languages later | fewer wrong edges |
-| Health rules | 66, some judged by name | each rule measured on real repositories; keep, fix or delete | trust |
+| Health rules | 65, some judged by name | each rule measured on real repositories; keep, fix or delete | trust |
 
 ## Delete
 

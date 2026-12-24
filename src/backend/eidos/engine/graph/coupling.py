@@ -18,6 +18,7 @@ import logging
 from collections import defaultdict
 from dataclasses import dataclass, field
 
+from eidos.engine.graph.cycles import cycles_through_all
 from eidos.engine.graph.graph_builder import CodeGraph
 from eidos.engine.graph.models import SymbolKind
 
@@ -74,7 +75,7 @@ def analyze_coupling(graph: CodeGraph) -> CouplingReport:
         sym_to_mod,
     )
     _compute_derived_metrics(mod_data, afferent, efferent, intra, inter)
-    cycles = _detect_cycles(efferent)
+    cycles = cycles_through_all(efferent)
 
     modules = sorted(mod_data.values(), key=lambda x: x.name)
     n = len(modules)
@@ -227,41 +228,3 @@ def _compute_derived_metrics(
 def _folder_module(file_path: str) -> str:
     parts = file_path.replace("\\", "/").rsplit("/", 1)
     return parts[0] if len(parts) > 1 else ""
-
-
-def _detect_cycles(
-    efferent: dict[str, set[str]],
-) -> list[list[str]]:
-    """Find all cycles in the module dependency graph (DFS)."""
-    visited: set[str] = set()
-    on_stack: set[str] = set()
-    cycles: list[list[str]] = []
-    path: list[str] = []
-
-    def dfs(node: str) -> None:
-        if node in on_stack:
-            # Found cycle: extract from path
-            idx = path.index(node)
-            cycle = path[idx:] + [node]
-            # Normalize: start from smallest element
-            mn = min(cycle[:-1])
-            mi = cycle.index(mn)
-            normalized = cycle[mi:-1] + cycle[:mi] + [mn]
-            if normalized not in cycles:
-                cycles.append(normalized)
-            return
-        if node in visited:
-            return
-        visited.add(node)
-        on_stack.add(node)
-        path.append(node)
-        for dep in efferent.get(node, set()):
-            dfs(dep)
-        path.pop()
-        on_stack.discard(node)
-
-    for node in efferent:
-        if node not in visited:
-            dfs(node)
-
-    return cycles
