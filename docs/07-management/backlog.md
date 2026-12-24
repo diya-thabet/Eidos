@@ -20,8 +20,8 @@ Phases are in the [redesign plan](../04-phases/redesign-plan.md). The
   the owner's own repositories and measure it on questions that were not used for tuning.
 - **Calls on an object** are resolved only when the receiver names a module or type, or one method could be meant.
   Resolving from the object's type would find more.
-- **Test functions count as dead code.** Nothing in the code calls them: 159 of the 488 reported on this
-  repository are tests, which lowers its score.
+- **React code looks dead.** `<Component/>` is not read as a use, and `export` on a function is not kept: 215 of
+  the 373 dead functions reported on this repository.
 - **The score's points per finding** were chosen for plain counts and not recalibrated for rates.
 - **Score history keeps old numbers**: `/health-history` serves stored rows, so a snapshot not asked for since
   2026-12-14 still shows the score of an older formula.
@@ -40,7 +40,6 @@ Phases are in the [redesign plan](../04-phases/redesign-plan.md). The
 - **Code health below 9** (local CodeScene scores, 2026-12-16): the parsers, `answer_builder.py`,
   `llm_providers.py`, and the diagram and blame endpoints.
 - **Document generators take 5 to 7 arguments**, which CodeScene counts against them.
-- **"Has tests" is a substring match**: any path with those four letters, "latest" included, counts.
 - **Export leaves out dependencies and git history**, so an imported snapshot reports neither.
 - **Gate evaluation** runs every rule and clone detection on each call, with no cache.
 - **Built-in names outside Python.** `malloc()` in C or `setTimeout()` in TypeScript still resolves to the only

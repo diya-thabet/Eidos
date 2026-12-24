@@ -8,6 +8,7 @@ from typing import Any
 from eidos.engine.graph.clone_detection import detect_clones
 from eidos.engine.graph.graph_builder import CodeGraph
 from eidos.engine.graph.models import SymbolKind
+from eidos.engine.graph.outside_callers import is_test_file
 from eidos.engine.rules.code_health import HealthFinding, RuleCategory
 from eidos.engine.rules.health_rules.clones import clone_candidates
 from eidos.engine.rules.health_score import HealthScore, compute_health_score
@@ -29,7 +30,7 @@ def _size_and_complexity(graph: CodeGraph) -> dict[str, Any]:
         "total_public_count": max(
             sum(1 for s in graph.symbols.values() if s.kind != SymbolKind.FIELD), 1
         ),
-        "has_tests": any("test" in s.file_path.lower() for s in graph.symbols.values()),
+        "has_tests": any(is_test_file(s.file_path) for s in graph.symbols.values()),
     }
 
 
