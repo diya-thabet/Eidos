@@ -1,11 +1,11 @@
-"""Prose is not code: a sentence with "await" in it is no concurrency risk."""
+"""Prose is not code: a sentence that quotes code is no risk."""
 
 from __future__ import annotations
 
 from eidos.engine.review.heuristics import run_all_heuristics
 from eidos.engine.review.models import DiffHunk, DiffLine, FileDiff
 
-LINE = "await the reply, then return the api_key"
+LINE = "asyncio.create_task(send(api_key))"
 
 
 def _findings(path: str) -> set[str]:

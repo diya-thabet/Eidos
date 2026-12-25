@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import math
+
+from eidos.engine.graph.outside_callers import is_test_file
 from eidos.engine.review.index import CodeIndex
 from eidos.engine.review.models import ChangedSymbol, ImpactedSymbol
 
@@ -42,44 +45,36 @@ def find_impacted(
     return sorted(impacted, key=lambda symbol: (symbol.distance, symbol.fq_name))
 
 
+_LEVELS = ((70, "critical"), (50, "high"), (25, "medium"), (0, "low"))
+
+
+def _part(most: int, count: int, usual: int) -> float:
+    """Rises with `count` towards `most`; at `usual`, about two thirds of the way."""
+    return most * (1 - math.exp(-count / usual))
+
+
 def compute_risk_score(
     changed_symbols: list[ChangedSymbol],
     impacted: list[ImpactedSymbol],
     findings_count: int,
     high_severity_count: int,
 ) -> tuple[int, str]:
+    """A 0-100 risk score and its level.
+
+    What matters most is what else depends on the change and what looks dangerous in it. Tests
+    and new code break nobody, so they do not count.
     """
-    Compute a 0-100 risk score and risk level.
-
-    Factors:
-    - Number of changed symbols
-    - Number of impacted symbols (blast radius)
-    - Number of findings
-    - Severity of findings
-    """
-    score = 0
-
-    # Changed symbols factor (0-20)
-    score += min(len(changed_symbols) * 4, 20)
-
-    # Blast radius factor (0-30)
-    score += min(len(impacted) * 3, 30)
-
-    # Findings factor (0-30)
-    score += min(findings_count * 5, 30)
-
-    # High severity factor (0-20)
-    score += min(high_severity_count * 10, 20)
-
-    score = min(score, 100)
-
-    if score >= 70:
-        level = "critical"
-    elif score >= 50:
-        level = "high"
-    elif score >= 25:
-        level = "medium"
-    else:
-        level = "low"
-
+    changed = [
+        symbol
+        for symbol in changed_symbols
+        if symbol.change_type != "added" and not is_test_file(symbol.file_path)
+    ]
+    reached = [symbol for symbol in impacted if not is_test_file(symbol.file_path)]
+    score = round(
+        _part(15, len(changed), usual=10)
+        + _part(35, len(reached), usual=12)
+        + _part(20, findings_count, usual=8)
+        + _part(30, high_severity_count, usual=3)
+    )
+    level = next(name for least, name in _LEVELS if score >= least)
     return score, level

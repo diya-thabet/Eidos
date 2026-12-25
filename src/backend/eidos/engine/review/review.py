@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from eidos.engine.graph.outside_callers import is_test_file
 from eidos.engine.review.diff_parser import map_lines_to_symbols, parse_unified_diff
 from eidos.engine.review.heuristics import run_all_heuristics
 from eidos.engine.review.impact import MAX_HOPS, compute_risk_score, find_impacted
@@ -16,6 +17,7 @@ from eidos.engine.review.models import (
     ReviewReport,
     Severity,
 )
+from eidos.engine.review.moves import moved_lines, without
 
 
 def review(
@@ -45,6 +47,7 @@ def review(
     all_changed_symbols: list[ChangedSymbol] = []
     all_findings: list[ReviewFinding] = []
 
+    moved = moved_lines(file_diffs)
     for fd in file_diffs:
         # Look up symbols in this file
         if before is None:
@@ -67,7 +70,7 @@ def review(
             )
 
         # Step 3: Run heuristics on each file
-        all_findings.extend(run_all_heuristics(fd))
+        all_findings.extend(run_all_heuristics(without(moved, fd)))
 
     # Deduplicate findings by (category, file, line)
     seen_findings: set[tuple[str, str, int]] = set()
@@ -82,7 +85,7 @@ def review(
     # Add high-fan-in findings for changed symbols
     for cs in all_changed_symbols:
         fan_in = len(index.callers_of(cs.fq_name))
-        if fan_in >= 5:
+        if fan_in >= 5 and not is_test_file(cs.file_path):
             all_findings.append(
                 ReviewFinding(
                     category=FindingCategory.HIGH_FAN_IN_CHANGE,

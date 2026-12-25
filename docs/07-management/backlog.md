@@ -39,8 +39,6 @@ Phases are in the [redesign plan](../04-phases/redesign-plan.md). The
 - **Built-in names outside Python.** `malloc()` in C or `setTimeout()` in TypeScript still resolves to the only
   definition of that name in another file.
 - **`eidos review --diff`** does not follow removed or renamed symbols: a patch names no earlier version.
-- **Review is noisy.** Every line with `await` is flagged as concurrency risk, and the score reaches 100 on an
-  ordinary refactor.
 - **Frontend changelog claims eight hooks that were never committed** (`use-search.ts` and others in <!-- eidos: ignore -->
   `src/frontend/docs/CHANGELOG.md`). Found by `eidos check` on 2026-12-13.
 - **Measure `eidos check` again** on repositories not used so far, before quoting an accuracy figure.
