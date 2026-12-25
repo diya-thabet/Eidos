@@ -109,6 +109,7 @@ The order is in [the backlog](../07-management/backlog.md).
   tools fill are not opened (`source_files` in `engine/files.py`): `eidos analyze .` here, 10 minutes to 8 s.
 - Review: `await` is no risk, moved code is ignored (`review/moves.py`), tests and new code add nothing to the score.
   On the last 40 changes here: 35 findings per change to 7, "critical" from 25 to 5.
+- The worker measures snapshots with today's rules in its spare time (`measure_some`), so the score history is current.
 - Next: the top of the backlog's "Now" list.
 
 ### 2026-12-18: search by meaning built

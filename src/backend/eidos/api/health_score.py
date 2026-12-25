@@ -2,17 +2,16 @@
 
 from __future__ import annotations
 
-import json
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from eidos.analysis.metrics import snapshot_metrics
+from eidos.analysis.metrics import snapshot_metrics, store_score
 from eidos.api.dependencies import require_analysed, verify_snapshot
 from eidos.auth.scopes import require_scope
-from eidos.engine.rules.health_score import compute_health_score
 from eidos.storage.database import get_db
 from eidos.storage.models import (
     HealthScoreHistory,
@@ -78,52 +77,8 @@ async def get_health_score(
 ) -> HealthScoreOut:
     """The health score. The rules run once per snapshot; coverage uploaded since counts."""
     require_analysed(_snapshot)
-    # Compute
-    metrics = await snapshot_metrics(db, snapshot_id)
-    score = compute_health_score(metrics)
-
-    cats_json = json.dumps(
-        [
-            {
-                "category": c.category,
-                "score": c.score,
-                "weight": c.weight,
-                "weighted_score": c.weighted_score,
-                "details": c.details,
-            }
-            for c in score.categories
-        ]
-    )
-
-    # Upsert
-    result = await db.execute(
-        select(HealthScoreHistory).where(
-            HealthScoreHistory.snapshot_id == snapshot_id,
-        )
-    )
-    existing = result.scalar_one_or_none()
-    if existing:
-        existing.overall = score.overall
-        existing.grade = score.grade
-        existing.category_scores_json = cats_json
-        existing.total_findings = score.total_findings
-        existing.error_count = score.error_count
-        existing.warning_count = score.warning_count
-    else:
-        db.add(
-            HealthScoreHistory(
-                snapshot_id=snapshot_id,
-                overall=score.overall,
-                grade=score.grade,
-                category_scores_json=cats_json,
-                total_findings=score.total_findings,
-                error_count=score.error_count,
-                warning_count=score.warning_count,
-            )
-        )
+    score = await store_score(db, snapshot_id, await snapshot_metrics(db, snapshot_id))
     await db.commit()
-
-    from datetime import UTC, datetime
 
     return HealthScoreOut(
         snapshot_id=snapshot_id,

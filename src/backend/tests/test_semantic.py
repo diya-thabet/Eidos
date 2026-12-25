@@ -278,7 +278,7 @@ class TestWorker:
         async def never(_: str) -> None:
             raise AssertionError("nothing is waiting")
 
-        await asyncio.wait_for(worker.work(stop, never, idle_seconds=0.05, embed=embed), 10)
+        await asyncio.wait_for(worker.work(stop, never, idle_seconds=0.05, spare=embed), 10)
 
         assert calls == [1]
 
@@ -299,7 +299,7 @@ class TestWorker:
         async def embed() -> bool:
             raise AssertionError("an analysis was waiting")
 
-        await asyncio.wait_for(worker.work(stop, analyse, idle_seconds=0.05, embed=embed), 10)
+        await asyncio.wait_for(worker.work(stop, analyse, idle_seconds=0.05, spare=embed), 10)
 
     async def test_a_failing_step_does_not_end_the_worker(self) -> None:
         import asyncio
@@ -319,7 +319,7 @@ class TestWorker:
         async def never(_: str) -> None:
             raise AssertionError("nothing is waiting")
 
-        await asyncio.wait_for(worker.work(stop, never, idle_seconds=0.05, embed=embed), 10)
+        await asyncio.wait_for(worker.work(stop, never, idle_seconds=0.05, spare=embed), 10)
 
         assert len(calls) == 2
 
