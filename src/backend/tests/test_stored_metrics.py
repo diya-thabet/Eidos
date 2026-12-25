@@ -2,21 +2,29 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import AsyncIterator, Iterator
 from typing import Any
 from unittest.mock import patch
 
 import pytest
 import pytest_asyncio
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from eidos import worker
 from eidos.analysis import metrics as measured
-from eidos.analysis.metrics import engine_fingerprint, snapshot_metrics
+from eidos.analysis.metrics import engine_fingerprint, measure_some, snapshot_metrics
 from eidos.analysis.persistence import persist_graph
 from eidos.engine.graph.graph_builder import CodeGraph
 from eidos.engine.graph.models import SymbolInfo, SymbolKind
 from eidos.storage.database import async_session
-from eidos.storage.models import CoverageReport, RepoSnapshot, SnapshotStatus
+from eidos.storage.models import (
+    CoverageReport,
+    HealthScoreHistory,
+    RepoSnapshot,
+    SnapshotStatus,
+)
 from tests.conftest import add_snapshots, create_tables, drop_tables
 
 
@@ -115,3 +123,63 @@ def test_the_fingerprint_follows_the_source(tmp_path: Any) -> None:
     (tmp_path / "rule.py").write_text("LIMIT = 2", encoding="utf-8")
 
     assert before == same != engine_fingerprint(tmp_path)
+
+
+async def _history(db: AsyncSession) -> dict[str, float]:
+    rows = await db.execute(select(HealthScoreHistory.snapshot_id, HealthScoreHistory.overall))
+    return {snapshot_id: overall for snapshot_id, overall in rows}
+
+
+async def test_spare_time_scores_what_nobody_opened(db: AsyncSession) -> None:
+    assert await _history(db) == {}
+
+    assert await measure_some() is True
+    assert await measure_some() is False
+
+    assert set(await _history(db)) == {"s1"}
+
+
+async def test_an_old_score_is_replaced_when_the_rules_changed(db: AsyncSession) -> None:
+    await measure_some()
+    await db.execute(update(HealthScoreHistory).values(overall=1.0))
+    await db.commit()
+
+    with patch.object(measured, "engine_fingerprint", return_value="newer"):
+        assert await measure_some() is True
+
+    assert (await _history(db))["s1"] > 1.0
+
+
+async def test_a_gate_leaves_the_history_up_to_date(db: AsyncSession) -> None:
+    await snapshot_metrics(db, "s1")
+    await db.commit()
+
+    assert set(await _history(db)) == {"s1"}
+
+
+async def test_an_unfinished_analysis_is_not_scored(db: AsyncSession) -> None:
+    await db.execute(update(RepoSnapshot).values(status=SnapshotStatus.failed))
+    await db.commit()
+
+    assert await measure_some() is False
+
+
+async def test_a_snapshot_that_cannot_be_measured_is_tried_once(db: AsyncSession) -> None:
+    with (
+        patch.object(measured, "_cannot_measure", set()),
+        patch.object(measured, "run_health_check", side_effect=ValueError) as rules,
+    ):
+        assert await measure_some() is True
+        assert await measure_some() is False
+
+    assert rules.call_count == 1
+
+
+async def test_the_worker_measures_when_no_analysis_waits(db: AsyncSession) -> None:
+    stop = asyncio.Event()
+    job = asyncio.create_task(worker.work(stop, idle_seconds=0.05))
+    while not await _history(db):
+        await db.rollback()
+        await asyncio.sleep(0.05)
+    stop.set()
+    await asyncio.wait_for(job, 10)

@@ -8,6 +8,7 @@ import signal
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
 
+from eidos.analysis.metrics import measure_some
 from eidos.core import queue
 from eidos.core.config import settings
 from eidos.core.logs import configure_logging
@@ -19,20 +20,25 @@ from eidos.storage.schema import check_schema
 logger = logging.getLogger(__name__)
 
 
+async def use_spare_time() -> bool:
+    """Scores first, then search by meaning. False if there was nothing to do."""
+    return await measure_some() or await embed_some()
+
+
 async def work(
     stop: asyncio.Event,
     process: queue.Process = run_ingestion,
     idle_seconds: float = 2.0,
-    embed: Callable[[], Awaitable[bool]] = embed_some,
+    spare: Callable[[], Awaitable[bool]] = use_spare_time,
 ) -> None:
     """Takes one job after another until `stop` is set.
 
-    With no analysis waiting it spends the time on search by meaning, a batch at a time, so a new
-    analysis never waits for more than one batch.
+    With no analysis waiting it does one small job of spare time, so a new analysis never waits for
+    more than that.
     """
     while not stop.is_set():
         try:
-            if await queue.run_next(process) or await embed():
+            if await queue.run_next(process) or await spare():
                 continue
         except Exception:
             # the database being away must not end the worker

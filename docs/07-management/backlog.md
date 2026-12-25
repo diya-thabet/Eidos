@@ -21,8 +21,6 @@ Phases are in the [redesign plan](../04-phases/redesign-plan.md). The
 - **Calls on an object** are resolved only when the receiver names a module or type, or one method could be meant.
   Resolving from the object's type would find more.
 - **The score's points per finding** were chosen for plain counts and not recalibrated for rates.
-- **Score history keeps old numbers**: `/health-history` serves stored rows, so a snapshot not asked for since
-  2026-12-14 still shows the score of an older formula.
 - **The web app cannot choose a model provider** for questions, reviews or documents; it uses the default.
 - **The graph page reads the graph in pages of 1,000** (about 40 requests on a large repository) and draws every
   circle. A very large repository needs one endpoint that returns a ready, limited graph.
